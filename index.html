@@ -777,7 +777,7 @@ function cierre(s){const L=[];
  return L.length?L.join('<br>'):'Hoy lo hiciste todo tú. Los pies te lo recuerdan.'}
 // gastas tres turnos (0, 1, 2); el 3 es «ya es hora de dormir»: solo queda abierta tu casa
 function pasa(s){s.t=Math.min(3,s.t+1);derrite(s);suenaTel(s);return s.t>2?'mapa':evento(s)}
-function duerme(s){const h=HOY(s);s.rep=cierre(s);const g0=total$(s)-h.i,v0=valeFu(s);mueveFula(s);const fx=valeFu(s)-v0;s.rec={v:h.v,m:h.m,fx,o:g0-h.v+h.m,g:g0+fx};s.hoy={v:0,m:0,i:total$(s)};s.t=0;s.f.pend=0;s.dia++;if(s.guerra>0)s.guerra--;if(s.f.lic&&s.dia%3==0)sube(s,'lio',-1);ponLuz(s);ofertas(s);if(s.dia-s.cd>2)candidatos(s);for(const x of[agenda(s),compraSolo(s)])if(x)s.rep+='<br>'+x;s.dol=null;suenaTel(s);return s.dia>DIAS?'fin:'+final(s):'cierre'}
+function duerme(s){const h=HOY(s);s.rep=cierre(s);const g0=total$(s)-h.i,v0=valeFu(s);mueveFula(s);const fx=valeFu(s)-v0;s.rec={v:h.v,m:h.m,fx,o:g0-h.v+h.m,g:g0+fx};s.hoy={v:0,m:0,i:total$(s)};s.t=0;s.f.pend=0;s.dia++;if(s.guerra>0)s.guerra--;if(s.f.lic&&s.dia%3==0)sube(s,'lio',-1);ponLuz(s);ofertas(s);if(s.dia-s.cd>2)candidatos(s);{const x=agenda(s);if(x)s.rep+='<br>'+x}s.dol=null;suenaTel(s);return s.dia>DIAS?'fin:'+final(s):'cierre'}
 function evento(s){
  if(s.lio>=10)return'gorda';
  if(!hayLuz(s)&&!s.f.seva){s.f.seva=1;return'seva'}
@@ -807,7 +807,6 @@ const LUG={
   !b.e&&{t:'Buscar quien trabaje',go:'gente',sub:'Vende por ti todos los días'},
   b.n<3&&{t:b.n==1?'Poner un puesto':'Alquilar una tienda',turno:1,off:()=>!s.f.lic?'Falta la licencia':b.n==2&&!s.f.mip?'Primero, la MIPYME':'',cuesta:SUBE[b.n-1],sub:`Vendes el doble. Alquiler: $${RENTA[b.n]*7} a la semana`,a:'negocio',b:'¡Mira cómo ha crecido esto!',x:s=>{const b=B(s);s.din-=SUBE[b.n-1];b.n++;sube(s,'fama',1);ofertas(s);return{r:b.n==2?'Toldo, mostrador y tu nombre pintado. Ya no eres uno que vende: eres un negocio.':'Vidriera, puerta y una gotera que el dueño llama «climatización».'}}},
   s.lio>1&&{t:'Tranquilizar la cosa',turno:1,sub:'Baja el lío',a:'negocio',b:'Aquí todo está en orden, señora.',x:s=>{sube(s,'lio',-4);return{r:'Recoges, barres la acera y saludas a todo el mundo. Pareces una persona seria.'}}},
-  tam(s)>1&&{t:s.cpr?`Hablar con ${s.cpr.n}`:'Buscar un comprador',sub:s.cpr?'Tu comprador':'Va al almacén por ti',go:'comprador'},
   s.dia>2&&{t:'Arreglar el negocio',sub:cuantosArr(b)?`Llevas ${cuantosArr(b)} de ${ARR.length}`:'Para que venga más gente',go:'arreglar'},
   {t:'Manejar el negocio',sub:'Precios y cobros',go:'ajustes'},
   ...s.negs.map((o,i)=>i!=s.sel&&{t:`Ir a: ${TI[o.k].n}`,x:s=>{s.sel=i;return{go:'l:negocio'}},sub:puede(o)?(o.e?`Con ${o.e.n}`:'Sin empleado'):ST(s,o.k).q?`Quedan ${ST(s,o.k).q}`:'Sin mercancía'})].filter(Boolean)}},
@@ -1653,10 +1652,10 @@ VALE.perro2=s=>s.f.perro;
 }
 
 </script><script>
-// EL DÍA A DÍA: el comprador, las llamadas, los clientes que pagan en fula y lo que pasa hoy en el barrio
+// EL DÍA A DÍA: las llamadas, los clientes que pagan en fula y lo que pasa hoy en el barrio
 // Una opción con mini:'nombre' abre un minijuego; el resultado llega en s.mj y se lee con jugada()
 const jugada=(s,f)=>{const m=s.mj;s.mj=null;return m||f(az(s))};
-const HOYB={};let agenda,suenaTel,compraSolo,telVivo;
+const HOYB={};let agenda,suenaTel,telVivo;
 {
 const base=s=>s.negs.find(b=>!puede(b)),us=s=>TI[base(s).k].us;
 const pr=(s,n)=>Math.round(n*(1+(tam(s)-1)*.35)),hay=(s,n=.4)=>!!base(s)&&ST(s,base(s).k).q>demanda(s,base(s))*n;
@@ -1665,23 +1664,7 @@ const saco=(s,k,n)=>{const st=ST(s,k),q=Math.min(st.q,n);st.q-=q;return q};
 const masFu=(s,n,t)=>{if(!n)return;const a=FU(s);s.fu=Math.round((a+n)*100)/100;FX(s).costo=((FX(s).costo||0)*a+t*n)/s.fu};
 const AMI={cuca:'Cuca',nico:'Nico',maruja:'Maruja',clara:'Clarita',lisandra:'Lisandra',marquitos:'Marquitos',leo:'Leo',nando:'Ñando'};
 
-/* ---------- el comprador ---------- */
-const CP=[['Chicho','emp6'],['Mirta','emp5'],['Bárbaro','emp1'],['Yaima','emp3']];
-const CPR={1:['Trae una libreta con precios de hace tres años, todos con fecha.','Te pregunta si las facturas las quieres por día o por semana.'],0:['Dice que las facturas son «un papelito que se pierde».','Tiene un reloj que cuesta más que tu puesto.']};
-const cands=s=>{if(!s.cpc||s.dia-s.cpc.d>4){const l=[...CP].sort(()=>az(s)-.5).slice(0,2),h=az(s)<.5?1:0;s.cpc={d:s.dia,l:l.map(([n,q],i)=>({n,q,h:i?1-h:h})).map(c=>({...c,ref:saca(s,CPR[c.h])}))}}return s.cpc.l};
-compraSolo=s=>{const c=s.cpr;if(!c)return'';const L=[];for(const b of s.negs){if(puede(b))continue;const T=TI[b.k],fal=Math.ceil(demanda(s,b)*c.dias*1.25-ST(s,b.k).q);if(fal<2)continue;
-  const p=T.c*infla(s)*[.78,1,1.19][c.cal]*1.05*(c.h?1:1.1),nb=Math.min(fal,Math.floor(s.ban/(p*TRANSF))),ne=Math.min(fal-nb,Math.floor(s.din*.75/p)),q=nb+ne;if(q<1){L.push(`${c.n} volvió con las manos vacías: no había dinero para ${T.us}.`);continue}
-  const g=quita(s,Math.ceil(nb*p*TRANSF),'ban')+quita(s,Math.ceil(ne*p));let real=[2,3,4.6][c.cal];if(!c.h&&az(s)<.4)real=Math.max(1,real-1.6);s.st[b.k]=junta(ST(s,b.k),reparte(q,real));HOY(s).m+=g;L.push(`${c.n} madrugó y trajo ${q} ${T.us} por $${g}.`)}
- return L.join(' ')};
-const cambiaC=(t,sub,f)=>({t,sub,x:s=>{f(s.cpr);return{go:'comprador'}}});
 Object.assign(ESC,{
- comprador:{n:s=>s.cpr?s.cpr.n+', tu comprador':'Un comprador',a:s=>s.cpr?`con:${s.cpr.q}:almacen:ok:ok`:(l=>`dos:${l[0].q}:${l[1].q}:almacen:ok:feliz`)(cands(s)),b:s=>s.cpr?'Usted diga, que yo cargo.':'Nosotros madrugamos por usted.',
-  p:s=>s.cpr?`Cada mañana compra solo. Trae mercancía <b>${TIPOS[s.cpr.cal].toLowerCase()}</b> para <b>${s.cpr.dias==1?'un día':s.cpr.dias+' días'}</b>. Paga primero con lo del banco.${s.cpr.visto?' '+s.cpr.visto:''}`:`Compra por ti todas las mañanas y se queda con el 5 %.<br>${cands(s).map(c=>`<b>${c.n}:</b> ${c.ref}`).join('<br>')}`,
-  o:s=>s.cpr?[cambiaC('Cambiar la calidad',`Ahora: ${TIPOS[s.cpr.cal].toLowerCase()}`,c=>{c.cal=(c.cal+1)%3}),cambiaC('Cambiar la cantidad',`Ahora: para ${s.cpr.dias==1?'un día':s.cpr.dias+' días'}`,c=>{c.dias=c.dias%3+1}),
-    {t:'Revisarle las facturas',turno:1,si:s=>!s.cpr.visto,x:s=>{const c=s.cpr;c.visto=c.h?'Las facturas cuadran.':'<b>Las facturas no cuadran: te cobra de más.</b>';return c.h?{b:'Ahí está todo, por fecha.',r:`Todo cuadra. ${c.n} hasta te apuntó un descuento que no habías visto.`}:{b:'Esa se mojó. Y esa también.',r:`Te cobra un 10 % de más, y a veces trae mala y la apunta como buena. ${c.n} suda como un vaso frío.`}}},
-    {t:'Decirle que ya no hace falta',x:s=>{const n=s.cpr.n;s.cpr=null;s.cpc=null;return{r:`${n} te devuelve la llave del almacén. Mañana vuelves a madrugar tú.`,go:'l:negocio'}}},{t:'Volver',sal:1,go:'l:negocio'}]
-   :[...cands(s).map(c=>({t:`Contratar a ${c.n}`,x:s=>{s.cpr={n:c.n,q:c.q,h:c.h,cal:1,dias:1};return{a:`con:${c.q}:almacen:feliz:ok`,b:'Mañana a las cinco estoy allá.',r:`Desde mañana ${c.n} compra por ti. Puedes decirle qué calidad y cuánta.`,go:'comprador'}}})),{t:'Volver',sal:1,go:'l:negocio'}]},
-
 /* ---------- el teléfono ---------- */
  llamada:{a:s=>`con:${s.tel.q}:calle:ok:ok`,b:s=>s.tel.b,p:s=>{const t=s.tel;return`${AMI[t.q]} quiere ${t.n} ${TI[t.k].us} en ${t.l}. Paga $${t.g}, más la propina si llegas rápido y sin regarlo por la calle.`},o:s=>{const t=s.tel,e=conEmp(s)[0],j=e&&e.e.n=='Jarlon';return[
   {t:'Llevarlo tú en la motorina',turno:1,mini:'moto',c:'go',x:s=>{const m=jugada(s,r=>({n:r<.15?0:.35+r*.65,mon:Math.round(r*8),gol:r<.5?1:0}));saco(s,t.k,t.n);s.tel=null;if(!m.n){sube(s,'fama',-1);return{a:`con:${t.q}:calle:bravo:triste`,b:'¿Y esto qué es, una sopa?',r:`Llegas empujando la motorina. Del pedido queda una idea general. ${AMI[t.q]} no te paga.`}}
@@ -2158,7 +2141,7 @@ function mapa(){const s=G.S;ambiente('mapa',s.t);muestra(['mapa']);medidores();c
  else if(s.dia==1&&!s.f.tut){$('barrio').insertAdjacentHTML('beforeend',`<div class="avi tut"><b>Así va el día</b><p>Tienes <strong>3 turnos</strong>: mañana, tarde y noche. Lo que dice ${TURNO} gasta uno. Lo demás, no.</p><p>Cuando se acaban, vas a tu casa a dormir y empieza otro día.</p><button>Entendido</button></div>`);$('barrio').querySelector('.tut button').onclick=()=>{s.f.tut=1;suena([600]);mapa()}}
  guarda()}
 addEventListener('resize',()=>{if(G.vista=='escena'&&G.n=='mapa'&&$('gal').hidden&&!andando)mapa()});
-const PROPIA=['cierre','cajaf','cambio','alm','trato','cuanto','ajustes','prestado','cuentas','ayuda','comprador','agenda','arreglar','pintar'];
+const PROPIA=['cierre','cajaf','cambio','alm','trato','cuanto','ajustes','prestado','cuentas','ayuda','agenda','arreglar','pintar'];
 function ver(){const S=G.S;
  if(G.vista=='titulo')return pinta('titulo','','<p class="kind">Demo 3</p><h1>Mipymero</h1><p>Empiezas vendiendo en la puerta de tu casa. Tienes 60 días para llegar a ser el más duro de La Habana, si la gente te deja.</p>',[G.hist.length?boton('Continuar',()=>{G.vista='escena';ver()},'go'):0,boton(G.hist.length?'Empezar de nuevo':'Empezar',nueva,G.hist.length?'':'go')]);
  if(G.vista=='fin'){const f=FIN[G.fin],alba=G.albas[S.dia-2]||G.albas[S.dia-1];return pinta('f_'+G.fin,f.b,`<p class="kind">${f.secreto?'Final secreto':f.bien?'¡Lo lograste!':'No se dio'} · ${G.nuevo?'final nuevo, ':''}llevas ${cuenta()} de ${total}</p><h2>${f.n}</h2><p>${v(f.p,S)}</p>`,[f.dias&&alba?adBoton('Segunda oportunidad','Vuelves unos días atrás',()=>{G.hist=[{S:copia(alba.S),n:alba.n}];pon(alba)},1):f.bien?boton('Cambiar la última decisión',atras,'go'):adBoton('Segunda oportunidad','Cambias la última decisión',atras,1),boton('Empezar de nuevo',nueva)])}
@@ -2181,7 +2164,9 @@ $('bgal').onclick=menu;
 // el iPhone hace zoom con dos dedos o con dos toques seguidos aunque se le pida que no
 for(const e of['gesturestart','gesturechange','dblclick'])document.addEventListener(e,x=>x.preventDefault(),{passive:false});
 document.addEventListener('touchmove',x=>{if(x.touches.length>1)x.preventDefault()},{passive:false});
-const arranca=d=>{if(d&&d.S&&'negs'in d.S)G={...G,...d};if(G.hist.length&&G.S)anota({d:G.S.dia});ver();if(sePuede()&&(IPHONE||ANDROID)&&!navigator.webdriver&&!lee('mipymero-i'))ofreceApp(boton)};
+// una partida guardada puede estar en una pantalla que ya no existe: sigue en el mapa
+const sana=()=>{const m=n=>typeof n=='string'&&n!='mapa'&&!n.startsWith('fin:')&&!nodo(n)?'mapa':n;G.n=m(G.n);if(G.res&&G.res.go)G.res.go=m(G.res.go);for(const h of[...G.hist,...Object.values(G.albas||{})]){h.n=m(h.n);if(h.S)delete h.S.cpr}if(G.S)delete G.S.cpr};
+const arranca=d=>{if(d&&d.S&&'negs'in d.S)G={...G,...d};sana();if(G.hist.length&&G.S)anota({d:G.S.dia});ver();if(sePuede()&&(IPHONE||ANDROID)&&!navigator.webdriver&&!lee('mipymero-i'))ofreceApp(boton)};
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>G);
 hot&&hot.ready?hot.ready(arranca):arranca(hot&&hot.data);
 }
