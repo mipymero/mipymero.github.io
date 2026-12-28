@@ -138,6 +138,7 @@ const mira={x:6,y:0};yo.mira=mira;
 
 function elenco(F,q){const v=[];for(const k of[...(q||[]).slice(0,F.n),...F.js,0,1,2,3,4,5,6])if(v.length<F.n){if(k>=0&&k<7&&!v.includes(k))v.push(k);else if(v.length<(q||[]).length)v.push([...F.js,0,1,2,3,4,5,6].find(z=>!v.includes(z)&&!q.includes(z)))}return v}
 function nuevo(demo,cf={}){
+  for(const u of us){for(const k of'abcd'){u.inp[k]=false;u.inp['p'+k]=-9}u.pide=-9;u.def=null}   // el reloj vuelve a cero: los toques del partido anterior no cuentan
   S.modo=demo?'demo':'juego';S.t=0;S.set=1;S.hist=[];S.cnt=S.cnt||{};S.fin=false;S.red=cf.red||null;
   S.fmt=cf.fmt||pref.fmt;const F=FMT[S.fmt];S.n=F.n;L=F.L;W=F.W;S.arena=!!F.arena;
   const lista=cf.inv?[EQ[1],EQ[0]]:EQ;
