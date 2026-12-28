@@ -196,6 +196,97 @@ h1{font-size:clamp(28px,8.6vw,40px)}h2{font-size:21px;margin-bottom:4px}
 <div id="pic"></div><main id="txt"></main><section id="mapa" hidden></section><section id="gal" hidden></section>
 </div>
 <script>
+// SONIDO. Todo se fabrica aquí, sin archivos: toques de madera, marimba y un ambiente bajito según el lugar.
+// Cada sonido recibe el motor (m), el momento (t) y lo programa. Así se puede grabar aparte para medirlo
+const az_=(a,b)=>a+Math.random()*(b-a);
+function motorSon(c){const m={c};m.sal=c.createDynamicsCompressor();m.sal.threshold.value=-16;m.sal.ratio.value=5;m.sal.connect(c.destination);
+ const g=(v,a=m.sal)=>{const x=c.createGain();x.gain.value=v;x.connect(a);return x};m.g=g;m.fx=g(.8);m.amb=g(1);
+ // un cuarto pequeño: quita lo seco y lo de computadora
+ const n=Math.floor(c.sampleRate*.9),ir=c.createBuffer(1,n,c.sampleRate),d=ir.getChannelData(0);let lp=0;for(let i=0;i<n;i++){lp+=.35*((Math.random()*2-1)-lp);d[i]=lp*Math.pow(1-i/n,3.2)}
+ m.eco=c.createConvolver();m.eco.buffer=ir;m.eco.connect(g(.5));
+ const N=c.sampleRate*5,b=c.createBuffer(1,N,c.sampleRate),r=b.getChannelData(0);let q=0;for(let i=0;i<N;i++){const w=Math.random()*2-1;q=(q+.03*w)/1.03;r[i]=q*2.6+w*.05}for(let i=0;i<4000;i++){const k=i/4000;r[i]=r[i]*k+r[N-4000+i]*(1-k)}m.ruido=b;m.largo=5-4000/c.sampleRate;return m}
+const filtro=(m,tipo,f,q,a)=>{const x=m.c.createBiquadFilter();x.type=tipo;x.frequency.value=f;x.Q.value=q;x.connect(a);return x};
+const lado=(m,p,a)=>{if(!m.c.createStereoPanner)return a;const x=m.c.createStereoPanner();x.pan.value=p;x.connect(a);return x};
+// una voz: sube en at y se apaga en dur
+function voz(m,a,t,f,dur,v,{tipo='sine',at=.004,f2,cola='exp'}={}){const o=m.c.createOscillator(),g=m.c.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+at);if(cola=='plana'){g.gain.setValueAtTime(v,t+dur-.05);g.gain.linearRampToValueAtTime(0,t+dur)}else g.gain.setTargetAtTime(0,t+at,dur/4.5);o.connect(g).connect(a);o.start(t);o.stop(t+dur+.12)}
+function soplo(m,a,t,dur,v,at=.005){const s=m.c.createBufferSource(),g=m.c.createGain();s.buffer=m.ruido;s.loop=true;s.loopEnd=m.largo;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.setTargetAtTime(0,t+at,dur/4.5);s.connect(g).connect(a);s.start(t,az_(0,4));s.stop(t+dur+.1)}
+const doble=(m,seco,eco)=>{const a=m.g(1,seco);a.connect(m.eco);if(eco!=null){a.disconnect();a.connect(m.g(1-eco,seco));a.connect(m.g(eco,m.eco))}return a};
+/* ---------- los toques ---------- */
+const marimba=(m,t,f,v=.1)=>{const a=doble(m,m.fx,.3);voz(m,a,t,f,.55,v);voz(m,a,t,f*3.93,.09,v*.3);voz(m,a,t,f*9.6,.03,v*.1)};
+const TOQUE={
+ madera:(m,t)=>{const a=doble(m,m.fx,.2),k=az_(.96,1.04);voz(m,a,t,620*k,.07,.13,{f2:470*k});voz(m,a,t,1480*k,.03,.04)},
+ hoja:(m,t)=>{const a=filtro(m,'bandpass',2600,.7,m.fx);soplo(m,a,t,.13,.32,.03);soplo(m,a,t+.07,.1,.2,.02);TOQUE.madera(m,t+.11)},
+ caja:(m,t)=>{marimba(m,t,784,.085);const a=doble(m,m.fx,.35);[2637,3136,3951].forEach((f,i)=>voz(m,a,t+.07+i*.045,f*az_(.995,1.005),.32,.036))},
+ mal:(m,t)=>{const a=doble(m,m.fx,.25);voz(m,a,t,294,.26,.085,{f2:262,tipo:'triangle'});voz(m,a,t+.17,220,.42,.085,{f2:196,tipo:'triangle'});soplo(m,filtro(m,'lowpass',500,.7,a),t,.08,.12)},
+ tel:(m,t)=>{const a=doble(m,m.fx,.3);for(const k of[0,.42])for(let i=0;i<4;i++)voz(m,a,t+k+i*.075,i%2?1319:1047,.08,.065)}};
+function melodia(m,t,l,d=.11,baja){l.forEach((f,i)=>baja?voz(m,doble(m,m.fx,.3),t+i*d*1.2,f/2,.5,.1):marimba(m,t+i*d,f,.09))}
+/* ---------- lo que pasa en la calle ---------- */
+const lejos=(m,p=az_(-.8,.8),v=1)=>{const l=lado(m,p,m.g(v,m.cama||m.amb));const f=filtro(m,'lowpass',1700,.5,l);return doble(m,f,.45)};
+const PASA={
+ pim:(m,t,v=1)=>{const a=lejos(m,undefined,v),b=az_(.9,1.12)*392,n=Math.random()<.6?2:3;for(let i=0;i<n;i++)for(const f of[b,b*1.26])voz(m,a,t+i*.2,f,i==n-1?.17:.11,.02,{tipo:'triangle',at:.012,cola:'plana'})},
+ carro:(m,t)=>{const d=az_(4.5,6.5),c=m.c,p=Math.random()<.5?1:-1,g=c.createGain(),s=c.createBufferSource(),x=c.createStereoPanner?c.createStereoPanner():c.createGain();s.buffer=m.ruido;s.loop=true;s.loopEnd=m.largo;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.13,t+d*.5);g.gain.linearRampToValueAtTime(0,t+d);if(x.pan){x.pan.setValueAtTime(-p*.8,t);x.pan.linearRampToValueAtTime(p*.8,t+d)}s.connect(filtro(m,'lowpass',850,.4,g));g.connect(x).connect(m.cama||m.amb);s.start(t,az_(0,4));s.stop(t+d)},
+ moto:(m,t)=>{const d=4.5,a=lejos(m,az_(-.6,.6)),f=filtro(m,'lowpass',750,1,a),b=az_(82,98),o=m.c.createOscillator(),g=m.c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(b*1.12,t);o.frequency.linearRampToValueAtTime(b*.86,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.032,t+d*.45);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(f);o.start(t);o.stop(t+d)},
+ pajaro:(m,t)=>{const a=lado(m,az_(-.8,.8),doble(m,m.cama||m.amb,.4)),b=az_(2300,3300),n=2+Math.floor(az_(0,4));for(let i=0;i<n;i++)voz(m,a,t+i*az_(.11,.17),b*az_(.94,1.1),.09,.0085,{at:.02,f2:b*az_(1.1,1.35)})},
+ timbre:(m,t)=>{const a=lejos(m);for(const k of[0,.16])for(const f of[1980,2960])voz(m,a,t+k,f,.4,.011)},
+ // el afilador de tijeras, con su flautica
+ afilador:(m,t)=>{const a=lejos(m,az_(-.6,.6)),b=az_(.95,1.05);[523,587,659,698,784,880,988,1047,880,698,523].forEach((f,i)=>voz(m,a,t+i*.1+(i>7?.12:0),f*b,.14,.017,{at:.025}))},
+ domino:(m,t)=>{const a=lejos(m,az_(-.5,.5)),n=1+Math.floor(az_(0,3));for(let i=0;i<n;i++){const k=t+i*az_(.25,.6);voz(m,a,k,az_(1050,1350),.035,.03);soplo(m,a,k,.03,.06)}},
+ gaviota:(m,t)=>{const a=lejos(m);for(let i=0;i<3;i++)voz(m,a,t+i*.42,1250,.3,.008,{tipo:'triangle',at:.06,f2:820})},
+ barco:(m,t)=>{const a=lejos(m,.3);for(const f of[92,117])voz(m,a,t,f,2.2,.035,{tipo:'triangle',at:.5,cola:'plana'})},
+ cuno:(m,t)=>{const a=lejos(m,az_(-.4,.4));voz(m,a,t,120,.16,.07,{f2:70});soplo(m,a,t,.05,.1);if(Math.random()<.5)voz(m,a,t+.45,120,.16,.06,{f2:70})},
+ teclas:(m,t)=>{const a=lejos(m,.4);let k=t;for(let i=0;i<9;i++){soplo(m,filtro(m,'highpass',900,.6,a),k,.022,.07);k+=az_(.09,.24)}},
+ cajon:(m,t)=>{const a=lejos(m,az_(-.6,.6));voz(m,a,t,95,.22,.07,{f2:58});soplo(m,a,t,.16,.12)},
+ chin:(m,t)=>{const a=lejos(m,.4);[2637,3520].forEach((f,i)=>voz(m,a,t+i*.05,f,.25,.012))},
+ hielo:(m,t)=>{const a=lejos(m);for(let i=0;i<3;i++)voz(m,a,t+i*az_(.07,.16),az_(1900,2900),.1,.01)},
+ // la música del vecino: se oye tapada, por la pared. Dos compases, siempre cuadrados
+ vecino:(m,t,v=1)=>{const a=m.g(v,m.cama||m.amb),f=filtro(m,'lowpass',950,.6,a),n=60/94/2,B=[[0,98],[3,147],[6,131],[8,98],[11,147],[14,117]];for(const[i,x]of B)voz(m,f,t+i*n,x,.36,.05,{at:.012,tipo:'triangle'});for(const i of[0,3,6,10,12])voz(m,f,t+i*n,1180,.05,.05);for(const i of[2,3,6,7,10,11,14,15]){voz(m,f,t+i*n,i%2?215:290,.12,.026,{f2:180})}for(const[i,l]of[[1,[392,494]],[4,[392,494]],[7,[440,523]],[9,[392,494]],[13,[370,466]]])for(const x of l)voz(m,f,t+i*n,x,.2,.016,{tipo:'triangle'})}};
+// volumen de cada cosa, medido: que se note, pero que no interrumpa la lectura
+const VOL={pim:2,moto:2,pajaro:3.6,timbre:3.2,afilador:3,domino:1.2,gaviota:4.5,cuno:1.3,teclas:2.8,cajon:1.5,chin:6,hielo:4.5};
+const pasa_=(k,m,t)=>{const v=m.cama;m.cama=m.g(VOL[k]||1,v||m.amb);PASA[k](m,t);m.cama=v};
+const COMPAS=60/94/2*16;
+/* ---------- la cama de cada lugar: un ruido muy suave que no se nota hasta que falta ---------- */
+// [filtro, frecuencia, q, volumen, cada cuántos segundos respira, cuánto]
+const CAMA={calle:[['lowpass',300,.4,.07,9,.35],['bandpass',620,.5,.05,13,.45]],noche:[['lowpass',260,.4,.05,11,.3],['bandpass',520,.6,.022,15,.4]],gente:[['bandpass',430,.8,.075,2.3,.4],['bandpass',720,1.4,.03,1.45,.5]],mar:[['lowpass',640,.3,.085,7.5,.8]],hojas:[['bandpass',1900,.4,.05,6.5,.6],['lowpass',220,.4,.05,9,.3]],aire:[['lowpass',340,.5,.05,.62,.22],['bandpass',700,.5,.03,.62,.3]],hueco:[['lowpass',150,.8,.12,12,.2]],lluvia:[['bandpass',2400,.25,.17,5,.15],['lowpass',480,.3,.07,7,.2]],grillo:[]};
+const AMB={
+ mapa:s=>s>1?{c:['noche','grillo'],e:[['carro',14,26],['pim',22,45],['timbre',40,80]]}:s>0?{c:['calle'],e:[['pim',9,20],['carro',7,14],['moto',18,34],['timbre',24,50],['pajaro',12,25]]}:{c:['calle'],e:[['pim',10,22],['carro',8,16],['pajaro',5,12],['moto',22,40],['afilador',45,100],['timbre',26,55]]},
+ calle:s=>AMB.mapa(s),
+ negocio:s=>({c:[s>1?'noche':'calle','gente'],e:[['chin',9,22],['pim',18,38],['carro',14,28]]}),
+ casa:s=>({c:s>1?['aire','grillo']:['aire'],e:s>1?[['carro',25,50]]:[['pajaro',9,20],['pim',28,60]]}),
+ oficina:()=>({c:['aire'],e:[['cuno',7,17],['teclas',9,20]]}),
+ almacen:()=>({c:['hueco'],e:[['cajon',7,16],['carro',20,40]]}),
+ parque:s=>s>1?{c:['hojas','grillo'],e:[['domino',5,12]]}:{c:['hojas'],e:[['pajaro',4,9],['domino',6,14],['timbre',25,50]]},
+ puerto:()=>({c:['mar'],e:[['gaviota',8,18],['barco',28,55]]}),
+ yoni:()=>({c:['aire'],e:[['vecino',0,0],['hielo',12,26]]}),
+ fiesta:()=>({c:['gente'],e:[['vecino',0,0],['hielo',8,18]]}),
+ lluvia:()=>({c:['lluvia'],e:[]}),apagon:()=>({c:['grillo'],e:[]}),
+ moto:()=>({c:['calle'],e:[['pim',3,7]]}),nada:()=>({c:[],e:[]})};
+AMB.noche=()=>AMB.mapa(2);
+const DONDE={hogar:'casa',casasola:'casa',mama:'casa',cuentas:'casa',fiado:'negocio',caja:'negocio',cajavacia:'negocio',inspector:'negocio',jarfiesta:'fiesta',hotel:'oficina',soborno:'oficina',plana:'oficina',contenedor:'puerto',robo:'noche',paraguas:'lluvia',cuarto:'casa',abuela:'casa',titulo:'mapa',inicio:'casa',vacio:'negocio',venta:'negocio',precios:'negocio',cobrar:'negocio',candado:'negocio',esquina:'negocio',licencia:'oficina',banco:'oficina',zona:'almacen',sacos:'almacen',maikel:'almacen',volantes:'parque',cita:'fiesta',quince:'fiesta',cajafuerte:'casa',gotera:'lluvia',carrera:'calle'};
+const lugarDe=a=>{const p=String(a||'').split(':'),k=p[0]=='con'?p[2]||'calle':p[0]=='dos'?p[3]||'calle':p[0];return AMB[k]?k:DONDE[k]||'calle'};
+// arranca una cama y devuelve cómo apagarla
+function cama(m,k,t){const g=m.c.createGain(),v=AMB[k[0]](k[1]),vivo=[];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.8);g.connect(m.amb);
+ const lfo=(cada,cuanto,a)=>{const o=m.c.createOscillator(),x=m.c.createGain();o.frequency.value=1/cada;x.gain.value=cuanto;o.connect(x).connect(a);o.start(t);vivo.push(o)};
+ for(const n of v.c){for(const[ti,f,q,vo,ca,cu]of CAMA[n]){const s=m.c.createBufferSource(),x=m.c.createGain();s.buffer=m.ruido;s.loop=true;s.loopEnd=m.largo;x.gain.value=vo;lfo(ca,vo*cu,x.gain);x.connect(g);s.connect(filtro(m,ti,f,q,x));s.start(t,az_(0,4));vivo.push(s)}
+  if(n=='grillo')for(const[f,r,p,d]of[[4150,17,-.5,1.7],[4480,21,.6,2.3]]){const o=m.c.createOscillator(),x=m.c.createGain(),y=m.c.createGain();o.frequency.value=f;x.gain.value=.006;y.gain.value=.5;lfo(1/r,.006,x.gain);lfo(d,.5,y.gain);o.connect(x).connect(y).connect(lado(m,p,g));o.start(t);vivo.push(o)}}
+ if(k[0]=='moto'){const o=m.c.createOscillator(),x=m.c.createGain();o.type='sawtooth';o.frequency.value=74;x.gain.value=.03;lfo(3.1,5,o.frequency);lfo(.07,.008,x.gain);o.connect(x).connect(filtro(m,'lowpass',330,.8,g));o.start(t);vivo.push(o)}
+ return{g,e:v.e,fin:t1=>{g.gain.cancelScheduledValues(t1);g.gain.setTargetAtTime(0,t1,.35);for(const o of vivo)try{o.stop(t1+2.2)}catch(e){}}}}
+const luegoE=(e,t)=>e[0]=='vecino'?t+COMPAS:t+az_(e[1],e[2]);
+/* ---------- en el juego ---------- */
+let ultT=0,espA=0;const muySeguido=()=>{const n=performance.now();if(n-ultT<45)return true;ultT=n;return false}; // freno para teléfonos sencillos
+let SON=null,NIVEL=()=>1,ahora='',cam=null,relo=0; // NIVEL: 0 nada, 1 solo toques, 2 todo
+function prende(){if(!NIVEL())return null;try{if(!SON){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;try{if(navigator.audioSession)navigator.audioSession.type='ambient'}catch(e){} // no corta la música del teléfono
+ SON=motorSon(new A())}if(SON.c.state!='running'&&!document.hidden&&!SON.calla)SON.c.resume();return SON}catch(e){return null}}
+function toque(k){if(!NIVEL()||muySeguido())return;const m=prende();if(m&&TOQUE[k])try{TOQUE[k](m,m.c.currentTime+.01)}catch(e){}}
+function suena(l,tipo='triangle',d=.11){if(!NIVEL()||muySeguido())return;const m=prende();if(!m)return;try{const t=m.c.currentTime+.01;l.length<2?TOQUE.madera(m,t):l.length<3&&l[1]<l[0]?TOQUE.mal(m,t):melodia(m,t,l,d,tipo=='sawtooth')}catch(e){}}
+let quiere=['mapa',0];
+function ambiente(l,t=0){if(l)quiere=[l,t];clearTimeout(espA);espA=setTimeout(ambienta,140)}
+function ambienta(){const k=quiere.join();if(NIVEL()<2||!SON){if(cam&&SON){cam.fin(SON.c.currentTime);cam=null}clearInterval(relo);relo=0;ahora='';return}
+ if(k==ahora)return;try{const T=SON.c.currentTime+.05;if(cam)cam.fin(T);SON.cama=null;cam=cama(SON,quiere,T);SON.cama=cam.g;ahora=k;cam.prox=cam.e.map(e=>e[0]=='vecino'?T+.4:T+az_(1.5,e[2]));clearInterval(relo);
+ const mia=cam;relo=setInterval(()=>{if(SON.c.state!='running'||cam!=mia)return;const n=SON.c.currentTime;mia.e.forEach((e,i)=>{if(mia.prox[i]<n-1)mia.prox[i]=n+.2;if(mia.prox[i]<n+.6){try{pasa_(e[0],SON,Math.max(n,mia.prox[i]))}catch(x){}mia.prox[i]=luegoE(e,mia.prox[i])}})},250)}catch(e){}}
+function callaSon(si){if(!SON)return;SON.calla=si;si?SON.c.suspend():prende()}
+if(typeof document!='undefined'){for(const e of['pointerdown','keydown'])addEventListener(e,()=>{const m=prende();if(m&&!ahora)ambiente()},{passive:true});document.addEventListener('visibilitychange',()=>{if(SON)document.hidden?SON.c.suspend():prende()})}
+
+</script><script>
 // Dibujos: cada función devuelve SVG. Lienzo de 400x400, lo importante entre y=50 y y=350.
 const INK='#1b1036';let uid=0;
 const g=(x,y,s,c,extra='')=>`<g transform="translate(${x} ${y}) scale(${s})" ${extra}>${c}</g>`;
@@ -1856,11 +1947,10 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.S)G={...G,...s};else{c
 // partidas de la versión anterior: lo que ya no existe manda al mapa
 {const s=G.S;if(!s.hoy&&s.negs.length){const viejo=n=>n&&(n.startsWith('l:')||!nodo(n));G.S={...copia(INICIO),...s};HOY(G.S);G.hist=[];G.albas={};if(viejo(G.n))G.n='mapa';if(G.res&&viejo(G.res.go))G.res.go='mapa';if(G.S.negs.some(b=>!puede(b)))ofertas(G.S)}}
 const guarda=()=>{try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}};
-let ac;
 // escenas de interior o con el cielo libre: el globo va arriba; si no, abajo
 const ARRIBA=['zona','hogar','alm0','alm1','alm2','pipo','zoila','dormir','cambio','inicio','casa','abuela','parque','volantes','tiktok','sacos','almacen','yoni','cobro','salva','carrera','pollo','robo','cierre','cuentas','dormir','casasola','cajafuerte','cajavacia','caja','cobrar'];
 const arriba=a=>/^(con|dos):/.test(a)?!/:(negocio|oficina|puerto|hotel)/.test(a):ARRIBA.includes(a);
-function suena(notas,t='triangle',d=.11){if(!G.son)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();notas.forEach((f,i)=>{const o=ac.createOscillator(),a=ac.createGain(),k=ac.currentTime+i*d;o.type=t;o.frequency.value=f;a.gain.setValueAtTime(.12,k);a.gain.exponentialRampToValueAtTime(.001,k+d*1.6);o.connect(a).connect(ac.destination);o.start(k);o.stop(k+d*1.7)})}catch(e){}}
+NIVEL=()=>G.son===true?2:G.son?1:0; // sonido.js hace todos los sonidos
 const dinero=n=>'$'+X100(n);
 const trazo=(x,f='none')=>`<svg viewBox="0 0 24 24" fill="${f}" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x}</svg>`;
 const IC={din:trazo('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/>','#fff'),ban:trazo('<path d="M3 9l9-6 9 6z"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/>','#fff'),caja:trazo('<rect x="3" y="3" width="18" height="16" rx="2"/><circle cx="12" cy="11" r="4"/><path d="M12 7v8M8 11h8M6 19v2M18 19v2"/>','#fff'),
@@ -1883,7 +1973,7 @@ function medidores(){const S=G.S,en=G.vista=='escena'&&G.n=='mapa'&&$('gal').hid
  $('dia').hidden=!S.negs.length||G.vista=='titulo'||G.vista=='fin';$('dia').innerHTML=`<strong>Día ${d}</strong>`+PARTES(S).map((n,i)=>`<p class="${i<h?'fue':i==h?'aho':''}"${i==h?' aria-current="step"':''}>${i<h?IC.ok:IC['t'+i]}${n}</p>`).join('')}
 function muestra(q){for(const i of['pic','txt','mapa','gal'])$(i).hidden=!q.includes(i);$('bgal').setAttribute('aria-label',q=='gal'?'Volver':'Menú');$('bgal').classList.toggle('x',q=='gal')}
 // los botones con h se tocan dentro del dibujo: h=[centro x, arriba y, ancho, alto] en un lienzo de 400
-function pinta(arte,globo,html,botones){muestra(['pic','txt']);botones=botones.filter(Boolean);
+function pinta(arte,globo,html,botones){ambiente(lugarDe(arte),G.S.t);muestra(['pic','txt']);botones=botones.filter(Boolean);
  const hay=botones.some(b=>b.h),sal=botones.find(b=>b.sal);
  $('pic').className=hay?'toca':'';$('pic').innerHTML=dibuja(arte,vis(G.S),'in')+`<div id="hot"></div><div id="bub" class="${arriba(arte)?'':'low'}${sal?' corta':''}">${aPesos(globo)}</div>`;
  $('txt').innerHTML=aPesos(html).replace('<p></p>','')+'<div id="ops"></div>';$('txt').scrollTop=0;
@@ -1903,7 +1993,7 @@ function prueba(fn){if(!SEG)return fn('si');const d=document.createElement('div'
  const st=d.querySelector('strong'),b=d.querySelector('button'),pone=()=>{st.textContent=n?`Tu premio en ${n}`:'¡Listo!';b.textContent=n?'Cerrar sin premio':'Recoger el premio';b.className=n?'':'ya'},t=setInterval(()=>{if(--n<=0){n=0;clearInterval(t)}pone()},1000);
  b.onclick=()=>{clearInterval(t);d.remove();fn(n?'no':'si')};pone();$('app').append(d);b.focus()}
 let viendo=0;
-function anuncio(fn,gratis){if(viendo)return;viendo=1;(RED||prueba)(r=>{viendo=0;if(r=='si')anota({d:G.S&&G.S.dia,a:1});if(r=='si'||(r=='nada'&&gratis))return fn();if($('mini'))return;ver();if(r=='nada')$('txt').insertAdjacentHTML('afterbegin','<p class="camb">Ahora no hay anuncios. Prueba más tarde.</p>')})}
+function anuncio(fn,gratis){if(viendo)return;viendo=1;callaSon(true);(RED||prueba)(r=>{viendo=0;callaSon(false);if(r=='si')anota({d:G.S&&G.S.dia,a:1});if(r=='si'||(r=='nada'&&gratis))return fn();if($('mini'))return;ver();if(r=='nada')$('txt').insertAdjacentHTML('afterbegin','<p class="camb">Ahora no hay anuncios. Prueba más tarde.</p>')})}
 const adBoton=(t,sub,fn,gratis)=>{const b=boton(t,()=>anuncio(fn,gratis),'ad ancho','Anuncio',false,sub);return b};
 function toca(o){o.ad?anuncio(()=>elige(o)):o.mini?juega(o.mini,r=>{G.S.mj=r;elige(o)}):elige(o)}
 // MINIJUEGOS: una hoja que explica, el juego y el resultado. AUTO es para las pruebas
@@ -1912,7 +2002,7 @@ const flojo=(k,r)=>k=='billetes'?r.b.some(b=>!!b.f!=!!b.no):k=='regateo'?r.n<2:r
 function juega(k,fn){if(AUTO)return fn(null);const s=G.S,T=MINI_TXT[k],d=document.createElement('div'),op={suena:x=>suena(x?[700,900]:[200,150],x?'triangle':'square',.07)};d.id='mini';$('app').append(d);
  if(k=='moto')op.casco=s.f.casco;if(k=='pico')op.k=(s.negs.find(b=>!puede(b))||{}).k;if(k=='regateo')op.sue=s.sue;if(k=='billetes')op.b=G.n=='dolar'?s.dol.b:s.bv;
  const hoja=(h,...bs)=>{d.innerHTML=`<div class="hoja">${h}<div></div></div>`;d.querySelector('.hoja>div').append(...bs.filter(Boolean))},fuera=r=>{d.remove();fn(r)};
- const va=()=>{d.innerHTML='<div class="caja"></div>';MINI[k](d.firstChild,sale,op)};
+ const va=()=>{ambiente(k=='moto'?'moto':'negocio',s.t);d.innerHTML='<div class="caja"></div>';MINI[k](d.firstChild,sale,op)};
  const sale=r=>{const mal=flojo(k,r),tx=k=='moto'?(r.n?`${r.gol?`${r.gol} ${r.gol>1?'golpes':'golpe'}`:'¡Ni un golpe!'} y ${r.mon} de propina`:'El pedido no llegó vivo'):k=='billetes'?`Acertaste ${r.b.filter(b=>!!b.f==!!b.no).length} de ${r.b.length}`:k=='regateo'?`Le diste a ${r.n} de 3`:`Despachaste a ${r.bien} y se fueron ${r.mal}`;suena(mal?[330,262]:[523,659,784]);
   hoja(`<h2>${mal?'Pudo ser mejor':'¡Muy bien!'}</h2><p>${tx}.</p>`,boton('Seguir',()=>fuera(r),'go'),mal&&hayAd(G.S,'mini')?adBoton('Intentarlo otra vez','Como si no hubiera pasado',()=>{gasta(G.S,'mini');va()}):0)};
  hoja(`<h2>${T.n}</h2><p>${T.p}</p>`,boton('Empezar',()=>{suena([600]);va()},'go'),boton('Mejor no',()=>d.remove()))}
@@ -1920,7 +2010,7 @@ function juega(k,fn){if(AUTO)return fn(null);const s=G.S,T=MINI_TXT[k],d=documen
 const bultos=s=>Object.keys(s.st).reduce((a,k)=>a+ST(s,k).q,0);
 function elige(o){const pr=o.ad?0:precio(o,G.S),q0=bultos(G.S),n0=G.n,suc=!n0.startsWith('l:')&&!PROPIA.includes(n0);G.hist.push({S:copia(G.S),n:G.n});if(G.hist.length>8)G.hist.shift();
  const a=total$(G.S),f0=G.S.fama,l0=G.S.lio,res=aplica(G.n,o,G.S),s1=x=>x>0?'+'+x:'−'+-x;G.paso='';G.camb=[G.S.fama!=f0&&'Fama '+s1(G.S.fama-f0),G.S.lio!=l0&&`Lío ${s1(G.S.lio-l0)}, vas por ${G.S.lio} de 10`].filter(Boolean).join(' · ');
- G.res=res;{const p=a-total$(G.S);G.mal=!o.ad&&(G.S.fama<f0||(suc?p>0||G.S.lio>l0||bultos(G.S)<q0:o.turno&&p>pr));G.dev=n0=='cuanto'&&!!G.S.f.dev}if(!res.r)return sigue();suena(total$(G.S)>a?[523,659,784]:[420,560]);G.vista='nota';ver()}
+ G.res=res;{const p=a-total$(G.S);G.mal=!o.ad&&(G.S.fama<f0||(suc?p>0||G.S.lio>l0||bultos(G.S)<q0:o.turno&&p>pr));G.dev=n0=='cuanto'&&!!G.S.f.dev}if(!res.r)return sigue();toque(total$(G.S)>a?'caja':G.mal?'mal':'hoja');G.vista='nota';ver()}
 function sigue(){const d=G.S.dia,n=llega(G.res,G.S);if(n.startsWith('fin:'))return fin(n.slice(4));
  G.n=n;G.vista='escena';if(G.S.dia!=d){anota({d:G.S.dia});G.albas[G.S.dia]={S:copia(G.S),n};delete G.albas[G.S.dia-5]}ver()}
 function fin(k){G.nuevo=!G.vistos[k];G.vistos[k]=1;G.fin=k;G.vista='fin';anota({d:G.S.dia,f:1});FIN[k].bien?suena([392,494,587,784]):suena([330,294,262,196],'sawtooth',.16);ver()}
@@ -1928,14 +2018,14 @@ const cap=s=>!s.f.plan?['Llena la planilla en Trámites',0]:!s.f.lic?['Termina l
 const CALMA=matchMedia('(prefers-reduced-motion:reduce)');let andando=0,estaba='casa';
 function entra(k,n){if(andando||G.vista!='escena'||G.n!='mapa')return;suena([500]);const va=()=>{andando=0;estaba=k;const s=G.S;s.vi=s.vi||{};s.vez=!s.vi[k];s.vi[k]=1;G.n=n||'l:'+k;ver()},y=$('yo'),p=$('mapa').pos&&$('mapa').pos[k];$('d3-'+k)?.classList.add('salta');
  if(CALMA.matches||!y||!p)return va();andando=1;y.style.left=p[0]/4+'%';y.style.top=p[1]+'%';y.classList.add('anda');setTimeout(va,430)}
-function mapa(){const s=G.S;muestra(['mapa']);medidores();const[meta,pct]=cap(s),c=cuentas(s),falta=7-s.dia%7,suma=casaSem(s)+(s.atr.casa||0)+(s.atr.renta||0)+(s.atr.sue||0)+c.imp+s.negs.reduce((a,b)=>a+RENTA[b.n-1]*7+(b.e?b.e.su*7:0),0),fin=s.t>2;
+function mapa(){const s=G.S;ambiente('mapa',s.t);muestra(['mapa']);medidores();const[meta,pct]=cap(s),c=cuentas(s),falta=7-s.dia%7,suma=casaSem(s)+(s.atr.casa||0)+(s.atr.renta||0)+(s.atr.sue||0)+c.imp+s.negs.reduce((a,b)=>a+RENTA[b.n-1]*7+(b.e?b.e.su*7:0),0),fin=s.t>2;
  const cosas=s.negs.map(b=>{const q=ST(s,b.k).q;return puede(b)?(b.e?'':'<b class="ya">Peluquería sin nadie</b>'):q?`<b>${q}</b> ${TI[b.k].us}`:`<b class="ya">Sin ${TI[b.k].us}</b>`}).filter(Boolean),
  avisos=[s.dia>DIAS-7&&`<b class="ya">${s.dia==DIAS?'¡Hoy es el último día!':`Quedan ${DIAS-s.dia+1} días`}</b>`,s.dia<56&&`<b class="${falta<3?'ya':''}">Cuentas ${falta==1?'mañana':`en ${falta} días`}: unos $${suma}</b>`,s.deuda&&`<b class="${s.vence-s.dia<2?'ya':''}">Debes $${s.deuda}, día ${s.vence}</b>`,s.ped&&`<b>Pedido: ${s.ped.n} ${TI[s.ped.k].us}, día ${s.ped.dia}</b>`,s.imp&&`Contenedor: día ${s.imp.dia}`].filter(Boolean);
  $('mapa').innerHTML=`<div id="barrio"></div><div id="plan">${fin?'':`<div class="barra"><i style="width:${pct}%"></i><span>${aPesos(meta)}</span></div><p>${aPesos([...cosas,...avisos].join(' · '))}</p>`}</div>`;
  if(fin){const b=document.createElement('button');b.className='gr';b.textContent='Ir a dormir a la casa';b.onclick=()=>entra('casa');$('plan').append(b);if(hayAd(s,'turno'))$('plan').append(adBoton('Trabajar de madrugada','Ganas un turno más',()=>{gasta(s,'turno');s.t=2;s.f.madr=s.dia;suena([523,659]);ver()}))}
  else if(hayAyuda(s)){const b=document.createElement('button');b.id='rega';b.setAttribute('aria-label','Una ayudita');b.innerHTML=REGALO;b.onclick=()=>{suena([500]);G.n='ayuda';ver()};$('plan').prepend(b)}
  if(!fin&&(s.ag||[]).length){const b=document.createElement('button');b.id='hoy';b.innerHTML=`<span>Hoy en el barrio</span><small>${s.ag.length==1?'1 cosa':s.ag.length+' cosas'} que hacer</small>`;b.onclick=()=>{suena([500]);G.n='agenda';ver()};$('plan').append(b)}
- if(!fin&&telVivo(s)){const b=document.createElement('button');b.id='tel';b.innerHTML=TELE+'<b>Te llaman</b>';b.onclick=()=>{suena([880,740,880]);G.n='llamada';ver()};$('mapa').append(b)}
+ if(!fin&&telVivo(s)){const b=document.createElement('button');b.id='tel';b.innerHTML=TELE+'<b>Te llaman</b>';b.onclick=()=>{toque('tel');G.n='llamada';ver()};$('mapa').append(b)}
  const caja=$('barrio').getBoundingClientRect(),alto=400*caja.height/caja.width,m=mapa3d(vis(s),alto),pc=y=>y/alto*100;$('barrio').innerHTML=m.svg;
  $('mapa').pos=Object.fromEntries(Object.entries(m.pos).map(([k,[x,y]])=>[k,[x-50,pc(y+m.pie-8)]]));
  const falla={almacen:s.negs.some(b=>!puede(b)&&ST(s,b.k).q<demanda(s,b)*.5),negocio:s.negs.some(b=>!b.e&&(b.n>1||puede(b))),yoni:s.deuda&&s.vence-s.dia<3};
@@ -1962,7 +2052,7 @@ function menu(){const c=$('gal');if(!c.hidden)return ver();muestra(['gal']);
  const demo={...copia(INICIO),nivel:3,nom:'yunier',neg:'croquetas'};
  c.innerHTML=`<div id="mops"></div><h2>Finales: ${cuenta()} de ${total}</h2><ul>${Object.entries(FIN).map(([k,f])=>G.vistos[k]?`<li>${dibuja('f_'+k,demo)}<div><strong>${f.n}</strong><br>${f.bien?'Lo lograste':'No se dio'}</div></li>`:`<li class="no"><div><b>?</b>${f.h}</div></li>`).join('')}</ul>
  <h2>Cómo se juega</h2><p>Cada día tiene tres turnos: mañana, tarde y noche. Los botones que gastan uno dicen «1 turno». Cuando se acaban, vas a tu casa a dormir y empieza otro día. Si quieres, puedes dormir antes.</p><p>Un empleado vende por ti cada día.</p><p>En el mapa puedes tocar «Banco» y «Caja fuerte», arriba, para ir directo. También «Fula».</p><p>Un fula es un dólar. Empieza a 800 pesos y cada día se mueve por rachas: sube, se calma, baja. Mira la gráfica y oye los rumores, que casi siempre aciertan. Compra barato y vende caro con el Yoni.</p><p>La mercancía se compra una vez al día para cada negocio. Lo que te dicen de la calidad no siempre es verdad: revísala.</p><p>Los botones que dicen «Anuncio» te dan un premio por mirar uno. Son para el que quiera: el juego se puede ganar sin tocarlos.</p><p>Cada 7 días pagas la casa, el alquiler, los salarios y los impuestos.</p><p>El efectivo compra de todo, pero te lo pueden robar. En el banco está seguro, pero sacarlo cuesta. El Yoni lo cambia y se queda con una parte.</p><p>La fama trae clientes. Sin licencia sube el lío, y si llega a 10 puedes terminar preso.</p><p>Fíjate en los detalles. Lo que alguien dice hoy puede explicar lo que pasa dentro de una semana. En cada partida cambia quién es de confianza.</p><p>Esto es una historia inventada de humor. Los personajes y los negocios no son reales.</p>`;
- const son=boton(G.son?'Sonido: sí':'Sonido: no',()=>{G.son=!G.son;son.firstChild.textContent=G.son?'Sonido: sí':'Sonido: no';guarda();suena([600])});
+ const dice=()=>G.son===true?'Sonido: todo':G.son?'Sonido: solo toques':'Sonido: apagado',son=boton(dice(),()=>{G.son=G.son===true?'toques':!G.son;son.firstChild.textContent=dice();guarda();suena([600]);ambiente()});
  $('mops').append(son,boton('Empezar de nuevo',nueva));c.scrollTop=0}
 $('bgal').onclick=menu;
 // el iPhone hace zoom con dos dedos o con dos toques seguidos aunque se le pida que no
