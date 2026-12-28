@@ -103,7 +103,10 @@ const NOMROL={COL:'Colocador',LAT:'Lateral',CEN:'Central',OPU:'Opuesto',LIB:'Lí
 
 const S={modo:'demo',t:0,dif:1,largo:0,eq:[],hist:[],esc:1};
 const b={x:0,y:0,z:1,vx:0,vy:0,vz:0,wx:0,wy:0,flo:0,fa:0,t:0,rot:0,en:null};
-const inp={x:0,y:0,A:false,B:false,pA:-9,pB:-9};   // palanca en ejes de la cancha + botones
+// Palanca en ejes de la cancha y cuatro botones. Cada botón conserva su sitio y cambia de acción según quién tiene la pelota:
+//   a: Recibir (saque normal) · b: Colocar / Finta · c: Tirarse / Saltar (saque flotante) · d: Bloquear / Rematar (saque remate)
+// p* = momento en que se pulsó
+const inp={x:0,y:0,a:false,b:false,c:false,d:false,pa:-9,pb:-9,pc:-9,pd:-9};
 let ra=null,plan=null,pred=null,ctl=null;
 const mira={x:6,y:0};
 
@@ -164,26 +167,28 @@ const tSube=h=>Math.sqrt(2*h/G);
 
 function sacar(tipo,fz){
   const e=S.eq[S.saca],p=ra.saq;ra.fase='lanza';ra.tipo=tipo;ra.fz=fz;ra.mira={...mira};
-  const salto=tipo==='salto',lx=salto?9:9.35,z=p.alc+(salto?p.sal*.92:-.02);
+  const salto=tipo==='salto',lx=salto?9:9.35,z=p.alc+(salto?p.sal*.92:-.02);ra.carga=null;
   b.x=p.x-e.s*.25;b.y=p.y;b.z=1.5;
   ra.con={x:e.s*lx,y:p.y,z};
-  lanza(globo(b,ra.con,salto?5.2:3.1));
+  lanza(globo(b,ra.con,salto?6:tipo==='flota'?2.75:3.2));
   const f=libre(b,b,SP0,z);ra.tc=S.t+f.t;
   p.pose='alza';p.pt=S.t;
   if(salto){ra.tj=ra.tc-tSube(p.sal)*.9;p.tx=e.s*9.75;p.ty=p.y}else{p.tx=e.s*9.6;p.ty=p.y;ra.tj=null}
 }
 function golpeSaque(){
-  const e=S.eq[S.saca],p=ra.saq,salto=ra.tipo==='salto',f=ra.fz;
-  const des=Math.max(0,Math.abs(f-.855)-.075),err=(salto?.5:.3)+des*(salto?3.4:2)+(1-p.saq)*.7;
+  const e=S.eq[S.saca],p=ra.saq,salto=ra.tipo==='salto',flota=ra.tipo==='flota',f=ra.fz;
+  const des=Math.max(0,Math.abs(f-.855)-(salto||flota?.075:.14)),err=(salto?.5:flota?.75:.15)+des*(salto?3.4:2)+(1-p.saq)*(salto||flota?.7:.35);
   const q={x:ra.mira.x+gauss()*err-e.s*Math.max(0,f-.93)*(salto?26:16),y:ra.mira.y+gauss()*err*.8,z:R};
   let v;
   if(salto)v=recto(b,q,lerp(12,22.5,clamp(f,0,.95)),24,f<.5?rnd(-.35,.2):rnd(.02,.2));
-  else{v=recto(b,q,lerp(10,15.5,f),0,f<.45?rnd(-.35,.25):.12);v.flo=5;b.fa=rnd(6.28)}
+  else if(flota){            // golpe seco, sin giro: la pelota va temblando y cambia de rumbo
+    v=recto(b,q,lerp(10,15.5,f),0,f<.45?rnd(-.35,.25):.2);v.flo=8;b.fa=rnd(6.28)}
+  else v=recto(b,q,lerp(9.5,13.5,f),7,f<.4?rnd(-.35,.25):.25);
   lanza(v);toca(e,p,'saque');p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.09};p.pose='pega';p.pt=S.t;
   ra.fase='juego';son(salto?'remate':'golpe');if(salto)impacto(b,.5);
   p.esp=.15;S.eq.forEach(q=>acomoda(q));trasToque();
 }
-function acomoda(e){e.zon.forEach(p=>{if(!p.aire)p.fijo=false;ir(e,p,...base(e,p))})}
+function acomoda(e){e.zon.forEach(p=>{if(!p.aire)p.fijo=false;if(p===ctl&&e.humano&&ra.def==='rec'&&S.t-(p.mx||-9)<3)return;ir(e,p,...base(e,p))})}
 
 function trasToque(){pred=predecir(b);pred.t0=S.t;planear()}
 
@@ -280,10 +285,38 @@ function opciones(e,pl){
   if(pl.bajo||lx>4.5)delete o[6];
   return o;
 }
+const rivalTiene=()=>ra.fase==='juego'&&!(plan&&plan.e.humano);
+function conjunto(){          // qué grupo de botones toca
+  if(ra.fase==='pre'||ra.fase==='saque')return S.saca===0?'saque':'def';
+  return ra.fase==='juego'&&plan&&plan.e.humano&&ra.toq[0]>0?'atq':'def';
+}
+function baja(k){
+  inp[k]=true;inp['p'+k]=S.t;if(ra.fase!=='juego'||conjunto()!=='def')return;
+  if(rivalTiene()&&(k==='a'||k==='d')){const m=k==='a'?'rec':'blq';if(ra.def!==m){ra.def=m;control()}}
+  if(k==='c')tirarse(ctl);
+}
+function sube(k){
+  const antes=inp[k];inp[k]=false;
+  if(k==='d'&&antes&&ra.fase==='juego'&&rivalTiene()&&ra.def!=='rec')saltaBloqueo(ctl,S.t-inp.pd);
+}
+function tirarse(p){          // plancha hacia la pelota si está cerca; si no, hacia donde apunta la palanca
+  if(!p||p.aire||p.caido>0)return;const e=S.eq[0];
+  let dx=Math.cos(p.cara),dy=Math.sin(p.cara),v=5.5;const n=hyp(inp.x,inp.y);if(n>.2){dx=inp.x/n;dy=inp.y/n}
+  if(plan&&plan.p===p&&plan.e===e){const X=plan.x-p.x,Y=plan.y-p.y,d=hyp(X,Y);
+    if(d<3.1&&(n<.2||(X*dx+Y*dy)/(d||1)>.2)){dx=X/(d||1);dy=Y/(d||1);v=Math.min(7.2,Math.max(0,d-.45)/clamp(plan.t-S.t,.12,.4))}plan.zam=true}
+  p.esp=0;p.caido=.95;p.pose='plancha';p.pt=S.t;p.dvx=dx*v;p.dvy=dy*v;if(n>.2||v>.5)p.cara=Math.atan2(dy,dx);son('salto');
+}
+function saltaBloqueo(p,carga){ // más tiempo apretado = salto más alto
+  const e=S.eq[0];if(!p||p.aire||p.caido>0||!delantero(e,p)||Math.abs(p.x)>1.5)return;
+  saltar(p,lerp(.34,.7,clamp(carga/.28,0,1)),(e.s*.46-p.x)*1.5,0);p.pose='bloquea';p.pt=S.t;p.saltaA=1e9;
+}
 function control(){           // qué jugador maneja la persona
   const e=S.eq[0];if(!e.humano){ctl=null;return}
   if(plan&&plan.e===e){ctl=plan.p;return}
-  if(plan&&plan.tipo==='ataque'){ctl=e.zon.filter(p=>e.blq&&e.blq.includes(p))[0]||ctl;return}
+  if(ra.def!=='rec'&&plan&&plan.tipo==='ataque'){ctl=e.zon.filter(p=>e.blq&&e.blq.includes(p))[0]||ctl;return}
+  if(ra.def==='rec'){       // la persona eligió cuidar el fondo
+    if(ctl&&e.zon.includes(ctl)&&!delantero(e,ctl)&&ctl.rol!=='COL')return;
+    ctl=e.zon.find(p=>p.rol==='LIB')||e.zon.find(p=>!delantero(e,p)&&p.rol!=='COL')||ctl;return}
   const d=e.zon.filter(p=>delantero(e,p)&&!p.aire);
   ctl=d.find(p=>p.rol==='CEN')||d[0]||ctl;
 }
@@ -303,11 +336,11 @@ function recibir(p,cal,zam){
   }
   trasToque();
 }
-function colocar(p,op){
+function colocar(p,op,pr=1){
   const e=plan.e,h=plan.op[op],bajo=plan.bajo;
   if(!h){plan.tipo='manda';recibir(p,.5,false);return}
   toca(e,p,'pase');p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.12};p.pose=bajo?'recibe':'coloca';p.pt=S.t;son('pase');
-  const col=p.col*(bajo?.72:1),er=lerp(1,.1,col)*(1+hyp(p.vx,p.vy)*.06),ch=h.alc+h.sal*.93,tr=!delantero(e,h);
+  const col=p.col*(bajo?.72:1),er=pr*lerp(1,.1,col)*(1+hyp(p.vx,p.vy)*.06),ch=h.alc+h.sal*.93,tr=!delantero(e,h);
   let lx,ly,ap;const me=lxy(e,b);
   if(op==='4'){lx=.95;ly=3.9;ap=ch+1.65}
   else if(op==='3'){lx=.85;ly=clamp(me.ly+1.3,-2.5,3);ap=ch+.32}
@@ -349,17 +382,17 @@ function rematar(p,finta){
     let mj=-9;for(let i=0;i<10;i++){const c={x:o.s*rnd(3.2,8.8),y:rnd(-4.35,4.35)};let d=9;o.zon.forEach(k=>{d=Math.min(d,hyp(k.x-c.x,k.y-c.y))});const v=d+rnd(5)*(1-hab(e));if(v>mj){mj=v;q={...c,z:R}}}
     finta=!parado&&rnd()<.1;
   }
-  const cal=parado?0:alto;
+  const cal=parado?0:hu&&!plan.dos&&!finta?alto*.93:alto;   // saltar y pegar por separado da más potencia
   toca(e,p,finta?'finta':'remate');p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.1};p.pose='pega';p.pt=S.t;p.est2.i=(p.est2.i||0)+1;
   if(finta){const d={x:o.s*(hu?clamp(Math.abs(q.x)*.45,1.6,4):rnd(1.8,3.6)),y:clamp(b.y+(hu?clamp(q.y-b.y,-2.5,2.5):rnd(-2,2)),-4.2,4.2),z:R};lanza(globo(b,d,Math.max(b.z+.35,3.25)));son('pase')}
   else if(parado){lanza(globo(b,{x:q.x+gauss()*.8,y:q.y+gauss()*.8,z:R},rnd(3.3,3.9)));son('golpe')}
   else{
     const er=lerp(1.6,.42,cal)*lerp(1.35,.8,p.atk)*(hu?.9:lerp(1.7,.95,hab(e)));
     q.x+=gauss()*er*.8;q.y+=gauss()*er*.7;
-    lanza(recto(b,q,lerp(12,24.5,cal*cal)*lerp(.88,1.06,p.atk),22,cal>.85?rnd(-.015,.12):rnd(-.15,.12)));
+    lanza(recto(b,q,lerp(12,hu&&plan.dos?26:24.5,cal*cal)*lerp(.88,1.06,p.atk),22,cal>.85?rnd(-.015,.12):rnd(-.15,.12)));
     son('remate');impacto(b,cal);
     if(cal>.9){if(hu){cartel('¡Perfecto!');if(S.modo==='juego')corte(p)}onoma(b,'¡PUM!')}
-    else if(hu)cartel(S.t<plan.t-.03||p.vz<0?'Temprano':'Tarde');
+    else if(hu)cartel(cal>.72?'Bien':S.t<plan.t-.03||p.vz<0?'Temprano':'Tarde');
   }
   // reacción de la defensa
   const D=otro(e);D.zon.forEach(k=>{if(!k.aire)k.esp=Math.max(k.esp,(reac(D)+(hu&&cal>.9&&!finta?.09:0))*rnd(.8,1.4))});
@@ -424,12 +457,12 @@ function tick(dt){
     if((lis&&S.t-ra.t0>.7)||S.t-ra.t0>3.2){ra.fase='saque';ra.ts=S.t;ra.carga=null;son('pito')}
   }else if(j==='saque'){
     const e=S.eq[S.saca],T=S.t-ra.ts;
-    if(!e.humano){if(T>1.1){const h=hab(e);mira.x=-e.s*rnd(4.5,8);mira.y=rnd(-3.4,3.4);const p=ra.saq;sacar(p.saq>.68&&rnd()<.7?'salto':'flota',clamp(.855+gauss()*lerp(.17,.1,h),.3,1))}}
+    if(!e.humano){if(T>1.1){const h=hab(e);mira.x=-e.s*rnd(4.5,8);mira.y=rnd(-3.4,3.4);const p=ra.saq;const u=rnd();sacar(p.saq>.68&&u<.62?'salto':u<.85?'flota':'normal',clamp(.855+gauss()*lerp(.17,.1,h),.3,1))}}
     else{
-      if(!ra.carga){if(inp.A||inp.B)ra.carga={k:inp.A?'A':'B',t:S.t}}
+      if(!ra.carga){const k=['a','c','d'].find(k=>inp[k]);if(k)ra.carga={k,t:S.t}}
       if(ra.carga){
         const u=(S.t-ra.carga.t)/1.15%2;ra.carga.f=u<1?u:2-u;
-        if(!inp[ra.carga.k])sacar(ra.carga.k==='A'?'salto':'flota',Math.max(.12,ra.carga.f));
+        if(!inp[ra.carga.k])sacar({a:'normal',c:'flota',d:'salto'}[ra.carga.k],Math.max(.12,ra.carga.f));
       }else if(T>8){ra.fase='juego';ra.ult={e,p:ra.saq,tipo:'saque'};punto(otro(e),'8 segundos: saque perdido')}
     }
   }else if(j==='lanza'){
@@ -468,18 +501,19 @@ function cae(){
 function ejecuta(dt){
   const p=plan.p,e=plan.e,hu=e.humano,d=hyp(b.x-p.x,b.y-p.y),falta=plan.t-S.t;
   if(plan.tipo==='recibe'||plan.tipo==='manda'){
-    const libreMano=!hu||(DIF[S.dif].asis&&!plan.fuera),pul=hu&&S.t-inp.pA<.5&&inp.pA>ra.ult.p.tg;
-    if(pul&&!plan.pul)plan.pul=plan.t-inp.pA;
+    const libreMano=!hu||(S.dif===0&&!plan.fuera)||plan.zam,pul=hu&&S.t-inp.pa<.5&&inp.pa>ra.ult.p.tg;
+    if(pul&&plan.pul===undefined)plan.pul=plan.t-inp.pa;
     const quiere=libreMano||pul;
-    if(!p.caido&&!p.aire&&!(p.esp>0)&&falta<.27&&falta>-.05&&quiere){
+    if(!p.caido&&!p.aire&&!(p.esp>0)&&falta<.27&&falta>-.05&&quiere&&(!hu||S.dif===0)){
       const dd=hyp(plan.x-p.x,plan.y-p.y);
       if(dd-.62>p.vel*Math.max(falta,0)&&dd<1.9){const v=Math.min(6.5,Math.max(0,dd-.5)/Math.max(falta,.1));p.plan=1;p.caido=.95;p.pose='plancha';p.pt=S.t;p.dvx=(plan.x-p.x)/dd*v;p.dvy=(plan.y-p.y)/dd*v;p.cara=Math.atan2(plan.y-p.y,plan.x-p.x);plan.zam=true;son('salto')}
     }
     if(falta<=.005&&b.z<=plan.z+.06&&d<(plan.zam?.85:.7)&&quiere){
       const v=hyp(b.vx,b.vy,b.vz);let cal=p.def+gauss()*.13-Math.max(0,v-8)*.05-(plan.zam?.2:0)-Math.max(0,d-.4)*.3;
+      if(ra.ult.tipo==='saque'&&ra.tipo==='flota')cal-=.1;
       if(hu){
         const k=plan.pul;let m;
-        if(k===undefined)cal-=.12;else if(k<.15){cal+=.32;m='¡Perfecto!'}else if(k<.32){cal+=.14;m='Bien'}else{cal-=.08;m='Temprano'}
+        if(k===undefined)cal-=plan.zam?-.12:.12;else if(plan.tarde){m='Tarde';cal-=.06}else if(k<.15){cal+=.32;m='¡Perfecto!'}else if(k<.32){cal+=.14;m='Bien'}else{cal-=.08;m='Temprano'}
         if(m)cartel(m);
       }else cal+=(hab(e)-.6)*.35;
       recibir(p,cal,plan.zam);return;
@@ -489,29 +523,31 @@ function ejecuta(dt){
     if(hu){
       if(plan.arma){const {x,y}=inp;if(hyp(x,y)>.5){const o=Math.abs(y)>=Math.abs(x)?(y>0?'4':'2'):(x>0?'3':'6');if(plan.op[o])plan.eleg=o}}
       else if(!inp.x&&!inp.y)plan.arma=true;
-      if(inp.pB>ra.ult.p.tg&&!plan.seg){plan.seg=true;if(!puedeSegunda()){cartel(p.rol==='COL'&&!delantero(e,p)?'Colocador zaguero: no ataca':'Muy lejos de la net')}}
+      if(inp.pb>ra.ult.p.tg&&plan.pul===undefined)plan.pul=plan.t-inp.pb;
+      if(inp.pd>ra.ult.p.tg&&!plan.seg){plan.seg=true;if(!puedeSegunda()){cartel(p.rol==='COL'&&!delantero(e,p)?'Colocador zaguero: no ataca':'Muy lejos de la net')}}
     }
     if(falta<=.005&&b.z<=plan.z+.06&&d<.8){
       if(hu?plan.seg&&puedeSegunda():puedeSegunda()&&rnd()<.05){toca(e,p,'finta');p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.1};p.pose='coloca';p.pt=S.t;spin0();lanza(globo(b,{x:-e.s*rnd(1.8,3.4),y:clamp(b.y+rnd(-2.5,2.5),-4,4),z:R},Math.max(b.z+.5,2.95)));son('pase');voz(p,'¡Segunda!');trasToque();return}
       let o=plan.eleg;
       if(!hu){const w={4:3,3:3.2,2:2.6,6:1.4},k=Object.keys(plan.op);let r=rnd(k.reduce((a,c)=>a+w[c],0));o=k.find(c=>(r-=w[c])<=0)||k[0]}
-      colocar(p,o);return;
+      let pr=1;if(hu){const k=plan.pul;if(k===undefined)pr=1.7;else if(k<.16){pr=.35;cartel('¡Perfecto!')}else if(k<.36){pr=.8;cartel('Bien')}else{pr=1.4;cartel('Temprano')}}
+      colocar(p,o,pr);return;
     }
     if(falta<-.07){replan();return}
   }else if(plan.tipo==='ataque'){
     if(!p.aire&&!plan.salto){
       let ya=!hu&&S.t>=plan.tj+plan.ruido;
-      if(hu){const pr=Math.max(inp.pA,inp.pB);if(pr>ra.ult.p.tg&&S.t-pr<.12&&falta<.85&&hyp(p.x-p.ax,p.y-p.ay)<2.2){ya=true;plan.finta=inp.pB>inp.pA}}
+      if(hu){const pr=Math.max(inp.pb,inp.pc,inp.pd);if(pr>ra.ult.p.tg&&S.t-pr<.12&&falta<.85&&hyp(p.x-p.ax,p.y-p.ay)<2.2){ya=true;plan.pegar=pr!==inp.pc;plan.finta=pr===inp.pb;plan.dos=!plan.pegar;plan.tb=S.t}}
       if(ya){const T=Math.max(.25,falta);plan.salto=true;saltar(p,p.sal,clamp((plan.x+e.s*.32-p.x)/T,-4,4),clamp((plan.y+e.s*.0-p.y)/T,-3,3));p.pose='carga';p.pt=S.t}
-    }else if(hu&&inp.pB>inp.pA&&S.t-inp.pB<.1)plan.finta=true;
-    if(b.vz<0&&b.z<=p.alc+p.z+.04&&d<1.05&&(plan.salto||b.z<=p.alc)){rematar(p,plan.finta);return}
+    }else if(hu&&plan.salto){const pr=Math.max(inp.pb,inp.pd);if(pr>plan.tb&&S.t-pr<.22&&b.z<p.alc+p.z+.4){plan.pegar=true;plan.finta=inp.pb>inp.pd}}
+    if(b.vz<0&&b.z<=p.alc+p.z+.04&&d<1.05&&(plan.salto||b.z<=p.alc)&&(!hu||!plan.salto||plan.pegar)){rematar(p,plan.finta);return}
     if(falta<-.45&&b.z<1.9){plan.tipo='manda';replan();return}
   }
 }
 const puedeSegunda=()=>{const {e,p}=plan;return !plan.bajo&&delantero(e,p)&&p.rol!=='LIB'&&Math.abs(plan.x)<2.2};
 function replan(){const e=plan.e,m=ra.toq[e.i]===1?buscaPase(e):buscaRecibidor(e);
   if(!m||m.c.t+pred.t0<S.t){plan=null;return}
-  const v=plan;plan={tipo:ra.toq[e.i]===0?'recibe':ra.toq[e.i]===1?'pase':'manda',e,p:m.p,t:pred.t0+m.c.t,x:m.c.x,y:m.c.y,z:m.c.z,bajo:m.c.z<1.7,pul:v.pul,zam:v.p===m.p&&v.zam,arma:v.arma};
+  const v=plan;plan={tipo:ra.toq[e.i]===0?'recibe':ra.toq[e.i]===1?'pase':'manda',e,p:m.p,t:pred.t0+m.c.t,x:m.c.x,y:m.c.y,z:m.c.z,bajo:m.c.z<1.7,pul:v.pul,zam:v.p===m.p&&v.zam,arma:v.arma,tarde:true};
   if(plan.tipo==='pase'){plan.op=opciones(e,plan);plan.eleg=plan.op[v.eleg]?v.eleg:Object.keys(plan.op)[0]}
   control()}
 
@@ -523,7 +559,7 @@ function mueve(e,p,dt){
     if(p.z<=0){p.z=0;p.aire=false;p.vx=p.vy=0;p.esp=Math.max(p.esp,.14);if(p.pose==='bloquea'||p.pose==='carga')p.pose='listo';if(plan&&ra.fase==='juego'&&plan.e!==e&&!(e.blq&&plan.tipo==='ataque'))ir(e,p,...base(e,p))}
     return;
   }
-  if(p.caido>0){p.caido-=dt;const k=Math.max(0,p.caido-.55)/.4;p.x+=(p.dvx||0)*(k>0?1:0)*dt;p.y+=(p.dvy||0)*(k>0?1:0)*dt;p.vx=p.vy=0;if(p.caido<=0){p.caido=0;p.pose='listo'}return}
+  if(p.caido>0){p.caido-=dt;const k=Math.max(0,p.caido-.55)/.4;p.x+=(p.dvx||0)*(k>0?1:0)*dt;p.y+=(p.dvy||0)*(k>0?1:0)*dt;if(p.x*e.s<.3)p.x=e.s*.3;p.vx=p.vy=0;if(p.caido<=0){p.caido=0;p.pose='listo'}return}
   let tx=p.tx,ty=p.ty,vm=p.vel;const mio=p===ctl&&e.humano,act=plan&&plan.p===p&&plan.e===e;
   if(ra.fase==='juego'){
     if(act){
@@ -537,9 +573,9 @@ function mueve(e,p,dt){
     }
     if(e.blq&&plan&&plan.tipo==='ataque'&&plan.e!==e&&e.blq.includes(p)){
       let sal=false;
-      if(mio){if(S.t-inp.pA<.1&&inp.pA>ra.ult.p.tg)sal=true;else if(S.dif<2&&S.t>=p.saltaA+.06&&S.dif===0)sal=true}
+      if(mio)sal=S.dif===0&&!inp.d&&S.t>=p.saltaA+.08;
       else sal=!p.noSalta&&S.t>=p.saltaA;
-      if(sal&&Math.abs(p.x)<1.3){saltar(p,.6,(e.s*.46-p.x)*1.5,0);p.pose='bloquea';p.pt=S.t;return}
+      if(sal&&Math.abs(p.x)<1.3){saltar(p,.6,(e.s*.46-p.x)*1.5,0);p.pose='bloquea';p.pt=S.t;p.saltaA=1e9;return}
     }
   }
   if(ra.fase==='muerta'){tx=p.x;ty=p.y}
@@ -548,9 +584,9 @@ function mueve(e,p,dt){
   const mueveMano=mio&&ra.fase==='juego'&&!(act&&(plan.tipo==='ataque'||plan.tipo==='pase'));
   if(mueveMano&&pal>.2){
     vx=inp.x*p.vel*1.08;vy=inp.y*p.vel*1.08;p.mx=S.t;
-    if(!act){vx=(e.s*.6-p.x)*4;p.ty=p.y}          // en la net solo se desplaza de lado
+    if(!act){if(delantero(e,p)){vx=(e.s*.6-p.x)*4;if(inp.d)vy*=.65}else p.tx=p.x;p.ty=p.y}  // en la net solo se desplaza de lado
   }else if(!(p.esp>0)){
-    if(mueveMano&&act){const a=DIF[S.dif].asis;if(!a||plan.fuera)vm=0;else vm*=a}
+    if(mueveMano&&act){const a=DIF[S.dif].asis;if(!a||plan.fuera||plan.zam)vm=0;else vm*=a}
     const dx=tx-p.x,dy=ty-p.y,d=hyp(dx,dy);
     if(d>.04){const v=Math.min(vm,d*9);vx=dx/d*v;vy=dy/d*v}
     if(ra.fase==='pre'){vx*=.8;vy*=.8}
@@ -583,7 +619,7 @@ function camara(){
   for(const x of[-mx,mx])for(const y of[-my,my])for(const z of[0]){const q=P(x,y,z);a=[Math.min(a[0],q.x),Math.min(a[1],q.y),Math.max(a[2],q.x),Math.max(a[3],q.y)]}
   {const q=P(ver?0:0,0,ver?5.6:5);a[1]=Math.min(a[1],q.y)}
   const tac=document.body.classList.contains('tactil'),fuera=S.modo==='demo';
-  const x0=6,x1=VW-6,y0=VH<480?44:ver?64:78,y1=VH-(fuera?(ver?VH*.42:20):ver?(tac?165:80):tac&&VH>520?90:VH<480?8:70);
+  const an=tac&&!ver&&!fuera&&VH<520,x0=an?VW*.12:6,x1=an?VW*.92:VW-6,y0=VH<480?44:ver?64:78,y1=VH-(fuera?(ver?VH*.42:20):ver?(tac?205:80):tac&&VH>520?90:VH<480?8:70);
   const F=Math.min((x1-x0)/(a[2]-a[0]),(y1-y0)/(a[3]-a[1]));
   cam.F=F;cam.cx=(x0+x1)/2-F*(a[0]+a[2])/2;cam.cy=lerp(y0-F*a[1],y1-F*a[3],ver?.5:.75);
   pintaFondo();
@@ -637,6 +673,7 @@ const POSE={
  coloca:{h:[0,0,.93],c:[.02,0,1.46],i:[.16,-.12,2.05],d:[.16,.12,2.05]},
  alza:{h:[0,0,.95],c:[-.02,0,1.45],i:[.35,-.1,1.95],d:[-.2,.28,1.2]},
  carga:{h:[.05,0,.98],c:[-.1,0,1.5],i:[.3,-.2,2.05],d:[-.35,.3,1.85]},
+ agacha:{h:[-.2,0,.64],c:[.08,0,1.12],i:[.3,-.24,1.2],d:[.3,.24,1.2]},
  pega:{h:[-.08,0,.98],c:[.1,0,1.5],i:[.1,-.32,1.1],d:[.5,.05,1.75]},
  bloquea:{h:[0,0,.98],c:[.02,0,1.52],i:[.16,-.2,2.36],d:[.16,.2,2.36]},
  plancha:{h:[-.35,0,.24],c:[.2,0,.3],i:[.78,-.08,.1],d:[.78,.08,.1]},
@@ -647,7 +684,7 @@ function codo(a,q,l,hint){const d=[q[0]-a[0],q[1]-a[1],q[2]-a[2]];let n=hyp(...d
   return[[a[0]+u[0]*n/2+p[0]/pn*h,a[1]+u[1]*n/2+p[1]/pn*h,a[2]+u[2]*n/2+p[2]/pn*h],q]}
 const TIN='#1a1420';
 function jugador(e,p,dt){
-  const v=hyp(p.vx,p.vy);let nm=p.pose;if(nm==='listo'&&v>1.6)nm='corre';
+  const v=hyp(p.vx,p.vy);let nm=p.pose;if(p===ctl&&inp.d&&!p.aire&&!(p.caido>0)&&ra.def!=='rec'&&rivalTiene())nm='agacha';if(nm==='listo'&&v>1.6)nm='corre';
   const T=POSE[nm]||POSE.listo,o={h:[...T.h],c:[...T.c],i:[...T.i],d:[...T.d],pi:[0,-.17,0],pd:[0,.17,0]};
   if(nm==='listo'){o.pi=[.08,-.26,0];o.pd=[-.02,.26,0];const y=Math.sin(S.t*3+p.i)*.012;o.c[2]+=y;o.i[2]+=y;o.d[2]+=y;if(v>.3){o.pi[2]=Math.max(0,Math.sin(p.fase*2))*.12;o.pd[2]=Math.max(0,-Math.sin(p.fase*2))*.12}
     if(ra.fase==='juego'&&Math.abs(p.x)<1.3){o.h[2]=.92;o.c[2]=1.42;o.i=[.25,-.25,1.6];o.d=[.25,.25,1.6]}}
@@ -762,7 +799,7 @@ function dibuja(dt){
   if(ju&&hu&&ctl&&ctl.cz){const c=ctl.cz,y=c.y-ctl.K*.45;etiqueta(c.x,y-14,ctl.n+' · '+ctl.rol,'#ffd23c',TIN,13);g.fillStyle='#ffd23c';g.strokeStyle=TIN;g.lineWidth=2;g.beginPath();g.moveTo(c.x-7,y-3);g.lineTo(c.x+7,y-3);g.lineTo(c.x,y+6);g.closePath();g.stroke();g.fill()}
   // aro de tiempo
   if(ju&&hu&&ra.fase==='juego'&&plan){let ti=null;
-    if(plan.e.humano&&(plan.tipo==='recibe'||plan.tipo==='manda'))ti=plan.t-.04;else if(plan.e.humano&&plan.tipo==='ataque'&&!plan.salto)ti=plan.tj;else if(!plan.e.humano&&plan.tipo==='ataque'&&ctl&&!ctl.aire)ti=plan.t-tSube(.6)*.72;
+    if(plan.e.humano&&(plan.tipo==='recibe'||plan.tipo==='manda'||plan.tipo==='pase'))ti=plan.t-.04;else if(plan.e.humano&&plan.tipo==='ataque'&&!plan.salto)ti=plan.tj;else if(!plan.e.humano&&plan.tipo==='ataque'&&ctl&&!ctl.aire&&ra.def!=='rec')ti=plan.t-tSube(.6)*.72;
     if(ti!==null){const f=ti-S.t;if(f>-.12&&f<.9){const q=P(b.x,b.y,b.z),r=14+Math.max(0,f)*85;g.beginPath();g.arc(q.x,q.y,r,0,7);g.lineWidth=7;g.strokeStyle=TIN;g.stroke();g.lineWidth=4;g.strokeStyle=f<.13?'#ffd23c':'#fff';g.stroke()}}}
   // partículas y rótulos
   fx.part=fx.part.filter(q=>(q.t+=dt)<q.d);g.lineCap='round';fx.part.forEach(q=>{const s=P(q.x,q.y,q.z),d=q.v*q.t+12,k=1-q.t/q.d;g.strokeStyle='#fff';g.lineWidth=4*k;g.beginPath();g.moveTo(s.x+Math.cos(q.a)*d,s.y+Math.sin(q.a)*d);g.lineTo(s.x+Math.cos(q.a)*(d+22*k),s.y+Math.sin(q.a)*(d+22*k));g.stroke()});
@@ -813,20 +850,21 @@ function hudMarca(){
 const tac=()=>document.body.classList.contains('tactil');
 let vistas={},pisA='';
 function hudVivo(){
-  let k='',A='Listo',B='',t=tac();
-  if(ra.fase==='saque'&&S.saca===0){k='saque';A='En salto';B='Flotante'}
-  else if(ra.fase==='juego'&&plan){
-    if(plan.e.humano){k=plan.tipo==='manda'?'recibe':plan.tipo;A={recibe:'Recibe',manda:'Pasa',pase:'Coloca',ataque:'Remata'}[plan.tipo];B={pase:'Segunda',ataque:'Finta'}[plan.tipo]||''}
-    else if(plan.tipo==='ataque'||plan.tipo==='pase'){k='bloqueo';A='Bloquea'}
-  }
-  if($('bA').textContent!==A)$('bA').textContent=A;if($('bB').textContent!==B)$('bB').textContent=B;$('bB').style.visibility=B?'':'hidden';$('bA').style.opacity=k==='pase'||!k?.45:1;
+  let k='',t=tac();const cj=conjunto(),mio=plan&&plan.e.humano,ju=ra.fase==='juego';
+  if(ra.fase==='saque'&&S.saca===0)k='saque';
+  else if(ju&&plan){if(mio)k=plan.tipo==='manda'?'recibe':plan.tipo;else if(plan.tipo==='ataque'||plan.tipo==='pase')k='bloqueo'}
+  // [texto, clase de color, sirve ahora mismo]
+  const B=cj==='saque'?{a:['Saque normal','rec',1],b:null,c:['Saque flotante','sal',1],d:['Saque remate','rem',1]}
+   :cj==='def'?{a:['Recibir','rec',k==='recibe'||k==='bloqueo'],b:null,c:['Tirarse','sal',ju],d:['Bloquear','blo',k==='bloqueo']}
+   :{a:['Recibir','rec',k==='recibe'],b:[k==='ataque'?'Finta':'Colocar','col',k==='pase'||k==='ataque'],c:['Saltar','sal',k==='ataque'],d:[k==='pase'?'Segunda':'Rematar','rem',k==='ataque'||(k==='pase'&&puedeSegunda())]};
+  for(const q in B){const n=$('b'+q),v=B[q],m=v?v.join():'';if(n.dataset.m===m)continue;n.dataset.m=m;n.hidden=!v;if(v){n.textContent=v[0];n.className='acc '+v[1]+(v[2]?'':' no')}}
   const PI={
-   saque:t?'Apunta con la palanca. Mantén y suelta en la franja amarilla':'Apunta con las flechas. Mantén Espacio (salto) o X (flotante) y suelta en la franja amarilla',
-   recibe:t?'Muévete al círculo y pulsa Recibe cuando el aro se cierre':'Muévete al círculo y pulsa Espacio cuando el aro se cierre',
-   pase:t?'Elige a quién colocarle':'Elige a quién colocarle: flechas o teclas 1 a 4',
-   ataque:t?'Apunta con la palanca y pulsa Remata cuando el aro se cierre':'Apunta con las flechas. Al cerrarse el aro: Espacio remata, X finta',
-   bloqueo:t?'Ponte frente al rematador y pulsa Bloquea cuando el aro se cierre':'Ponte frente al rematador y salta con Espacio cuando el aro se cierre'};
-  if(k!==pisA){pisA=k;if(k)vistas[k]=(vistas[k]||0)+1;const v=k&&vistas[k]<=4;$('pista').hidden=!v;if(v)$('pista').textContent=PI[k]}
+   saque:t?'Apunta con la palanca. Mantén un saque y suelta en la franja amarilla':'Apunta y mantén: Z normal, C flotante, Espacio remate. Suelta en la franja amarilla',
+   recibe:t?'Ve al círculo y pulsa Recibir al cerrarse el aro. Si no llegas, Tirarse':'Ve al círculo y pulsa Z al cerrarse el aro. Si no llegas, C para tirarte',
+   pase:t?'Elige con la palanca y pulsa Colocar al cerrarse el aro':'Elige con las flechas y pulsa X al cerrarse el aro',
+   ataque:t?'Apunta. Saltar al cerrarse el aro y Rematar en el aire':'Apunta. C salta al cerrarse el aro y Espacio remata en el aire',
+   bloqueo:t?'Mantén Bloquear para agacharte y suelta al cerrarse el aro':'Mantén Espacio para agacharte y suelta al cerrarse el aro'};
+  if(k!==pisA){pisA=k;if(k)vistas[k]=(vistas[k]||0)+1;const v=k&&vistas[k]<=3;$('pista').hidden=!v;if(v)$('pista').textContent=PI[k]}
   const ops=ra.fase==='juego'&&plan&&plan.e.humano&&plan.tipo==='pase',O=$('opc');
   if(ops){const m=Object.keys(plan.op).join()+plan.eleg;if(O.dataset.m!==m||O.hidden){O.dataset.m=m;O.hidden=false;O.innerHTML=['4','3','2','6'].map((o,i)=>{const p=plan.op[o];return`<button data-o="${o}" ${p?'':'disabled'} class="${o===plan.eleg?'on':''}">${t?'':(i+1)+'. '}${NOMOP[o]}<small>${p?p.n:'—'}</small></button>`}).join('')}}else if(!O.hidden)O.hidden=true;
   const cg=ra.fase==='saque'&&S.saca===0;$('fz').hidden=!cg;if(cg)$('fz').lastElementChild.style.width=(ra.carga?ra.carga.f*100:0)+'%';
@@ -853,7 +891,7 @@ function cuadro(t){
     if(m&&S.modo==='juego'){mira.x=clamp(mira.x+inp.x*7.5*dt,1.5,8.7);mira.y=clamp(mira.y+inp.y*7.5*dt,-4.2,4.2)}
     S.esc+=(escala()*(S.dif===0?.9:1)-S.esc)*Math.min(1,dt*14);
     acu+=dt*S.esc;while(acu>=1/120){acu-=1/120;tick(1/120);if(S.fin)break}
-    b.rot+=dt*S.esc*(b.en?0:clamp(hyp(b.vx,b.vy)*.9,1,16));
+    b.rot+=dt*S.esc*(b.en||b.flo?0:clamp(hyp(b.vx,b.vy)*.9,1,16));
     if(S.modo==='juego'&&!S.fin)hudVivo();
   }else if(pausa)dt=0;
   dibuja(dt*(S.modo==='juego'&&!S.fin?Math.max(.6,S.esc):1));
@@ -866,42 +904,45 @@ function leePalanca(){
   let x=(tec.r?1:0)-(tec.l?1:0)+pal.x,y=(tec.u?1:0)-(tec.d?1:0)-pal.y;const n=hyp(x,y);if(n>1){x/=n;y/=n}if(n<.18)x=y=0;
   if(cam.ver){inp.x=y;inp.y=-x}else{inp.x=x;inp.y=y}
 }
-function baja(k){if(pausa||S.modo!=='juego')return;inp[k]=true;inp['p'+k]=S.t}
-function sube(k){inp[k]=false}
+const pulsa=k=>{if(!pausa&&S.modo==='juego')baja(k)};
+const KB={KeyZ:'a',KeyJ:'a',KeyX:'b',KeyK:'b',KeyC:'c',KeyL:'c',Space:'d'};
 const elige=o=>{if(plan&&plan.tipo==='pase'&&plan.e.humano&&plan.op[o])plan.eleg=o};
 addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('.capa'))return;
   if(KM[e.code]){tec[KM[e.code]]=1;e.preventDefault()}
-  if(e.code==='Space'||e.code==='KeyJ'){e.preventDefault();if(!e.repeat)baja('A')}
-  if((e.code==='KeyX'||e.code==='KeyK')&&!e.repeat)baja('B');
+  if(KB[e.code]){e.preventDefault();if(!e.repeat)pulsa(KB[e.code])}
   const n=/^(Digit|Numpad)([1-4])$/.exec(e.code);if(n)elige(['4','3','2','6'][n[2]-1]);
   if((e.code==='Escape'||e.code==='KeyP')&&S.modo==='juego'&&!S.fin)pon(!pausa);
   if(document.body.classList.contains('tactil')&&KM[e.code]){document.body.classList.remove('tactil');camara()}
 });
-addEventListener('keyup',e=>{if(KM[e.code])tec[KM[e.code]]=0;if(e.code==='Space'||e.code==='KeyJ')sube('A');if(e.code==='KeyX'||e.code==='KeyK')sube('B')});
-addEventListener('blur',()=>{for(const k in tec)tec[k]=0;inp.A=inp.B=false;if(S.modo==='juego'&&!S.fin&&!pausa)pon(true)});
+addEventListener('keyup',e=>{if(KM[e.code])tec[KM[e.code]]=0;if(KB[e.code])sube(KB[e.code])});
+addEventListener('blur',()=>{for(const k in tec)tec[k]=0;inp.a=inp.b=inp.c=inp.d=false;if(S.modo==='juego'&&!S.fin&&!pausa)pon(true)});
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!tac()){document.body.classList.add('tactil');camara();ctls()}},true);
-for(const k of['A','B']){const n=$('b'+k);n.addEventListener('pointerdown',e=>{e.preventDefault();try{n.setPointerCapture(e.pointerId)}catch{}baja(k)});for(const v of['pointerup','pointercancel'])n.addEventListener(v,()=>sube(k))}
+for(const k of['a','b','c','d']){const n=$('b'+k);n.addEventListener('pointerdown',e=>{e.preventDefault();try{n.setPointerCapture(e.pointerId)}catch{}pulsa(k)});for(const v of['pointerup','pointercancel'])n.addEventListener(v,()=>sube(k))}
 $('opc').addEventListener('pointerdown',e=>{const q=e.target.closest('button');if(q)elige(q.dataset.o)});
-{ // palanca: aparece donde se apoya el dedo en la mitad izquierda
-  const q=$('pal'),bo=q.firstElementChild;let ox=0,oy=0;
-  const mv=e=>{let x=(e.clientX-ox)/46,y=(e.clientY-oy)/46;const n=hyp(x,y);if(n>1){x/=n;y/=n}pal.x=x;pal.y=y;bo.style.transform=`translate(${x*38}px,${y*38}px)`};
-  cv.addEventListener('pointerdown',e=>{if(!tac()||S.modo!=='juego'||pal.id!==null||e.clientX>innerWidth*.6)return;pal.id=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch{}ox=clamp(e.clientX,70,innerWidth);oy=clamp(e.clientY,70,innerHeight-66);q.style.left=ox-61+'px';q.style.bottom='auto';q.style.top=oy-61+'px';mv(e)});
-  cv.addEventListener('pointermove',e=>{if(e.pointerId===pal.id)mv(e)});
-  for(const v of['pointerup','pointercancel'])cv.addEventListener(v,e=>{if(e.pointerId!==pal.id)return;pal.id=null;pal.x=pal.y=0;bo.style.transform='';q.style.left=q.style.top=q.style.bottom=''});
+{ // palanca fija: el centro no se mueve; la zona que responde es más ancha que el dibujo
+  const z=$('palZ'),q=$('pal'),bo=q.firstElementChild;
+  const mv=e=>{const c=q.getBoundingClientRect(),m=c.width*.36;let x=(e.clientX-c.left-c.width/2)/m,y=(e.clientY-c.top-c.height/2)/m;const n=hyp(x,y);if(n>1){x/=n;y/=n}pal.x=x;pal.y=y;bo.style.transform=`translate(${x*m}px,${y*m}px)`};
+  z.addEventListener('pointerdown',e=>{e.preventDefault();if(pal.id!==null)return;pal.id=e.pointerId;try{z.setPointerCapture(e.pointerId)}catch{}mv(e)});
+  z.addEventListener('pointermove',e=>{if(e.pointerId===pal.id)mv(e)});
+  for(const v of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(v,e=>{if(e.pointerId!==pal.id)return;pal.id=null;pal.x=pal.y=0;bo.style.transform=''});
 }
 addEventListener('contextmenu',e=>e.preventDefault());
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(camara,80)});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{camara();gira()},80)});
+// en el teléfono se juega acostado: lo pide una vez y espera
+let vertical=false;
+function gira(){const v=tac()&&S.modo==='juego'&&!S.fin&&!vertical&&innerHeight>innerWidth;if(v){if(!pausa)pausa=true;$('giro').hidden=false}else if(!$('giro').hidden){$('giro').hidden=true;pausa=!$('pau').hidden}}
+function acuesta(){if(!tac())return;try{const p=document.documentElement.requestFullscreen?.({navigationUI:'hide'});p?.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch{}}
 
 /* ---------- Pantallas ---------- */
 let pref={dif:1,largo:0,mudo:false};try{Object.assign(pref,JSON.parse(localStorage.getItem('remate6x6')||'{}'))}catch{}
 const guarda=()=>{try{localStorage.setItem('remate6x6',JSON.stringify(pref))}catch{}};
 function seg(id,k){const bs=[...$(id).children],pt=()=>bs.forEach((q,i)=>q.setAttribute('aria-pressed',i===pref[k]));bs.forEach((q,i)=>q.onclick=()=>{pref[k]=i;pt();guarda()});pt()}
 seg('sDif','dif');seg('sLar','largo');mudo=pref.mudo;
-function ctls(){const t=tac(),f=t?[['Mover y apuntar','Palanca, dedo izquierdo'],['Botón grande','Sacar, recibir, rematar, bloquear'],['Botón chico','Saque flotante, finta, segunda']]:[['Mover y apuntar','Flechas o WASD'],['Espacio','Sacar en salto, recibir, rematar, bloquear'],['X','Saque flotante, finta, segunda del colocador'],['1 a 4','Elegir a quién colocar'],['Esc','Pausa']];
+function ctls(){const t=tac(),f=t?[['Mover y apuntar','Palanca, dedo izquierdo'],['Al sacar','Normal, flotante o remate: mantén y suelta en la franja amarilla'],['Sin la pelota','Recibir cuida el fondo, Tirarse es la plancha, Bloquear se mantiene y se suelta para saltar'],['Con la pelota','Recibir, Colocar, Saltar y Rematar. Colocar en el aire es una finta']]:[['Mover y apuntar','Flechas o WASD'],['Z o J','Recibir. Al sacar: saque normal'],['X o K','Colocar. En el ataque: finta'],['C o L','Tirarse o saltar. Al sacar: flotante'],['Espacio','Rematar. Sin la pelota, mantén y suelta para bloquear. Al sacar: saque remate'],['1 a 4','Elegir a quién colocar'],['Esc','Pausa']];
   $('ctl').innerHTML=f.map(([a,c])=>`<dt>${a}</dt><dd>${c}</dd>`).join('')}
-function empieza(){audio();S.dif=pref.dif;S.largo=pref.largo;S.parciales=[];vistas={};pisA='';fx.conf=[];fx.txt=[];nuevo(false);$('ini').hidden=$('fin').hidden=true;$('hud').hidden=false;pausa=false;aviso('');hudMarca();camara();if(document.activeElement)document.activeElement.blur()}
-function inicio(){S.parciales=[];nuevo(true);for(const i of['fin','pau','hud','ayu'])$(i).hidden=true;$('ini').hidden=false;pausa=false;camara()}
+function empieza(){audio();S.dif=pref.dif;S.largo=pref.largo;S.parciales=[];vistas={};pisA='';fx.conf=[];fx.txt=[];nuevo(false);$('ini').hidden=$('fin').hidden=true;$('hud').hidden=false;pausa=false;aviso('');hudMarca();camara();hudVivo();acuesta();gira();if(document.activeElement)document.activeElement.blur()}
+function inicio(){S.parciales=[];nuevo(true);for(const i of['fin','pau','hud','ayu','giro'])$(i).hidden=true;$('ini').hidden=false;pausa=false;camara()}
 function pon(v){pausa=v;$('pau').hidden=!v;$('son').textContent='Sonido: '+(mudo?'no':'sí');if(v)$('seguir').focus({preventScroll:true});else if(document.activeElement)document.activeElement.blur()}
 function final(w){
   $('fin').hidden=false;$('hud').hidden=true;$('finT').textContent=w.i===0?'¡Ganaste el partido!':'Ganan los Caimanes';
@@ -914,10 +955,11 @@ let vuelve='ini';
 $('jugar').onclick=$('otra').onclick=empieza;$('finX').onclick=$('salir').onclick=inicio;
 $('como').onclick=()=>{vuelve='ini';$('ini').hidden=true;$('ayu').hidden=false};$('ayu2').onclick=()=>{vuelve='pau';$('pau').hidden=true;$('ayu').hidden=false};
 $('ayuX').onclick=()=>{$('ayu').hidden=true;$(vuelve).hidden=false};
+$('vert').onclick=()=>{vertical=true;gira()};
 $('menuB').onclick=()=>pon(true);$('seguir').onclick=()=>pon(false);
 $('son').onclick=()=>{mudo=pref.mudo=!mudo;guarda();$('son').textContent='Sonido: '+(mudo?'no':'sí')};
 $('cam').onclick=()=>{camModo=!cam.ver;camara()};
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('tactil');
 ctls();nuevo(true);camara();if(document.fonts)document.fonts.ready.then(camara);requestAnimationFrame(cuadro);
-window.__r={S,b,tick,nuevo,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,RECEP,recto,globo,libre,DIF,hud:hudVivo,para(v){pausa=v}};
+window.__r={S,b,tick,nuevo,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,RECEP,recto,globo,libre,DIF,hud:hudVivo,para(v){pausa=v},baja,sube};
 }
