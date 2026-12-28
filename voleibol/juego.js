@@ -123,7 +123,7 @@ const NOMROL={COL:'Colocador',LAT:'Lateral',CEN:'Central',OPU:'Opuesto',LIB:'Lí
 
 const S={fmt:'seis',n:6,modo:'demo',t:0,dif:1,largo:0,eq:[],hist:[],esc:1};
 const b={x:0,y:0,z:1,vx:0,vy:0,vz:0,wx:0,wy:0,flo:0,fa:0,t:0,rot:0,en:null};
-// Palanca en ejes de la cancha y cuatro botones. Cada botón conserva su sitio y cambia de acción según quién tiene la pelota:
+// Palanca en ejes de la cancha y cuatro botones. El grande es siempre la acción principal del momento (`principal`) y el que estaba ahí toma su sitio:
 //   a: Recibir (saque normal) · b: Colocar / Finta · c: Tirarse / Saltar (saque flotante) · d: Bloquear / Rematar (saque remate)
 // p* = momento en que se pulsó
 let pref={fmt:'playa',dif:1,largo:0,pj:1,ayuda:0,nom:'',mudo:false,ligero:false};try{Object.assign(pref,JSON.parse(localStorage.getItem('remate6x6')||'{}'))}catch{}
@@ -1038,7 +1038,13 @@ function hudMarca(){
 }
 // dibujos de los botones, en una rejilla de 24
 const IC={rec:'M4 13l8 5 8-5M12 4a3 3 0 100 6 3 3 0 000-6',col:'M12 4a3 3 0 100 6 3 3 0 000-6M5 19l4-6M19 19l-4-6',sal:'M6 12l6-6 6 6M6 19l6-6 6 6',tir:'M4 7l11 8M15 9v6H9M4 20h16',rem:'M13 5a3 3 0 105 4M11 10l-6 9M5 13v6h6',blo:'M7 20V7M12 20V4M17 20V7M4 12h16',ped:'M12 20c-4 0-6-2-6-6V9m3 3V5m3 6V4m3 7V6m3 7c0 5-2 7-6 7',saq:'M12 8a4 4 0 100 8 4 4 0 000-8M12 2v3M4 6l2 2M20 6l-2 2'};
-let vistas={},pisA='';
+let vistas={},pisA='',gra='d',graA='d',graT=0;
+const bots=new Map();         // dedo → acción que pulsó, para soltar la misma aunque el botón haya cambiado
+function principal(cj,k){     // la acción que más hace falta ahora
+  if(cj==='saque')return'd';
+  if(cj==='def')return k==='recibe'?'a':k==='bloqueo'||yo.puesto!==null&&ctl&&Math.abs(ctl.x)<(gra==='d'?3.1:2.6)?'d':'a';
+  return k==='recibe'?'a':k==='pase'?'b':k==='ataque'&&ctl&&!ctl.aire?'c':'d';
+}
 function hudVivo(){
   let k='';const t=tac(),cj=conjunto(),mio=suya(yo),ju=ra.fase==='juego',saco=ra.fase==='saque'&&ra.saq===ctl,solo=yo.puesto!==null,cerca=ctl&&Math.abs(ctl.x)<2.6;
   if(saco)k='saque';
@@ -1048,7 +1054,8 @@ function hudVivo(){
    :cj==='def'?{a:['Recibir','rec',k==='recibe'||!solo&&k==='bloqueo'],b:null,c:['Tirarse','tir',ju],d:['Bloquear','blo',k==='bloqueo']}
    :!mio?{a:['Recibir','rec',0],b:null,c:['Saltar','sal',1],d:['Pedir','ped',ju&&plan&&plan.tipo!=='ataque'&&ctl!==ra.ult.p]}
    :{a:['Recibir','rec',k==='recibe'],b:[k==='ataque'?'Finta':'Colocar','col',k==='pase'||k==='ataque'],c:['Saltar','sal',k==='ataque'],d:[k==='pase'?'Segunda':'Rematar','rem',k==='ataque'||(k==='pase'&&puedeSegunda())]};
-  for(const q in B){const n=$('b'+q),v=B[q],m=v?v[0]+!!v[2]:'';if(n.dataset.m===m)continue;n.dataset.m=m;n.hidden=!v;if(v){n.innerHTML=`<svg viewBox="0 0 24 24"><path d="${IC[v[1]]}"/></svg>${v[0]}`;n.className='acc'+(v[2]?'':' no')}}
+  const G_=principal(cj,k);if(G_!==gra&&!bots.size){graA=gra;gra=G_;graT=performance.now()}
+  for(const q in B){const n=$('b'+q),v=B[q],si=q===gra?'d':q==='d'?gra:q,m=v?v[0]+!!v[2]+si:'';if(n.dataset.m===m)continue;n.dataset.m=m;n.hidden=!v;if(v){n.innerHTML=`<svg viewBox="0 0 24 24"><path d="${IC[v[1]]}"/></svg>${v[0]}`;n.className='acc s'+si+(v[2]?'':' no')}}
   const tq=(a,c)=>t?a:c;
   const PI={
    saque:tq('Apunta con la palanca. Mantén un saque y suelta en la franja amarilla','Apunta y mantén: Z normal, C flotante, Espacio remate. Suelta en la franja amarilla'),
@@ -1262,7 +1269,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&enCampo()&
 // que ningún gesto del navegador (deslizar, ampliar, recargar) saque del juego
 for(const v of['touchmove','gesturestart','gesturechange'])document.addEventListener(v,e=>{if(!e.target.closest?.('.capa')&&e.cancelable)e.preventDefault()},{passive:false});
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!tac()){document.body.classList.add('tactil');camara();ctls()}},true);
-for(const k of['a','b','c','d']){const n=$('b'+k);n.addEventListener('pointerdown',e=>{e.preventDefault();try{n.setPointerCapture(e.pointerId)}catch{}pulsa(k)});for(const v of['pointerup','pointercancel'])n.addEventListener(v,()=>suelta(k))}
+for(const k of['a','b','c','d']){const n=$('b'+k);n.addEventListener('pointerdown',e=>{e.preventDefault();try{n.setPointerCapture(e.pointerId)}catch{}
+  const q=k===gra&&!(graA==='c'&&k==='d')&&performance.now()-graT<130&&!$('b'+graA).hidden?graA:k;   // recién cambiado: vale lo que el dedo iba a pulsar
+  bots.set(e.pointerId,q);pulsa(q)});for(const v of['pointerup','pointercancel','lostpointercapture'])n.addEventListener(v,e=>{const q=bots.get(e.pointerId);if(q){bots.delete(e.pointerId);suelta(q)}})}
 $('opc').addEventListener('pointerdown',e=>{const q=e.target.closest('button');if(q)elige(q.dataset.o)});
 { // palanca fija: el centro no se mueve; la zona que responde es más ancha que el dibujo
   const z=$('palZ'),q=$('pal'),bo=q.firstElementChild;
