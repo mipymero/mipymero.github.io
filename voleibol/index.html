@@ -47,6 +47,12 @@ h1,h2,h3,p{margin:0}
 body:not(.tactil) .acc,body:not(.tactil) #palZ{display:none}
 #fz{position:absolute;left:50%;transform:translateX(-50%);top:14px;width:min(300px,34vw);height:28px;border-radius:14px;background:var(--te2);overflow:hidden;box-shadow:inset 0 0 0 3px var(--te2)}
 #fz u{position:absolute;left:78%;width:15%;top:0;bottom:0;background:var(--am)}#fz i{position:absolute;left:0;top:7px;bottom:7px;width:0;background:var(--or);border-radius:0 7px 7px 0}
+#tuH{width:min(560px,100%);gap:18px}#tuH p{font-size:18px}
+#tutC:not([hidden])~#opc,#tutC:not([hidden])~#aviso{display:none}#tutC{position:absolute;z-index:3;left:50%;top:46%;transform:translate(-50%,-50%);width:min(400px,calc(100vw - 32px));background:var(--paper);border-radius:20px;padding:16px 18px 18px;display:flex;flex-direction:column;gap:9px;box-shadow:0 6px 0 #0003;pointer-events:auto}
+#tutC small{font-weight:800;font-size:14px}#tutC h2{font-size:26px}#tutC p{font-size:16px;text-wrap:pretty}#tutC .gr{min-height:50px;font-size:19px}#tutC .sec{padding:0 8px;font-size:15px}
+#tutB{position:absolute;left:calc(12px + var(--sa));right:calc(68px + var(--sd));top:10px;min-height:46px;z-index:1;display:flex;align-items:center;gap:10px;background:var(--te2);color:#fff;border-radius:12px;padding:0 6px 0 14px;font-weight:800;font-size:16px;line-height:1.2}
+#tutB span{flex:1}#tutB button{min-height:36px;border-radius:9px;background:#ffffff26;font-size:14px;font-weight:800;padding:0 12px;flex:none}
+.luz{animation:luz .9s infinite alternate;outline:4px solid var(--am);outline-offset:3px}@keyframes luz{to{outline-offset:9px}}
 #espera{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--te2);color:#fff;border-radius:12px;padding:12px 18px;font-weight:800}
 
 .capa{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:14px calc(16px + var(--sd)) 14px calc(16px + var(--sa));touch-action:pan-y;background:#0a333ab3}
@@ -91,11 +97,11 @@ label{font-weight:800;font-size:14px}input{width:100%;min-height:48px;border:0;b
 @media(max-width:640px){
  #pjs{grid-template-columns:1fr 1fr;flex:none}.pj{min-height:96px}.pj canvas{width:52px;height:52px}.pj b{font-size:13px}#eli .hoja{min-height:0}#eli .cab h2{flex:1}
  .modos{max-height:230px}.modo span{padding:7px 8px;font-size:13px}.modo span em{display:none}.ajs{grid-template-columns:1fr 1fr}.dos{grid-template-columns:minmax(0,1fr)}#sala .pie{flex-wrap:wrap}#sala .pie .gr{flex:1 1 100%;order:-1}
- #marca .n{display:none}#rota{top:66px}body.tactil #opc{bottom:240px}body.tactil #pista{bottom:300px}#pau .caja{grid-template-columns:1fr}.cab{flex-wrap:wrap}.cab h1,.cab h2,.dat{flex:1 1 100%}
+ #marca .n{display:none}#rota{top:66px}body.tactil #opc{bottom:240px}body.tactil #pista{bottom:300px}#tutB:not([hidden])~#fz{top:66px}#pau .caja{grid-template-columns:1fr}.cab{flex-wrap:wrap}.cab h1,.cab h2,.dat{flex:1 1 100%}
 }
 @media(max-height:480px){
  .hoja{gap:9px}.pj canvas{width:54px;height:54px}.pj b{font-size:13px}.capa{padding-top:10px;padding-bottom:12px}h1{font-size:34px}h2{font-size:24px}.gr{min-height:50px;font-size:19px}.modos{gap:10px}.modo span{padding:5px 12px;font-size:13px}.aj{min-height:46px}.caja{padding:14px 18px}
- #marca .n{display:none}#pista{bottom:8px;font-size:14px;max-width:min(46vw,420px)}#pista.alta{bottom:auto;top:10px}#pista.alta{max-width:min(34vw,300px)}#pista.saq{top:96px;left:calc(12px + var(--sa));transform:none;max-width:min(27vw,230px)}#aviso{top:24%}
+ #marca .n{display:none}#pista{bottom:8px;font-size:14px;max-width:min(46vw,420px)}#pista.alta{bottom:auto;top:10px}#tutB{top:auto;bottom:8px;left:calc(166px + var(--sa));right:calc(212px + var(--sd));font-size:15px;padding:5px 6px 5px 12px;gap:6px}#tutB~#opc{bottom:66px}#tutC{top:50%;left:45%;width:min(400px,54vw)}#pista.alta{max-width:min(34vw,300px)}#pista.saq{top:96px;left:calc(12px + var(--sa));transform:none;max-width:min(27vw,230px)}#aviso{top:24%}
  dl{font-size:14px;gap:3px 12px}#lados .silla{min-height:46px;padding:3px 10px}.lado{padding:9px;gap:6px}.lado h3{font-size:15px}#lados.n6 .lado{grid-template-columns:repeat(4,minmax(0,1fr))}#lados.n6 .silla{padding:3px 7px}#lados.n6 .silla b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.col{gap:8px}
 }
 @media(max-height:350px){.acc,#palZ,#rota,#marca,#menuB,#opc{zoom:.86}.modos{min-height:100px}}
@@ -104,6 +110,8 @@ em{font-style:normal}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
+ <div id="tutB" hidden><span id="tutP"></span><button id="tutL">Saltar esta</button></div>
+ <div id="tutC" hidden><small id="tutN"></small><h2 id="tutT"></h2><p id="tutX"></p><div class="pie"><button class="gr" id="tutG"></button><button class="sec" id="tutS"></button></div></div>
  <div id="marca"><div class="e" id="mA"><i></i><span class="n" id="nA"></span><b id="pA">0</b></div><div class="s"><span id="sets">0 – 0</span><span id="setN">Set 1</span></div><div class="e" id="mB"><i></i><span class="n" id="nB"></span><b id="pB">0</b></div></div>
  <div id="rota" aria-label="Tu rotación"></div>
  <button id="menuB" aria-label="Pausa"><span></span></button>
@@ -124,6 +132,8 @@ em{font-style:normal}
  <button class="sec" id="sigue" hidden></button>
  <div class="pie"><button class="gr" id="jugar">Jugar</button><button class="gr am" id="online">Jugar en línea</button></div>
 </div></div>
+<div class="capa pant" id="tut" hidden><div class="hoja" id="tuH"><h1>Remate</h1><p>¿Primera vez? Aprende a moverte, recibir, colocar, rematar, bloquear y sacar. Son once jugadas cortas y las haces tú mismo.</p>
+ <div class="pie"><button class="gr" id="tuIn">Hacer el tutorial</button><button class="sec" id="tuNo">Ya sé jugar</button></div></div></div>
 <div class="capa pant" id="eli" hidden><div class="hoja">
  <div class="cab"><h2>Elige tu jugador</h2><button class="gr" id="eliX">Listo</button></div>
  <div id="pjs"></div>
@@ -148,7 +158,7 @@ em{font-style:normal}
  <h2>Cómo se juega</h2>
  <p>Llevas a un solo jugador. Corre adonde va a caer la pelota y pulsa cuando se cierre el aro. Tus compañeros cubren lo que tú dejas libre: si subes a bloquear, ellos cuidan el fondo.</p>
  <dl id="ctl"></dl>
- <button class="gr" id="ayuX">Entendido</button>
+ <button class="sec" id="ayuT">Hacer el tutorial</button><button class="gr" id="ayuX">Entendido</button>
 </div></div>
 <div class="capa" id="giro" hidden><div class="caja"><h2>Gira el teléfono</h2><p>Se juega mejor acostado: palanca a la izquierda y botones a la derecha.</p><button class="sec" id="vert">Seguir en vertical</button></div></div>
 <div class="capa" id="pau" hidden><div class="caja"><h2 id="pauT">Pausa</h2><button class="gr" id="seguir">Seguir</button><button class="sec" id="son"></button><button class="sec" id="graf"></button><button class="sec" id="cam"></button><button class="sec" id="ayuM"></button><button class="sec" id="ayu2">Cómo se juega</button><button class="sec" id="salir">Salir al inicio</button></div></div>

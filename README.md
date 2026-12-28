@@ -13,4 +13,5 @@ Juego en `voleibol/` (HTML, canvas y JavaScript, sin compilación). Tres modos: 
 - Publicado en https://remate.ramonabrahamlabrada.workers.dev
 - Cada toque tiene su velocidad: el remate sale tenso y rápido; la recepción y la colocación llevan suspensión (`sus` en `paso`) y se quedan un momento arriba.
 - Cada jugador tiene apodo, ventaja, frases y festejo (`CAR` y `DON` en `juego.js`).
+- La primera vez se ofrece un tutorial jugable de 11 lecciones (`TUT` en `juego.js`); luego está en "Cómo se juega".
 - En línea, quien crea la sala simula el partido. Si esa persona se va, la sala se cierra.
