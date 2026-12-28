@@ -20,7 +20,7 @@ export default{
   }
 };
 export class Sala{
-  constructor(ctx,env){this.ctx=ctx;this.env=env;this.v=new Map()}
+  constructor(ctx,env){this.ctx=ctx;this.env=env;this.v=new Map();ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping','pong'))}
   async fetch(q){
     const u=new URL(q.url);
     if(u.pathname==='/lista'){const t=Date.now();return Response.json([...this.v.values()].filter(s=>t-s.t<VIVE).map(({t,...s})=>s).slice(0,30),{headers:{'cache-control':'no-store'}})}
@@ -30,6 +30,7 @@ export class Sala{
     if(!id)return no('Falta el jugador');
     const jefe=this.ctx.getWebSockets('jefe')[0],suyo=jefe&&jefe.deserializeAttachment().id===id;
     if(host&&jefe&&!suyo)return no('Ese código ya está en uso. Crea otra sala');
+    if(host&&!jefe){const g=await this.ctx.storage.get('espera');if(g&&g!==id)return no('Ese código ya está en uso. Crea otra sala');if(g){await this.ctx.storage.deleteAlarm();await this.ctx.storage.delete('espera')}}
     if(!host&&!jefe)return no('No encuentro esa sala');
     if(!host&&this.ctx.getWebSockets().length>=MAX_GENTE)return no('La sala está llena');
     for(const w of this.ctx.getWebSockets('id-'+id)){w.serializeAttachment({viejo:1});w.close(1000,'otra')}
@@ -40,6 +41,7 @@ export class Sala{
     if(typeof m!=='string'||m.length>MAX_MSG)return;const a=w.deserializeAttachment();if(!a||a.viejo)return;
     if(a.host){
       if(m.startsWith('!pub|')){let s=null;try{s=JSON.parse(m.slice(5))}catch{return}return this.anota(a.cod,s)}
+      if(m[0]==='@'){const i=m.indexOf('|');for(const q of this.ctx.getWebSockets('id-'+m.slice(1,i)))try{q.send(m.slice(i+1))}catch{}return}   // para uno solo
       for(const q of this.ctx.getWebSockets('gente'))try{q.send(m)}catch{}
     }else{const j=this.ctx.getWebSockets('jefe').find(q=>!q.deserializeAttachment().viejo);if(j)try{j.send(a.id+'|'+m)}catch{}}
   }
@@ -47,10 +49,13 @@ export class Sala{
     const d=s?{c,fmt:String(s.fmt).slice(0,8),n:String(s.n||'').slice(0,12),l:s.l|0}:{c,quita:1};
     return this.env.SALAS.get(this.env.SALAS.idFromName('vestibulo')).fetch('https://x/anota',{method:'POST',body:JSON.stringify(d)});
   }
-  async webSocketClose(w){
+  async cierraSala(cod){for(const q of this.ctx.getWebSockets('gente'))try{q.send('!error|Se fue quien creó la sala');q.close(1000,'fin')}catch{}await this.anota(cod,null)}
+  async alarm(){await this.ctx.storage.deleteAll();if(!this.ctx.getWebSockets('jefe').some(q=>!q.deserializeAttachment().viejo)){const g=this.ctx.getWebSockets('gente')[0];if(g)await this.cierraSala(g.deserializeAttachment().cod)}}
+  async webSocketClose(w,code){
+    try{w.close(1000,'fin')}catch{}              // sin contestar el cierre, el teléfono tarda en enterarse
     const a=w.deserializeAttachment();if(!a||a.viejo)return;w.serializeAttachment({viejo:1});
-    if(a.host){for(const q of this.ctx.getWebSockets('gente'))try{q.send('!error|Se fue quien creó la sala');q.close(1000,'fin')}catch{}await this.anota(a.cod,null)}
-    else for(const j of this.ctx.getWebSockets('jefe'))try{j.send('!sale|'+a.id)}catch{}
+    if(a.host){if(code===4000)await this.cierraSala(a.cod);else{await this.anota(a.cod,null);await this.ctx.storage.put('espera',a.id);await this.ctx.storage.setAlarm(Date.now()+12000)}}   // un corte corto no acaba el partido
+    else for(const j of this.ctx.getWebSockets('jefe'))try{j.send('!sale|'+a.id+(code===4000?'|1':''))}catch{}
   }
-  webSocketError(w){return this.webSocketClose(w)}
+  webSocketError(w){return this.webSocketClose(w,1006)}
 }

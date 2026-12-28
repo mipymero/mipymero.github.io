@@ -27,6 +27,7 @@ h1,h2,h3,p{margin:0}
 #marca i{width:10px;height:10px;border-radius:50%;background:var(--am);visibility:hidden}#marca .saca i{visibility:visible}
 #menuB{position:absolute;top:10px;right:calc(12px + var(--sd));width:46px;height:46px;border-radius:12px;background:var(--te2);display:grid;place-items:center;box-shadow:0 3px 0 #0003}
 #menuB span{width:16px;height:18px;border:solid #fff;border-width:0 5px}
+#ms{position:absolute;top:62px;right:calc(12px + var(--sd));background:var(--te2);color:#7df0a8;border-radius:9px;padding:3px 9px;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums}#ms.me{color:var(--am)}#ms.ma{color:#ff9d8a}
 #rota{position:absolute;top:10px;left:calc(12px + var(--sa));width:116px;background:#0a333acc;color:#fff;border-radius:12px;padding:5px;display:grid;grid-template-columns:repeat(3,1fr);gap:2px;font-weight:800;font-size:13px;line-height:1.15;text-align:center;transition:opacity .3s}
 #rota span{padding:2px 0;border-radius:6px}#rota .z{color:#fffb}#rota .yo{background:var(--am);color:var(--ink)}
 #rota.gira{animation:gira .5s}@keyframes gira{40%{transform:rotate(9deg) scale(1.1)}}
@@ -110,6 +111,7 @@ em{font-style:normal}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
+ <div id="ms" hidden></div>
  <div id="tutB" hidden><span id="tutP"></span><button id="tutL">Saltar esta</button></div>
  <div id="tutC" hidden><small id="tutN"></small><h2 id="tutT"></h2><p id="tutX"></p><div class="pie"><button class="gr" id="tutG"></button><button class="sec" id="tutS"></button></div></div>
  <div id="marca"><div class="e" id="mA"><i></i><span class="n" id="nA"></span><b id="pA">0</b></div><div class="s"><span id="sets">0 – 0</span><span id="setN">Set 1</span></div><div class="e" id="mB"><i></i><span class="n" id="nB"></span><b id="pB">0</b></div></div>
@@ -161,7 +163,7 @@ em{font-style:normal}
  <button class="sec" id="ayuT">Hacer el tutorial</button><button class="gr" id="ayuX">Entendido</button>
 </div></div>
 <div class="capa" id="giro" hidden><div class="caja"><h2>Gira el teléfono</h2><p>Se juega mejor acostado: palanca a la izquierda y botones a la derecha.</p><button class="sec" id="vert">Seguir en vertical</button></div></div>
-<div class="capa" id="pau" hidden><div class="caja"><h2 id="pauT">Pausa</h2><button class="gr" id="seguir">Seguir</button><button class="sec" id="son"></button><button class="sec" id="graf"></button><button class="sec" id="cam"></button><button class="sec" id="ayuM"></button><button class="sec" id="ayu2">Cómo se juega</button><button class="sec" id="salir">Salir al inicio</button></div></div>
+<div class="capa" id="pau" hidden><div class="caja"><h2 id="pauT">Pausa</h2><p id="pauR" hidden></p><button class="gr" id="seguir">Seguir</button><button class="sec" id="son"></button><button class="sec" id="graf"></button><button class="sec" id="cam"></button><button class="sec" id="ayuM"></button><button class="sec" id="ayu2">Cómo se juega</button><button class="sec" id="salir">Salir al inicio</button></div></div>
 <div class="capa" id="fin" hidden><div class="caja"><h2 id="finT"></h2><p id="finP"></p><div id="finS"></div><button class="gr" id="otra">Jugar otra vez</button><button class="sec" id="finX">Volver al inicio</button></div></div>
 <script src="juego.js"></script>
 </body></html>
