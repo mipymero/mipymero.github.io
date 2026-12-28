@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Remate 6x6</title>
+<meta name="claude:search" content="Juego de voleibol 6 contra 6 con estilo de anime. Controlas a los Tocororos: sacas, recibes, eliges a quién colocar, rematas y bloqueas contra los Caimanes, con rotaciones, líbero, colocador, laterales, centrales y opuesto. Cancha en perspectiva dibujada a mano, para teclado o celular. Juego deportivo arcade, volleyball game.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f4c55">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1a1420;--paper:#fffdf6;--or:#ff6a1f;--az:#1f5fd0;--ve:#0f8a55;--tit:'Dela Gothic One',Impact,'Arial Black',sans-serif}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0f4c55;color:var(--ink);font:500 16px/1.45 'M PLUS Rounded 1c',system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+[hidden]{display:none!important}
+
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud button{pointer-events:auto}
+#marca{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;background:var(--paper);border:3px solid var(--ink);border-radius:10px;overflow:hidden;white-space:nowrap}
+#marca div{display:flex;align-items:center;gap:8px;padding:3px 10px;font-weight:800;font-size:14px}
+#marca b{font:400 26px/1 var(--tit);min-width:38px;text-align:center;font-variant-numeric:tabular-nums}
+#marca .a{background:var(--az);color:#fff}#marca .b{background:var(--ve);color:#fff;flex-direction:row-reverse}
+#marca .s{font-size:13px;flex-direction:column;gap:0;justify-content:center;line-height:1.15;padding:3px 8px}
+#marca i{width:10px;height:10px;border-radius:50%;background:#ffd23c;border:2px solid var(--ink);visibility:hidden}
+#marca .saca i{visibility:visible}
+#menuB{position:absolute;top:10px;right:10px;width:46px;height:46px;border:3px solid var(--ink);border-radius:10px;background:var(--paper);display:grid;place-items:center}
+#menuB span{width:16px;height:18px;border:solid var(--ink);border-width:0 5px}
+#rota{position:absolute;top:10px;left:10px;width:138px;background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:4px;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;font-weight:800;font-size:13px;line-height:1.1;text-align:center}
+#rota span{border-radius:5px;background:#ffe3cc;padding:3px 0}
+#rota span.z{background:#dfe9ff}#rota span.lib{background:#e2263c;color:#fff}#rota span.sq{box-shadow:inset 0 0 0 2px var(--ink)}
+#rota.gira{animation:gira .5s}
+@keyframes gira{40%{transform:rotate(9deg) scale(1.1)}}
+#pista{position:absolute;left:50%;transform:translateX(-50%);top:70px;max-width:min(92vw,560px);width:max-content;background:var(--ink);color:#fff;border-radius:8px;padding:6px 14px;font-size:15px;text-align:center}
+#aviso{position:absolute;left:0;right:0;top:30%;text-align:center;font:400 clamp(30px,8vw,64px)/1.05 var(--tit);color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;padding:0 12px}
+#aviso small{display:block;font:800 clamp(16px,3vw,22px)/1.3 'M PLUS Rounded 1c',sans-serif;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;margin-top:4px}
+#opc{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;display:flex;gap:8px}
+#opc button{border:3px solid var(--ink);border-radius:10px;background:var(--paper);min-width:72px;min-height:54px;padding:4px 8px;font-weight:800;font-size:14px;line-height:1.15}
+#opc button.on{background:var(--or)}#opc button:disabled{opacity:.4}
+#opc small{display:block;font-size:13px;font-weight:500}
+#pal{position:absolute;left:max(20px,env(safe-area-inset-left));bottom:26px;width:122px;height:122px;border-radius:50%;border:3px solid #fff9;background:#0003}
+#pal i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#fffc;border:3px solid var(--ink)}
+.acc{position:absolute;border-radius:50%;border:4px solid var(--ink);font-weight:800;font-size:15px;line-height:1.1;padding:4px}
+#bA{right:max(18px,env(safe-area-inset-right));bottom:26px;width:106px;height:106px;background:var(--or)}
+#bB{right:calc(max(18px,env(safe-area-inset-right)) + 104px);bottom:16px;width:76px;height:76px;background:var(--paper);font-size:14px}
+.acc:active{transform:scale(.93)}
+body:not(.tactil) .acc,body:not(.tactil) #pal{display:none}
+#fz{position:absolute;left:50%;transform:translateX(-50%);bottom:26px;width:min(300px,42vw);height:26px;border:3px solid var(--ink);border-radius:8px;background:var(--paper);overflow:hidden}
+#fz u{position:absolute;left:78%;width:15%;top:0;bottom:0;background:#ffd23c}
+#fz i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--or);mix-blend-mode:multiply}
+
+.capa{position:fixed;inset:0;overflow:auto;display:grid;place-items:center;padding:16px;touch-action:pan-y}
+#ini{place-items:end start;padding:clamp(16px,4vw,48px)}
+.caja{background:var(--paper);border:4px solid var(--ink);border-radius:16px;padding:clamp(16px,3vw,26px);width:min(460px,100%);box-shadow:8px 8px 0 var(--ink)}
+h1{font:400 clamp(38px,9vw,60px)/1 var(--tit);margin:0 0 6px}
+h2{font:400 28px/1.1 var(--tit);margin:0 0 10px}
+p{margin:0 0 12px}
+fieldset{border:0;padding:0;margin:0 0 12px}legend{font-weight:800;padding:0 0 4px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:3px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;min-height:44px;font-weight:800;padding:4px}
+.seg button+button{border-left:3px solid var(--ink)}
+.seg button[aria-pressed=true]{background:#ffd23c}
+.gr{width:100%;min-height:54px;border:3px solid var(--ink);border-radius:12px;background:var(--or);font:400 21px/1 var(--tit);margin-top:4px}
+.sec{width:100%;min-height:46px;border:3px solid var(--ink);border-radius:12px;background:none;font-weight:800;margin-top:10px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 14px;font-size:15px}
+dt{font-weight:800}dd{margin:0}
+table{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:15px}
+td,th{padding:4px 6px;text-align:center;border-bottom:2px solid #1a142022}td:first-child,th:first-child{text-align:left}
+@media(max-width:640px){
+ #marca{top:8px;left:8px;transform:none}#marca .n{display:none}#marca i{display:block}
+ #rota{top:62px;left:8px;width:120px}#pista{top:auto;bottom:178px}#menuB{top:8px;right:8px}
+ body.tactil #opc,body.tactil #fz{bottom:172px}body.tactil #pista{bottom:240px}
+ #opc button{min-width:0;padding:4px 6px}#ini{place-items:end center}
+}
+@media(max-height:480px){#rota{width:112px}#pista{top:62px;font-size:14px}.caja{width:min(620px,100%);padding:14px 18px}h1{font-size:34px}#ini .dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}#aviso{top:24%}#ini p{display:none}#ini .pie{display:grid;grid-template-columns:1fr 1fr;gap:12px}#ini .pie button{margin:0;min-height:54px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud" hidden>
+ <div id="marca"><div class="a" id="mA"><i></i><span class="n">Tocororos</span><b id="pA">0</b></div><div class="s"><span id="sets">0 – 0</span><span id="setN">Set 1</span></div><div class="b" id="mB"><i></i><span class="n">Caimanes</span><b id="pB">0</b></div></div>
+ <div id="rota" aria-label="Tu rotación"></div>
+ <button id="menuB" aria-label="Pausa"><span></span></button>
+ <div id="pista" hidden></div><div id="aviso" aria-live="polite"></div>
+ <div id="opc" hidden></div><div id="fz" hidden><u></u><i></i></div>
+ <div id="pal"><i></i></div><button id="bB" class="acc"></button><button id="bA" class="acc"></button>
+</div>
+<div class="capa" id="ini"><div class="caja">
+ <h1>Remate 6x6</h1><p>Lleva a los Tocororos contra los Caimanes, punto a punto y con todas las rotaciones.</p>
+ <div class="dos">
+ <fieldset><legend>Rival</legend><div class="seg" id="sDif"><button>Fácil</button><button>Normal</button><button>Difícil</button></div></fieldset>
+ <fieldset><legend>Partido</legend><div class="seg" id="sLar"><button>1 set a 15</button><button>1 set a 25</button><button>Al mejor de 3</button></div></fieldset></div>
+ <div class="pie"><button class="gr" id="jugar">Jugar</button><button class="sec" id="como">Cómo se juega</button></div>
+</div></div>
+<div class="capa" id="ayu" hidden><div class="caja">
+ <h2>Cómo se juega</h2>
+ <dl id="ctl"></dl>
+ <p>El juego te pasa solo al jugador que le toca la pelota. Cuando el aro se cierra sobre ella, es el momento de pulsar.</p>
+ <dl><dt>COL</dt><dd>Colocador: da el segundo toque y reparte el juego.</dd><dt>LAT</dt><dd>Laterales: reciben y rematan por la zona 4 o desde atrás.</dd><dt>CEN</dt><dd>Centrales: bloquean y rematan la bola rápida.</dd><dt>OPU</dt><dd>Opuesto: rematador por la zona 2 o desde la línea de 3 metros.</dd><dt>LIB</dt><dd>Líbero: entra atrás por el central. No saca, no bloquea y no remata.</dd></dl>
+ <button class="gr" id="ayuX">Entendido</button>
+</div></div>
+<div class="capa" id="pau" hidden><div class="caja"><h2>Pausa</h2><button class="gr" id="seguir">Seguir</button><button class="sec" id="son">Sonido: sí</button><button class="sec" id="cam">Cambiar cámara</button><button class="sec" id="ayu2">Cómo se juega</button><button class="sec" id="salir">Salir al inicio</button></div></div>
+<div class="capa" id="fin" hidden><div class="caja"><h2 id="finT"></h2><p id="finP"></p><div id="finS"></div><button class="gr" id="otra">Jugar otra vez</button><button class="sec" id="finX">Volver al inicio</button></div></div>
+<script src="juego.js"></script>
+</body></html>
