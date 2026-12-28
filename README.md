@@ -4,6 +4,10 @@ Un juego de decisiones. Empiezas vendiendo en la puerta de tu casa y tienes 60 d
 
 Para jugar: https://mipymero.github.io
 
-## Remate 6x6
+## Remate (voleibol)
 
-Voleibol 6 contra 6, en `voleibol/`. Para jugar: https://mipymero.github.io/voleibol/
+Juego en `voleibol/` (HTML, canvas y JavaScript, sin compilación). Tres modos: playa 2x2, cancha 3x3 y cancha 6x6 con puestos, rotaciones y líbero. Cada persona lleva a un solo jugador; los puestos vacíos los juegan bots.
+
+- `index.html`: pantallas y estilos. `juego.js`: física, reglas, bots, dibujo y juego en línea.
+- `servidor/`: Worker de Cloudflare que sirve el juego y reenvía los mensajes de las salas. Se prueba con `npx wrangler dev` y se sube con `npx wrangler deploy` desde esa carpeta.
+- En línea, quien crea la sala simula el partido. Si esa persona se va, la sala se cierra.

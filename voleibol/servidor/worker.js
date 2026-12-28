@@ -1,0 +1,51 @@
+// Salas en línea de Remate. Solo reenvía mensajes: quien crea la sala simula el partido.
+// Hay un objeto Sala por código, y uno más ("vestibulo") con la lista de salas abiertas.
+const MAX_GENTE=14,MAX_MSG=8192,VIVE=25000;
+export default{
+  async fetch(q,env){
+    const u=new URL(q.url),p=u.pathname.replace(/^\/voleibol(?=\/)/,'');
+    if(p==='/salas')return env.SALAS.get(env.SALAS.idFromName('vestibulo')).fetch('https://x/lista');
+    const m=/^\/sala\/([A-Z]{4})$/.exec(p);
+    if(m){
+      if(q.headers.get('Upgrade')!=='websocket')return new Response('Falta websocket',{status:426});
+      const o=q.headers.get('Origin');if(o&&new URL(o).host!==u.host)return new Response('Origen no permitido',{status:403});
+      return env.SALAS.get(env.SALAS.idFromName('sala-'+m[1])).fetch(q);
+    }
+    return env.ASSETS.fetch(q);
+  }
+};
+export class Sala{
+  constructor(ctx,env){this.ctx=ctx;this.env=env;this.v=new Map()}
+  async fetch(q){
+    const u=new URL(q.url);
+    if(u.pathname==='/lista'){const t=Date.now();return Response.json([...this.v.values()].filter(s=>t-s.t<VIVE).map(({t,...s})=>s).slice(0,30),{headers:{'cache-control':'no-store'}})}
+    if(u.pathname==='/anota'){const s=await q.json();if(s.quita)this.v.delete(s.c);else if(this.v.size<500)this.v.set(s.c,{...s,t:Date.now()});return new Response()}
+    const id=(u.searchParams.get('id')||'').replace(/[^a-z0-9]/g,'').slice(0,12),host=u.searchParams.has('host'),[c,s]=Object.values(new WebSocketPair());
+    const cod=u.pathname.slice(-4),no=e=>{s.accept();s.send('!error|'+e);s.close(1000,'no');return new Response(null,{status:101,webSocket:c})};
+    if(!id)return no('Falta el jugador');
+    const jefe=this.ctx.getWebSockets('jefe')[0],suyo=jefe&&jefe.deserializeAttachment().id===id;
+    if(host&&jefe&&!suyo)return no('Ese código ya está en uso. Crea otra sala');
+    if(!host&&!jefe)return no('No encuentro esa sala');
+    if(!host&&this.ctx.getWebSockets().length>=MAX_GENTE)return no('La sala está llena');
+    for(const w of this.ctx.getWebSockets('id-'+id)){w.serializeAttachment({viejo:1});w.close(1000,'otra')}
+    this.ctx.acceptWebSocket(s,[host?'jefe':'gente','id-'+id]);s.serializeAttachment({id,host,cod});
+    return new Response(null,{status:101,webSocket:c});
+  }
+  async webSocketMessage(w,m){
+    if(typeof m!=='string'||m.length>MAX_MSG)return;const a=w.deserializeAttachment();if(!a||a.viejo)return;
+    if(a.host){
+      if(m.startsWith('!pub|')){let s=null;try{s=JSON.parse(m.slice(5))}catch{return}return this.anota(a.cod,s)}
+      for(const q of this.ctx.getWebSockets('gente'))try{q.send(m)}catch{}
+    }else{const j=this.ctx.getWebSockets('jefe').find(q=>!q.deserializeAttachment().viejo);if(j)try{j.send(a.id+'|'+m)}catch{}}
+  }
+  anota(c,s){
+    const d=s?{c,fmt:String(s.fmt).slice(0,8),n:String(s.n||'').slice(0,12),l:s.l|0}:{c,quita:1};
+    return this.env.SALAS.get(this.env.SALAS.idFromName('vestibulo')).fetch('https://x/anota',{method:'POST',body:JSON.stringify(d)});
+  }
+  async webSocketClose(w){
+    const a=w.deserializeAttachment();if(!a||a.viejo)return;w.serializeAttachment({viejo:1});
+    if(a.host){for(const q of this.ctx.getWebSockets('gente'))try{q.send('!error|Se fue quien creó la sala');q.close(1000,'fin')}catch{}await this.anota(a.cod,null)}
+    else for(const j of this.ctx.getWebSockets('jefe'))try{j.send('!sale|'+a.id)}catch{}
+  }
+  webSocketError(w){return this.webSocketClose(w)}
+}
