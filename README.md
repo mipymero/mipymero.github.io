@@ -11,4 +11,6 @@ Juego en `voleibol/` (HTML, canvas y JavaScript, sin compilación). Tres modos: 
 - `index.html`: pantallas y estilos. `juego.js`: física, reglas, bots, dibujo y juego en línea.
 - `servidor/`: Worker de Cloudflare que sirve el juego y reenvía los mensajes de las salas. Se prueba con `npx wrangler dev` y se sube con `npx wrangler deploy` desde esa carpeta.
 - Publicado en https://remate.ramonabrahamlabrada.workers.dev
+- Cada toque tiene su velocidad: el remate sale tenso y rápido; la recepción y la colocación llevan suspensión (`sus` en `paso`) y se quedan un momento arriba.
+- Cada jugador tiene apodo, ventaja, frases y festejo (`CAR` y `DON` en `juego.js`).
 - En línea, quien crea la sala simula el partido. Si esa persona se va, la sala se cierra.
