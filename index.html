@@ -914,7 +914,9 @@ Object.assign(ARTE,{
 </script><script>
 // PREMIOS POR ANUNCIO. Aquí está qué da cada uno y cada cuántos días se puede. El anuncio en sí lo pone juego.js
 const CADA={atras:1,ayer:4,dev:2,turno:4,caja:2,vec:4,soplo:1,dato:2,lio:3,plazo:7,mini:1};
-const listo=(s,k)=>s.ad=s.ad||{},hayAd=(s,k)=>!(k in listo(s))||s.dia-s.ad[k]>=CADA[k],gasta=(s,k)=>{listo(s)[k]=s.dia};
+// sin una red de anuncios de verdad (GM_ID en red.js), nada de esto se enseña
+const HAYRED=()=>typeof GM_ID=='undefined'||!!GM_ID;
+const listo=(s,k)=>s.ad=s.ad||{},hayAd=(s,k)=>HAYRED()&&(!(k in listo(s))||s.dia-s.ad[k]>=CADA[k]),gasta=(s,k)=>{listo(s)[k]=s.dia};
 const PARTES=s=>['Mañana','Tarde',s.f.madr==s.dia?'Madrugada':'Noche'];
 // una opción que se paga mirando un anuncio
 const conAd=(k,o)=>({...o,ad:k,si:s=>hayAd(s,k)&&(!o.si||o.si(s)),x:s=>{gasta(s,k);return o.x(s)}});
@@ -2112,7 +2114,7 @@ function prueba(fn){if(!SEG)return fn('si');const d=document.createElement('div'
  b.onclick=()=>{clearInterval(t);d.remove();fn(n?'no':'si')};pone();$('app').append(d);b.focus()}
 let viendo=0;
 function anuncio(fn,gratis){if(viendo)return;viendo=1;callaSon(true);(RED||prueba)(r=>{viendo=0;callaSon(false);if(r=='si')anota({d:G.S&&G.S.dia,a:1});if(r=='si'||(r=='nada'&&gratis))return fn();if($('mini'))return;ver();if(r=='nada')$('txt').insertAdjacentHTML('afterbegin','<p class="camb">Ahora no hay anuncios. Prueba más tarde.</p>')})}
-const adBoton=(t,sub,fn,gratis)=>{const b=boton(t,()=>anuncio(fn,gratis),'ad ancho','Anuncio',false,sub);return b};
+const adBoton=(t,sub,fn,gratis)=>{if(!HAYRED())return 0;const b=boton(t,()=>anuncio(fn,gratis),'ad ancho','Anuncio',false,sub);return b};
 function toca(o){o.ad?anuncio(()=>elige(o)):o.mini?juega(o.mini,r=>{G.S.mj=r;elige(o)}):elige(o)}
 // MINIJUEGOS: una hoja que explica, el juego y el resultado. AUTO es para las pruebas
 let AUTO=0;
@@ -2172,7 +2174,7 @@ function ver(){const S=G.S;
 function menu(){const c=$('gal');if(!c.hidden)return ver();muestra(['gal']);
  const demo={...copia(INICIO),nivel:3,nom:'yunier',neg:'croquetas'};
  c.innerHTML=`<div id="mops"></div><h2>Finales: ${cuenta()} de ${total}</h2><ul>${Object.entries(FIN).map(([k,f])=>G.vistos[k]?`<li>${dibuja('f_'+k,demo)}<div><strong>${f.n}</strong><br>${f.bien?'Lo lograste':'No se dio'}</div></li>`:`<li class="no"><div><b>?</b>${f.h}</div></li>`).join('')}</ul>
- <h2>Cómo se juega</h2><p>Cada día tiene tres turnos: mañana, tarde y noche. Los botones que gastan uno dicen «1 turno». Cuando se acaban, vas a tu casa a dormir y empieza otro día. Si quieres, puedes dormir antes.</p><p>Un empleado vende por ti cada día.</p><p>En el mapa puedes tocar «Banco» y «Caja fuerte», arriba, para ir directo. También «Fula».</p><p>Un fula es un dólar. Empieza a 800 pesos y cada día se mueve por rachas: sube, se calma, baja. Mira la gráfica y oye los rumores, que casi siempre aciertan. Compra barato y vende caro con el Yoni.</p><p>La mercancía se compra una vez al día para cada negocio. Lo que te dicen de la calidad no siempre es verdad: revísala.</p><p>Los botones que dicen «Anuncio» te dan un premio por mirar uno. Son para el que quiera: el juego se puede ganar sin tocarlos.</p><p>Cada 7 días pagas la casa, el alquiler, los salarios y los impuestos.</p><p>El efectivo compra de todo, pero te lo pueden robar. En el banco está seguro, pero sacarlo cuesta. El Yoni lo cambia y se queda con una parte.</p><p>La fama trae clientes. Sin licencia sube el lío, y si llega a 10 puedes terminar preso.</p><p>Fíjate en los detalles. Lo que alguien dice hoy puede explicar lo que pasa dentro de una semana. En cada partida cambia quién es de confianza.</p><p>Esto es una historia inventada de humor. Los personajes y los negocios no son reales.</p>`;
+ <h2>Cómo se juega</h2><p>Cada día tiene tres turnos: mañana, tarde y noche. Los botones que gastan uno dicen «1 turno». Cuando se acaban, vas a tu casa a dormir y empieza otro día. Si quieres, puedes dormir antes.</p><p>Un empleado vende por ti cada día.</p><p>En el mapa puedes tocar «Banco» y «Caja fuerte», arriba, para ir directo. También «Fula».</p><p>Un fula es un dólar. Empieza a 800 pesos y cada día se mueve por rachas: sube, se calma, baja. Mira la gráfica y oye los rumores, que casi siempre aciertan. Compra barato y vende caro con el Yoni.</p><p>La mercancía se compra una vez al día para cada negocio. Lo que te dicen de la calidad no siempre es verdad: revísala.</p>${HAYRED()?'<p>Los botones que dicen «Anuncio» te dan un premio por mirar uno. Son para el que quiera: el juego se puede ganar sin tocarlos.</p>':''}<p>Cada 7 días pagas la casa, el alquiler, los salarios y los impuestos.</p><p>El efectivo compra de todo, pero te lo pueden robar. En el banco está seguro, pero sacarlo cuesta. El Yoni lo cambia y se queda con una parte.</p><p>La fama trae clientes. Sin licencia sube el lío, y si llega a 10 puedes terminar preso.</p><p>Fíjate en los detalles. Lo que alguien dice hoy puede explicar lo que pasa dentro de una semana. En cada partida cambia quién es de confianza.</p><p>Esto es una historia inventada de humor. Los personajes y los negocios no son reales.</p>`;
  const dice=()=>G.son===true?'Sonido: todo':G.son?'Sonido: solo toques':'Sonido: apagado',son=boton(dice(),()=>{G.son=G.son===true?'toques':!G.son;son.firstChild.textContent=dice();guarda();suena([600]);ambiente()});
  $('mops').append(son,...(sePuede()?[boton('Ponerlo como app',()=>{ver();ofreceApp(boton)})]:[]),boton('Empezar de nuevo',nueva));c.scrollTop=0}
 $('bgal').onclick=menu;
