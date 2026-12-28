@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Mipymero</title>
-<meta name="robots" content="noindex,nofollow"><link rel="apple-touch-icon" href="icono.png"><link rel="icon" href="icono.png"><meta name="apple-mobile-web-app-title" content="Mipymero">
+<meta name="robots" content="noindex,nofollow"><link rel="apple-touch-icon" href="icono.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1b1036"><link rel="icon" href="icono.png"><meta name="apple-mobile-web-app-title" content="Mipymero">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>@font-face {
   font-family: 'Chango';
@@ -172,6 +172,7 @@ h1{font-size:clamp(28px,8.6vw,40px)}h2{font-size:21px;margin-bottom:4px}
 .va{animation:va .32s ease-in forwards}@keyframes va{to{transform:translateY(-26px);opacity:0}}.tie{animation:tel .3s}
 .its{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:13px 12px 22px;flex:none}.its button{aspect-ratio:1;border:2.5px solid var(--ink);border-radius:17px;background:#fff;padding:7px;box-shadow:0 3px 0 var(--ink)}.its button:active{transform:translateY(3px);box-shadow:none}.its svg{display:block;width:100%;height:100%}
 .muestra{flex:none;width:30px;height:30px;border-radius:9px;border:2.5px solid var(--ink);margin-right:10px}
+.hoja img{border-radius:24px;margin:0 auto 18px;display:block}.hoja ol{text-align:left;margin:0 auto 24px;padding:0;max-width:330px;list-style:none;counter-reset:n}.hoja li{counter-increment:n;position:relative;padding:4px 0 18px 48px;font-size:18px;line-height:1.35}.hoja li:before{content:counter(n);position:absolute;left:0;top:0;width:33px;height:33px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;display:grid;place-items:center}.hoja li svg{vertical-align:-4px;margin-left:3px}.hoja li small{display:block;font-size:14px;color:#5b5270;margin-top:3px}
 /* anuncios con premio */
 #ops .ad,#plan .ad{background:#e2f5e6;border:1.5px solid #2f8f5a;color:#0f3d22}#ops .ad i,#plan .ad i{color:#2c5a3e}
 .ad small{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600}.ad small::before{content:"";border:solid transparent;border-width:5px 0 5px 8px;border-left-color:#2f8f5a}
@@ -1909,9 +1910,11 @@ const aTexto=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.string
 const deTexto=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 // un enlace lo puede escribir cualquiera: solo pasa texto con las etiquetas que usa el juego
 const sano=(x,n=0)=>n>12?false:typeof x=='string'?x.length<6000&&!/[<>]/.test(x.replace(/<\/?b>|<b class="ya">|<br>/g,'')):x&&typeof x=='object'?Object.entries(x).every(([k,v])=>/^[\w:.]{0,40}$/.test(k)&&sano(v,n+1)):true;
-const llevaPartida=()=>{const g=lee(GUA);let h='';if(g&&g.S&&g.S.negs&&g.S.negs.length){const{vista,S,n,res,camb,fin,vistos,son}=g;h='#p='+aTexto({g:{vista,S,n,res,camb,fin,vistos,son,hist:[],albas:{}},c:lee(CTA)})}location.href=CASA+h};
-{const m=/^#p=([\w-]+)$/.exec(location.hash);if(m&&!VIEJA){history.replaceState(null,'',location.pathname);try{const{g,c}=deTexto(m[1]),ya=lee(GUA);
- if(g&&g.S&&Array.isArray(g.S.negs)&&Number.isInteger(g.S.dia)&&sano(g)&&(!ya||!ya.S||!ya.S.negs.length||confirm(`Aquí ya tienes una partida por el día ${+ya.S.dia||1}. ¿La cambio por la que traes, que va por el día ${g.S.dia}?`))){localStorage.setItem(GUA,JSON.stringify(g));if(c&&/^[a-z0-9]{16}$/.test(c.i)&&!lee(CTA))localStorage.setItem(CTA,JSON.stringify({i:c.i,d:+c.d||1,a:+c.a||0,f:c.f?1:0}))}}catch(e){}}}
+const empaca=({vista,S,n,res,camb,fin,vistos,son},k)=>aTexto({g:{vista,S,n,res,camb,fin,vistos,son,hist:[],albas:{}},c:lee(CTA),k});
+const llevaPartida=()=>{const g=lee(GUA);location.href=CASA+(g&&g.S&&g.S.negs&&g.S.negs.length?'#p='+empaca(g):'')};
+{const m=/^#p=([\w-]+)$/.exec(location.hash);if(m&&!VIEJA){history.replaceState(null,'',location.pathname);try{const{g,c,k}=deTexto(m[1]),ya=lee(GUA),kk=/^[a-z0-9]{4,12}$/.test(k)?k:'';
+ // el icono del iPhone abre siempre con la misma partida detrás: solo vale la primera vez
+ if(!(kk&&localStorage.getItem('mipymero-k')==kk)&&g&&g.S&&Array.isArray(g.S.negs)&&Number.isInteger(g.S.dia)&&sano(g)&&(!ya||!ya.S||!ya.S.negs.length||confirm(`Aquí ya tienes una partida por el día ${+ya.S.dia||1}. ¿La cambio por la que traes, que va por el día ${g.S.dia}?`))){localStorage.setItem(GUA,JSON.stringify(g));if(kk)localStorage.setItem('mipymero-k',kk);if(c&&/^[a-z0-9]{16}$/.test(c.i)&&!lee(CTA))localStorage.setItem(CTA,JSON.stringify({i:c.i,d:+c.d||1,a:+c.a||0,f:c.f?1:0}))}}catch(e){}}}
 if(VIEJA&&!navigator.webdriver){const g=lee(GUA);if(!g||!g.S||!g.S.negs||!g.S.negs.length)location.replace(CASA);else addEventListener('load',()=>{const d=document.createElement('div');d.id='mini';d.innerHTML='<div class="hoja"><h2>¡Nos mudamos!</h2><p>El juego tiene casa nueva y abre sin VPN en más lugares. Tu partida se va contigo.</p><div><button class="go">Llevar mi partida</button><button>Ahora no</button></div></div>';const[a,b]=d.querySelectorAll('button');a.onclick=llevaPartida;b.onclick=()=>d.remove();document.getElementById('app').append(d)})}
 {const vale=(VIEJA||location.origin+'/'==CASA)&&!navigator.webdriver,K=CTA,A=VIEJA?'/c':'https://elmipymero.pages.dev/c';let ya='';
 if(vale)anota=(o={})=>{try{let c=JSON.parse(localStorage.getItem(K)||'null');if(!c)c={i:[...crypto.getRandomValues(new Uint8Array(16))].map(x=>(x%36).toString(36)).join(''),d:1,a:0,f:0};
@@ -1921,6 +1924,29 @@ const GM_ID='';
 function redGM(id){let sdk=0;window.SDK_OPTIONS={gameId:id,onEvent:()=>{}};const e=document.createElement('script');e.id='gamemonetize-sdk';e.src='https://api.gamemonetize.com/sdk.js';document.head.append(e);
  return fn=>{sdk=window.sdk;if(!sdk||!sdk.showRewarded||(sdk.rewardedReady&&!sdk.rewardedReady()))return fn('nada');let ya=0;const di=r=>{if(ya)return;ya=1;clearTimeout(t);fn(r)},t=setTimeout(()=>di('nada'),12e4);
   try{Promise.resolve(sdk.showRewarded()).then(r=>di(r&&r.rewarded?'si':r&&r.reason=='skipped'?'no':'nada'),()=>di('nada'))}catch(x){di('nada')}}}
+
+</script><script>
+// PONERLO COMO APP en la pantalla del teléfono. Solo en CASA: Android usa su propio aviso; en iPhone se explica cómo
+const UA_=typeof navigator=='undefined'?'':navigator.userAgent,IPHONE=/iPhone|iPad|iPod/.test(UA_),ANDROID=/Android/.test(UA_),ENCASA=location.origin+'/'==CASA;
+const yaEsApp=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
+let avisoApp=null;
+if(ENCASA){if(!IPHONE){const l=document.createElement('link');l.rel='manifest';l.href='app.json';document.head.append(l)}
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();avisoApp=e});addEventListener('appinstalled',()=>{avisoApp=null});
+ if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+const sePuede=()=>ENCASA&&!yaEsApp()&&(IPHONE||ANDROID||!!avisoApp);
+// en iPhone la app guarda aparte de Safari: la partida va dentro de la dirección que se guarda con el icono
+const conPartida=()=>{const g=lee(GUA);if(!IPHONE||!g||!g.S||!g.S.negs||!g.S.negs.length)return;const k=Math.random().toString(36).slice(2,12);try{localStorage.setItem('mipymero-k',k);history.replaceState(null,'','#p='+empaca(g,k))}catch(e){}};
+const SUBE_='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#1b1036" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+function ofreceApp(boton){if(document.getElementById('mini'))return;const d=document.createElement('div');d.id='mini';document.getElementById('app').append(d);
+ const cierra=()=>{try{localStorage.setItem('mipymero-i','1')}catch(e){}if(/^#p=/.test(location.hash))history.replaceState(null,'',location.pathname);d.remove()};
+ const hoja=(h,...bs)=>{d.innerHTML=`<div class="hoja">${h}<div></div></div>`;d.querySelector('.hoja>div').append(...bs)};
+ const dentro=/FBAN|FBAV|Instagram|Telegram|; wv\)/.test(UA_);
+ const pasos=l=>`<ol>${l.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+ const nav=IPHONE?'Safari':'Chrome';
+ const como=()=>{if(dentro)return hoja(`<h2>Ábrelo en ${nav}</h2><p>Desde aquí no se puede poner en la pantalla. Entra con ${nav} a <b>mipymero.github.io</b> y te lo vuelvo a ofrecer.</p>`,boton('Entendido',()=>{d.remove()},'go'));conPartida();
+  hoja(IPHONE?`<h2>Son tres toques</h2>${pasos([`Toca <b>Compartir</b> ${SUBE_}<small>Si no lo ves, está en los tres puntos ••• o en el botón al lado de la dirección</small>`,'Baja y toca <b>Agregar a inicio</b><small>También puede decir «Añadir a pantalla de inicio»</small>','Toca <b>Agregar</b>, arriba'])}`:`<h2>Son dos toques</h2>${pasos(['Toca los tres puntos <b>⋮</b>, arriba a la derecha','Toca <b>Agregar a la pantalla principal</b><small>También puede decir «Instalar aplicación»</small>'])}`,boton('Ya está',cierra,'go'))};
+ hoja('<img src="app-192.png" alt="" width="104" height="104"><h2>Ponlo en tu teléfono</h2><p>Queda en tu pantalla como una aplicación más. No pesa nada y, después de abrirlo una vez, funciona sin internet.</p>',
+  boton('Ponerlo ahora',async()=>{suena([600]);if(!avisoApp)return como();const a=avisoApp;avisoApp=null;a.prompt();const r=await a.userChoice.catch(()=>({}));if(r.outcome=='accepted')hoja('<h2>¡Listo!</h2><p>Búscalo entre tus aplicaciones, con el nombre Mipymero.</p>',boton('Seguir jugando',cierra,'go'));else cierra()},'go'),boton('Jugar aquí',()=>{suena([500]);cierra()}))}
 
 </script><script>
 const v=(x,s)=>typeof x=='function'?x(s):x,copia=o=>JSON.parse(JSON.stringify(o));
@@ -2053,12 +2079,12 @@ function menu(){const c=$('gal');if(!c.hidden)return ver();muestra(['gal']);
  c.innerHTML=`<div id="mops"></div><h2>Finales: ${cuenta()} de ${total}</h2><ul>${Object.entries(FIN).map(([k,f])=>G.vistos[k]?`<li>${dibuja('f_'+k,demo)}<div><strong>${f.n}</strong><br>${f.bien?'Lo lograste':'No se dio'}</div></li>`:`<li class="no"><div><b>?</b>${f.h}</div></li>`).join('')}</ul>
  <h2>Cómo se juega</h2><p>Cada día tiene tres turnos: mañana, tarde y noche. Los botones que gastan uno dicen «1 turno». Cuando se acaban, vas a tu casa a dormir y empieza otro día. Si quieres, puedes dormir antes.</p><p>Un empleado vende por ti cada día.</p><p>En el mapa puedes tocar «Banco» y «Caja fuerte», arriba, para ir directo. También «Fula».</p><p>Un fula es un dólar. Empieza a 800 pesos y cada día se mueve por rachas: sube, se calma, baja. Mira la gráfica y oye los rumores, que casi siempre aciertan. Compra barato y vende caro con el Yoni.</p><p>La mercancía se compra una vez al día para cada negocio. Lo que te dicen de la calidad no siempre es verdad: revísala.</p><p>Los botones que dicen «Anuncio» te dan un premio por mirar uno. Son para el que quiera: el juego se puede ganar sin tocarlos.</p><p>Cada 7 días pagas la casa, el alquiler, los salarios y los impuestos.</p><p>El efectivo compra de todo, pero te lo pueden robar. En el banco está seguro, pero sacarlo cuesta. El Yoni lo cambia y se queda con una parte.</p><p>La fama trae clientes. Sin licencia sube el lío, y si llega a 10 puedes terminar preso.</p><p>Fíjate en los detalles. Lo que alguien dice hoy puede explicar lo que pasa dentro de una semana. En cada partida cambia quién es de confianza.</p><p>Esto es una historia inventada de humor. Los personajes y los negocios no son reales.</p>`;
  const dice=()=>G.son===true?'Sonido: todo':G.son?'Sonido: solo toques':'Sonido: apagado',son=boton(dice(),()=>{G.son=G.son===true?'toques':!G.son;son.firstChild.textContent=dice();guarda();suena([600]);ambiente()});
- $('mops').append(son,boton('Empezar de nuevo',nueva));c.scrollTop=0}
+ $('mops').append(son,...(sePuede()?[boton('Ponerlo como app',()=>{ver();ofreceApp(boton)})]:[]),boton('Empezar de nuevo',nueva));c.scrollTop=0}
 $('bgal').onclick=menu;
 // el iPhone hace zoom con dos dedos o con dos toques seguidos aunque se le pida que no
 for(const e of['gesturestart','gesturechange','dblclick'])document.addEventListener(e,x=>x.preventDefault(),{passive:false});
 document.addEventListener('touchmove',x=>{if(x.touches.length>1)x.preventDefault()},{passive:false});
-const arranca=d=>{if(d&&d.S&&'negs'in d.S)G={...G,...d};if(G.hist.length&&G.S)anota({d:G.S.dia});ver()};
+const arranca=d=>{if(d&&d.S&&'negs'in d.S)G={...G,...d};if(G.hist.length&&G.S)anota({d:G.S.dia});ver();if(sePuede()&&(IPHONE||ANDROID)&&!navigator.webdriver&&!lee('mipymero-i'))ofreceApp(boton)};
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>G);
 hot&&hot.ready?hot.ready(arranca):arranca(hot&&hot.data);
 }
