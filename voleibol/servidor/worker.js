@@ -1,5 +1,8 @@
 // Salas en línea de Remate. Solo reenvía mensajes: quien crea la sala simula el partido.
 // Hay un objeto Sala por código, y uno más ("vestibulo") con la lista de salas abiertas.
+import PAGINA from './pagina.txt';
+import JUEGO from './juego.txt';
+const CAB={'cache-control':'no-cache','x-content-type-options':'nosniff'};
 const MAX_GENTE=14,MAX_MSG=8192,VIVE=25000;
 export default{
   async fetch(q,env){
@@ -11,7 +14,9 @@ export default{
       const o=q.headers.get('Origin');if(o&&new URL(o).host!==u.host)return new Response('Origen no permitido',{status:403});
       return env.SALAS.get(env.SALAS.idFromName('sala-'+m[1])).fetch(q);
     }
-    return env.ASSETS.fetch(q);
+    if(p==='/'||p==='/index.html')return new Response(PAGINA,{headers:{...CAB,'content-type':'text/html; charset=utf-8'}});
+    if(p==='/juego.js')return new Response(JUEGO,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
+    return new Response('No existe',{status:404});
   }
 };
 export class Sala{
