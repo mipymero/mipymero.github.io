@@ -173,6 +173,7 @@ h1{font-size:clamp(28px,8.6vw,40px)}h2{font-size:21px;margin-bottom:4px}
 .its{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:13px 12px 22px;flex:none}.its button{aspect-ratio:1;border:2.5px solid var(--ink);border-radius:17px;background:#fff;padding:7px;box-shadow:0 3px 0 var(--ink)}.its button:active{transform:translateY(3px);box-shadow:none}.its svg{display:block;width:100%;height:100%}
 .muestra{flex:none;width:30px;height:30px;border-radius:9px;border:2.5px solid var(--ink);margin-right:10px}
 .hoja img{border-radius:24px;margin:0 auto 18px;display:block}.hoja ol{text-align:left;margin:0 auto 24px;padding:0;max-width:330px;list-style:none;counter-reset:n}.hoja li{counter-increment:n;position:relative;padding:4px 0 18px 48px;font-size:18px;line-height:1.35}.hoja li:before{content:counter(n);position:absolute;left:0;top:0;width:33px;height:33px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;display:grid;place-items:center}.hoja li svg{vertical-align:-4px;margin-left:3px}.hoja li small{display:block;font-size:14px;color:#5b5270;margin-top:3px}
+.dir{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:12px 14px calc(18px + env(safe-area-inset-bottom));flex:none}.dir button{height:84px;border:3px solid var(--ink);border-radius:22px;background:var(--red);box-shadow:0 6px 0 #8f1626,0 9px 0 var(--ink);display:grid;place-items:center;padding:0;margin-bottom:8px;touch-action:none;-webkit-touch-callout:none}.dir button.baja{transform:translateY(7px);box-shadow:0 2px 0 var(--ink)}.dir svg{width:74px;pointer-events:none}@media(max-height:560px){.dir button{height:62px}}
 /* anuncios con premio */
 #ops .ad,#plan .ad{background:#e2f5e6;border:1.5px solid #2f8f5a;color:#0f3d22}#ops .ad i,#plan .ad i{color:#2c5a3e}
 .ad small{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600}.ad small::before{content:"";border:solid transparent;border-width:5px 0 5px 8px;border-left-color:#2f8f5a}
@@ -1799,7 +1800,7 @@ const adornos=(S,n)=>{const m=S.mj||{};let o='';
 </script><script>
 // MINIJUEGOS. Cada uno recibe la caja donde se dibuja, fin(resultado) y sus datos. No saben nada de la partida
 const MINI={},MINI_TXT={
- moto:{n:'El domicilio',p:'Son tres carriles. Desliza el dedo, o toca a un lado, para cambiarte. Con tres golpes el pedido llega hecho puré.'},
+ moto:{n:'El domicilio',p:'Son tres carriles. Cámbiate con las dos flechas de abajo. También puedes deslizar el dedo. Con tres golpes el pedido llega hecho puré.'},
  billetes:{n:'¿Bueno o falso?',p:'Pasa el dedo por el billete. Con el lápiz, el bueno se pinta amarillo y el falso, negro. Con la luz sale una raya del color de su número. Y mira bien lo que dice.'},
  regateo:{n:'El regateo',p:'Toca «¡Ahora!» cuando la aguja pase por lo verde. Son tres rondas, y cada una es más rápida. Si fallas las tres, se ofende.'},
  pico:{n:'La hora pico',p:'Mira lo que pide cada cliente y toca eso abajo antes de que se canse. Si despachas lo que nadie pidió, se molestan todos.'}};
@@ -1809,13 +1810,16 @@ function reloj(caja,f){let u=0;const g=t=>{if(!caja.isConnected)return;const dt=
 
 /* ---------- la motorina ---------- */
 MINI.moto=(caja,fin,op={})=>{
- caja.innerHTML='<div class="mbar"><i></i><span>Pedido</span></div><canvas></canvas>';
+ caja.innerHTML='<div class="mbar"><i></i><span>Pedido</span></div><canvas></canvas><div class="dir">'+['izquierda','derecha'].map((n,i)=>`<button aria-label="Carril de la ${n}"><svg viewBox="0 0 60 40" aria-hidden="true"><path d="${i?'M8 14h22V4l22 16l-22 16V26H8z':'M52 14H30V4L8 20l22 16V26h22z'}" fill="#fff" stroke="#1b1036" stroke-width="4" stroke-linejoin="round"/></svg></button>`).join('')+'</div>';
  const cv=caja.querySelector('canvas'),bar=caja.querySelector('.mbar i'),vid=caja.querySelector('.mbar span'),W=cv.clientWidth,H=cv.clientHeight,dp=Math.min(2,devicePixelRatio||1);cv.width=W*dp;cv.height=H*dp;const c=cv.getContext('2d');c.scale(dp,dp);c.lineJoin='round';c.lineCap='round';
  const hor=H*.27,base=H*.86,LW=Math.min(W*.3,H*.24),DUR=op.dur||28,K=7,per=d=>1/(1+Math.max(-.09,d)*K),X=(l,p)=>W/2+l*LW*p,Y=p=>hor+(base-hor)*p;
  let t=0,pos=0,car=0,px=0,gol=0,mon=0,luz=0,libre=0,prox=.9,cosas=[],casas=[],fuera=0;const VID=op.casco?4:3;
  for(let i=0;i<9;i++)casas.push({d:i*.13,k:i});
  const COL=['#e8324a','#38a9e0','#ffc62e','#2f8f63','#ff8fc0','#7b52c4'];
  const mueve=n=>{if(!fuera)car=Math.max(-1,Math.min(1,car+n))};
+ caja.querySelectorAll('.dir button').forEach((b,i)=>{const suelta=()=>b.classList.remove('baja');
+  // responde al apretar, no al soltar
+  b.onpointerdown=e=>{e.preventDefault();b.classList.add('baja');mueve(i?1:-1);op.toca&&op.toca()};b.onpointerup=b.onpointercancel=b.onpointerleave=suelta;b.onclick=e=>{if(!e.detail)mueve(i?1:-1)}});
  let x0=null,y0=0,hecho=0;
  cv.onpointerdown=e=>{x0=e.offsetX;y0=e.offsetY;hecho=0;try{cv.setPointerCapture(e.pointerId)}catch(_){}};
  cv.onpointermove=e=>{if(x0==null)return;const dx=e.offsetX-x0;if(Math.abs(dx)>26){mueve(Math.sign(dx));x0=e.offsetX;hecho=1}};
@@ -2016,7 +2020,7 @@ function toca(o){o.ad?anuncio(()=>elige(o)):o.mini?juega(o.mini,r=>{G.S.mj=r;eli
 // MINIJUEGOS: una hoja que explica, el juego y el resultado. AUTO es para las pruebas
 let AUTO=0;
 const flojo=(k,r)=>k=='billetes'?r.b.some(b=>!!b.f!=!!b.no):k=='regateo'?r.n<2:r.n<.6;
-function juega(k,fn){if(AUTO)return fn(null);const s=G.S,T=MINI_TXT[k],d=document.createElement('div'),op={suena:x=>suena(x?[700,900]:[200,150],x?'triangle':'square',.07)};d.id='mini';$('app').append(d);
+function juega(k,fn){if(AUTO)return fn(null);const s=G.S,T=MINI_TXT[k],d=document.createElement('div'),op={suena:x=>suena(x?[700,900]:[200,150],x?'triangle':'square',.07),toca:()=>toque('madera')};d.id='mini';$('app').append(d);
  if(k=='moto')op.casco=s.f.casco;if(k=='pico')op.k=(s.negs.find(b=>!puede(b))||{}).k;if(k=='regateo')op.sue=s.sue;if(k=='billetes')op.b=G.n=='dolar'?s.dol.b:s.bv;
  const hoja=(h,...bs)=>{d.innerHTML=`<div class="hoja">${h}<div></div></div>`;d.querySelector('.hoja>div').append(...bs.filter(Boolean))},fuera=r=>{d.remove();fn(r)};
  const va=()=>{ambiente(k=='moto'?'moto':'negocio',s.t);d.innerHTML='<div class="caja"></div>';MINI[k](d.firstChild,sale,op)};
