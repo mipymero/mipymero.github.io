@@ -606,10 +606,11 @@ function mueve(e,p,dt){
 }
 
 /* ---------- Cámara ---------- */
-const cv=$('c'),g=cv.getContext('2d');let VW=0,VH=0,DPR=1,cam=null,fondo=null,camModo=null;
+const cv=$('c'),g=cv.getContext('2d');let VW=0,VH=0,DPR=1,cam=null,fondo=null,camModo='auto';
 function camara(){
   VW=innerWidth;VH=innerHeight;DPR=Math.min(2,devicePixelRatio||1,Math.max(1,Math.sqrt(1.8e6/(VW*VH))));cv.width=VW*DPR;cv.height=VH*DPR;
-  const ret=VH>VW*1.05,ver=camModo===null?true:camModo;
+  const ret=VH>VW*1.05,ver=camModo!=='lado';
+  if(ver){encuadres(ret);return}
   const C=ver?(ret?[-19,0,11]:[-15.2,0,8.3]):[-3.6,-17.5,8.2],A=ver?[0,0,.4]:[.1,0,1];
   let f=[A[0]-C[0],A[1]-C[1],A[2]-C[2]];const n=hyp(...f);f=f.map(v=>v/n);
   const rn=hyp(f[0],f[1]),r=[f[1]/rn,-f[0]/rn,0],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
@@ -623,6 +624,64 @@ function camara(){
   const F=Math.min((x1-x0)/(a[2]-a[0]),(y1-y0)/(a[3]-a[1]));
   cam.F=F;cam.cx=(x0+x1)/2-F*(a[0]+a[2])/2;cam.cy=lerp(y0-F*a[1],y1-F*a[3],ver?.5:.75);
   pintaFondo();
+}
+/* Cámara automática: siempre detrás de tu equipo y sin girar, pero avanza, retrocede y se inclina.
+   Cada encuadre dice qué tramo de la cancha (x) tiene que caber en la pantalla y con qué inclinación. */
+const ENC={todo:[-9.9,9.3,43],mio:[-9,1.6,36],ataque:[-3.4,9.2,41],rival:[-2.2,9.3,38],muro:[-3,8,34]};
+let enc={},cs=null,muro=null;
+function encuadres(ret){
+  const tc=tac(),men=S.modo==='demo',F=ret?VH*.95:Math.max(VW*.95,VH*1.7);
+  const y0=ret?70:VH<480?16:40,y1=VH-(ret?(men?VH*.42:tc?215:80):VH<480?10:70),x0=ret?4:tc?VW*.05:8,x1=ret?VW-4:tc?VW*.9:VW-8;
+  for(const n in ENC){
+    const [a,z,gr]=ENC[n],th=gr*Math.PI/180,m=(a+z)/2;let lo=4,hi=90,caja;
+    const mide=d=>{cam=arma({x:m-d*Math.cos(th),y:0,z:d*Math.sin(th),th,cx:0,cy:0},F,ret);let q=[1e9,1e9,-1e9,-1e9];
+      for(const x of[a,z])for(const y of[-4.7,4.7])for(const h of[0,x>5?1.9:0]){const s=P(x,y,h);q=[Math.min(q[0],s.x),Math.min(q[1],s.y),Math.max(q[2],s.x),Math.max(q[3],s.y)]}
+      const s=P(0,0,3.3);q[1]=Math.min(q[1],s.y);return q};
+    for(let i=0;i<26;i++){const d=(lo+hi)/2;caja=mide(d);if(caja[2]-caja[0]>x1-x0||caja[3]-caja[1]>y1-y0)lo=d;else hi=d}
+    caja=mide(hi);enc[n]={x:m-hi*Math.cos(th),y:0,z:hi*Math.sin(th),th,cx:(x0+x1)/2,cy:(y0+y1)/2-(caja[1]+caja[3])/2};
+  }
+  cs={...enc.todo,F,ret,alto:0};cam=arma(cs,F,ret);
+}
+function arma(c,F,ret){const a=Math.cos(c.th),b_=Math.sin(c.th);return{C:[c.x,c.y,c.z],f:[a,0,-b_],r:[0,-1,0],u:[b_,0,a],F,cx:c.cx,cy:c.cy,ver:true,ret}}
+function encuadre(){
+  if(S.modo!=='juego'||camModo==='fija'||!ra)return'todo';
+  if(ra.fase==='muerta')return cs.n||'todo';
+  if(ra.fase!=='juego')return'todo';
+  const u=ra.ult;
+  if(!plan)return b.vx>0?'rival':'mio';
+  if(plan.e.i===0)return plan.tipo==='ataque'?'ataque':'mio';      // tu recepción y tu pase de cerca; al rematar, el campo contrario
+  if(ra.def==='rec')return'todo';                                 // cuidas el fondo: se ven los dos campos
+  return plan.tipo==='ataque'?'muro':'rival';                      // ataca el rival: tu bloqueo y su lado
+}
+function mueveCam(dt){
+  if(!cam.ver)return;
+  const n=encuadre(),t=enc[n],prisa=n==='mio'&&ra.ult&&ra.ult.e.i===1?6.5:3.6,k=quieto?1:1-Math.exp(-dt*prisa);
+  cs.n=n;for(const v of['x','z','th','cx','cy'])cs[v]+=(t[v]-cs[v])*k;
+  const vivo=S.modo==='juego'&&camModo==='auto'&&ra.fase!=='pre'&&ra.fase!=='saque';
+  cs.y+=((vivo?clamp(b.y*.22,-1,1):0)-cs.y)*k;
+  cam=arma(cs,cs.F,cs.ret);
+  // si la pelota se va por arriba, la cámara levanta la vista
+  const y=P(b.x,b.y,b.z).y,q=vivo?clamp(26-y,0,VH*.2):0;
+  cs.alto+=(q-cs.alto)*(1-Math.exp(-dt*5));cam.cy+=cs.alto;
+}
+function pintaMuro(){          // gradas en una imagen: se dibuja por franjas para respetar la perspectiva
+  const E=36,AN=26,AL=7;muro=document.createElement('canvas');muro.width=AN*2*E;muro.height=AL*E;const c=muro.getContext('2d');
+  let sem=7;const rr=()=>(sem=(sem*16807)%2147483647)/2147483647,Y=v=>(AL-v)*E;
+  for(let f=6;f>=0;f--){const h0=1+f*.95;c.fillStyle=f%2?'#15616a':'#1a6d76';c.fillRect(0,Y(h0+.95),muro.width,.95*E+1);
+    for(let a=rr();a<AN*2;a+=.62+rr()*.35){if(rr()<.13)continue;const x=a*E,y=Y(h0+.42);
+      c.fillStyle=['#2f7d84','#3a8a90','#256f77','#46969b'][rr()*4|0];c.beginPath();c.roundRect(x-.23*E,y-.1*E,.46*E,.6*E,.15*E);c.fill();
+      c.fillStyle=['#8fb3ae','#7ba19d','#5f8784'][rr()*3|0];c.beginPath();c.arc(x,y-.24*E,.16*E,0,7);c.fill()}}
+  c.fillStyle='#e8efe9';c.fillRect(0,Y(1.05),muro.width,1.05*E);c.fillStyle='#7fa6a6';c.font="400 23px 'Dela Gothic One',Impact,sans-serif";c.textAlign='center';c.textBaseline='middle';
+  for(let i=-4;i<5;i++)c.fillText(['TOCOROROS','REMATE 6x6','CAIMANES'][(i+7)%3],(AN+i*5.6)*E,Y(.5));
+}
+function pintaVivo(){
+  if(!muro)pintaMuro();const D=14.5,E=36,AN=26,p0=P(D,0,0);
+  g.fillStyle='#d9b483';g.fillRect(-12,-12,VW+24,VH+24);
+  if(p0.y>-12){g.fillStyle='#125059';g.fillRect(-12,-12,VW+24,p0.y+12);
+    for(let v=0;v<7;v+=.5){const a=P(D,0,v),c=P(D,0,v+.5);if(a.y<-12)break;g.drawImage(muro,0,(7-v-.5)*E,AN*2*E,.5*E,a.x-AN*a.k,c.y,AN*2*a.k,a.y-c.y+1)}}
+  const mn=cam.C[0]+(1.2-cam.C[2]*-cam.f[2])/cam.f[0],q=(a,z,w,col)=>{a=Math.max(a,mn);if(z>a)poli(g,[[a,-w,0],[z,-w,0],[z,w,0],[a,w,0]],col)};
+  q(-12,12,7.4,'#2d7f84');q(-L,L,W,'#e58a5a');q(-3,3,W,'#dc7b4b');
+  for(const x of[-L,-3,0,3,L])if(x>mn+.1)cinta(g,x,-W,x,W);for(const y of[-W,W])cinta(g,Math.max(-L,mn),y,L,y);
 }
 function P(x,y,z){const c=cam,dx=x-c.C[0],dy=y-c.C[1],dz=z-c.C[2],d=Math.max(.5,dx*c.f[0]+dy*c.f[1]+dz*c.f[2]),k=c.F/d;
   return{x:c.cx+k*(dx*c.r[0]+dy*c.r[1]),y:c.cy-k*(dx*c.u[0]+dy*c.u[1]+dz*c.u[2]),k,d}}
@@ -685,6 +744,7 @@ function codo(a,q,l,hint){const d=[q[0]-a[0],q[1]-a[1],q[2]-a[2]];let n=hyp(...d
 const TIN='#1a1420',osc={};
 const som2=c=>osc[c]||(osc[c]='#'+[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)*.62|0).toString(16).padStart(2,'0')).join(''));
 function jugador(e,p,dt){
+  if(P(p.x,p.y,1).d<1.6){p.cz=null;return}   // quedó detrás de la cámara
   const v=hyp(p.vx,p.vy);let nm=p.pose;if(p===ctl&&inp.d&&!p.aire&&!(p.caido>0)&&ra.def!=='rec'&&rivalTiene())nm='agacha';if(nm==='listo'&&v>1.6)nm='corre';
   const T=POSE[nm]||POSE.listo,o={h:[...T.h],c:[...T.c],i:[...T.i],d:[...T.d],pi:[0,-.17,0],pd:[0,.17,0]};
   if(nm==='listo'){o.pi=[.08,-.26,0];o.pd=[-.02,.26,0];const y=Math.sin(S.t*3+p.i)*.012;o.c[2]+=y;o.i[2]+=y;o.d[2]+=y;if(v>.3){o.pi[2]=Math.max(0,Math.sin(p.fase*2))*.12;o.pd[2]=Math.max(0,-Math.sin(p.fase*2))*.12}
@@ -780,12 +840,12 @@ function etiqueta(x,y,t,bg,co,z=12){g.font=`800 ${z}px 'M PLUS Rounded 1c',sans-
 function dibuja(dt){
   g.setTransform(DPR,0,0,DPR,0,0);
   fx.sac*=Math.exp(-dt*9);const sx=rnd(-1,1)*fx.sac,sy=rnd(-1,1)*fx.sac;
-  g.drawImage(fondo,sx,sy,VW,VH);if(fx.sac>.4)g.drawImage(fondo,-9,-9,VW+18,VH+18);g.translate(sx,sy);
+  if(cam.ver){g.translate(sx,sy);pintaVivo()}else{g.drawImage(fondo,sx,sy,VW,VH);if(fx.sac>.4)g.drawImage(fondo,-9,-9,VW+18,VH+18);g.translate(sx,sy)}
   const ju=S.modo==='juego',hu=S.eq[0].humano;
   if(fx.marca){const m=fx.marca;m.t+=dt;if(m.t>2)fx.marca=null;else{g.globalAlpha=clamp(2-m.t,0,1);aroPiso(m.x,m.y,.18+Math.min(.25,m.t),m.d?'#ffd23c':'#e2263c');g.globalAlpha=1}}
   // sombras
   const som=(x,y,r,z)=>{const q=P(x,y,0),k=clamp(1-z*.12,.35,1);g.fillStyle=`rgba(40,14,20,${.34*k})`;g.beginPath();g.ellipse(q.x,q.y,r*q.k*k,r*q.k*k*.42,0,0,7);g.fill()};
-  const todos=S.eq.flatMap(e=>e.j.map(p=>({e,p})));todos.forEach(({p})=>som(p.x,p.y,p.caido>.2?.6:.36,p.z));som(b.x,b.y,.17,b.z*.4);
+  const todos=S.eq.flatMap(e=>e.j.map(p=>({e,p})));todos.forEach(({p})=>{if(P(p.x,p.y,0).d>1.6)som(p.x,p.y,p.caido>.2?.6:.36,p.z)});som(b.x,b.y,.17,b.z*.4);
   // guías
   if(ju&&hu&&ctl&&(ra.fase!=='muerta'))aroPiso(ctl.x,ctl.y,.5,'#ffd23c',3);
   if(plan&&ju&&plan.e.humano&&(plan.tipo==='recibe'||plan.tipo==='manda')){aroPiso(plan.x,plan.y,.42,plan.fuera?'#e2263c':'#fff',3);if(plan.fuera){const q=P(plan.x,plan.y,0);etiqueta(q.x,q.y+16,'¿Fuera?','#e2263c','#fff',14)}}
@@ -860,10 +920,10 @@ function hudVivo(){
    pase:t?'Elige con la palanca y pulsa Colocar al cerrarse el aro':'Elige con las flechas y pulsa X al cerrarse el aro',
    ataque:t?'Apunta. Saltar al cerrarse el aro y Rematar en el aire':'Apunta. C salta al cerrarse el aro y Espacio remata en el aire',
    bloqueo:t?'Mantén Bloquear para agacharte y suelta al cerrarse el aro':'Mantén Espacio para agacharte y suelta al cerrarse el aro'};
-  if(k!==pisA){pisA=k;if(k)vistas[k]=(vistas[k]||0)+1;const v=k&&vistas[k]<=2;$('pista').hidden=!v;if(v)$('pista').textContent=PI[k]}
+  if(k!==pisA){pisA=k;if(k)vistas[k]=(vistas[k]||0)+1;const v=k&&vistas[k]<=2;$('pista').hidden=!v;$('pista').className=k==='pase'?'alta':'';if(v)$('pista').textContent=PI[k]}
   const ops=ra.fase==='juego'&&plan&&plan.e.humano&&plan.tipo==='pase',O=$('opc');
   if(ops){const m=Object.keys(plan.op).join()+plan.eleg;if(O.dataset.m!==m||O.hidden){O.dataset.m=m;O.hidden=false;O.innerHTML=['4','3','2','6'].map((o,i)=>{const p=plan.op[o];return`<button data-o="${o}" ${p?'':'disabled'} class="${o===plan.eleg?'on':''}">${t?'':(i+1)+'. '}${NOMOP[o]}<small>${p?p.n:'—'}</small></button>`}).join('')}}else if(!O.hidden)O.hidden=true;
-  const cg=ra.fase==='saque'&&S.saca===0;$('fz').hidden=!cg;if(cg)$('fz').lastElementChild.style.width=(ra.carga?ra.carga.f*100:0)+'%';
+  $('rota').style.opacity=ra.fase==='juego'?.3:1;const cg=ra.fase==='saque'&&S.saca===0;$('fz').hidden=!cg;if(cg)$('fz').lastElementChild.style.width=(ra.carga?ra.carga.f*100:0)+'%';
   if(cg&&!ra.carga){const q=Math.ceil(8-(S.t-ra.ts));if(q<=3)aviso(String(q));else if(q>7)aviso('')}else if(cg)aviso('');
 }
 
@@ -890,6 +950,7 @@ function cuadro(t){
     b.rot+=dt*S.esc*(b.en||b.flo?0:clamp(hyp(b.vx,b.vy)*.9,1,16));
     if(S.modo==='juego'&&!S.fin)hudVivo();
   }else if(pausa)dt=0;
+  mueveCam(dt);
   dibuja(dt*(S.modo==='juego'&&!S.fin?Math.max(.6,S.esc):1));
 }
 
@@ -965,9 +1026,11 @@ $('ayuX').onclick=()=>{$('ayu').hidden=true;$(vuelve).hidden=false};
 $('vert').onclick=()=>{vertical=true;gira()};
 $('menuB').onclick=()=>pon(true);$('seguir').onclick=()=>pon(false);
 $('son').onclick=()=>{mudo=pref.mudo=!mudo;guarda();$('son').textContent='Sonido: '+(mudo?'no':'sí')};
-$('cam').onclick=()=>{camModo=!cam.ver;camara()};
+const NC={auto:'automática',fija:'fija',lado:'lateral'},txCam=()=>$('cam').textContent='Cámara: '+NC[camModo];
+if(NC[pref.cam])camModo=pref.cam;txCam();
+$('cam').onclick=()=>{const k=Object.keys(NC);camModo=pref.cam=k[(k.indexOf(camModo)+1)%3];guarda();txCam();camara()};
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('tactil');
 $('sigue').onclick=()=>empieza(leePartido());ofrece();
-ctls();nuevo(true);camara();if(document.fonts)document.fonts.ready.then(camara);requestAnimationFrame(cuadro);
-window.__r={S,b,tick,nuevo,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,RECEP,recto,globo,libre,DIF,hud:hudVivo,para(v){pausa=v},baja,sube};
+ctls();nuevo(true);camara();if(document.fonts)document.fonts.ready.then(()=>{muro=null;camara()});requestAnimationFrame(cuadro);
+window.__r={S,b,tick,nuevo,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,RECEP,recto,globo,libre,DIF,hud:hudVivo,para(v){pausa=v},get cam(){return cam},get cs(){return cs},P,baja,sube};
 }

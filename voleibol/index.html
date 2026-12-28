@@ -70,15 +70,15 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0 0 14px;font
 dt{font-weight:800}dd{margin:0}
 table{width:100%;border-collapse:collapse;margin:0 0 12px;font-size:15px}
 td,th{padding:4px 6px;text-align:center;border-bottom:2px solid #1a142022}td:first-child,th:first-child{text-align:left}
-@media(max-width:640px){
+@media(max-width:640px) and (min-height:481px){
  #marca{top:8px;left:8px;transform:none}#marca .n{display:none}#marca i{display:block}
  #rota{top:62px;left:8px}#pista{top:auto;bottom:178px}#menuB{top:8px;right:8px}
  body.tactil #opc,body.tactil #fz{bottom:212px}body.tactil #pista{bottom:280px}
  #opc button{min-width:0;padding:4px 6px}#ini{place-items:end center}
 }
-@media(min-width:641px){#marca{left:auto;right:66px;transform:none}#pista{top:auto;bottom:78px}#fz{bottom:auto;top:14px}}
-@media(max-height:480px){#pista{top:auto;bottom:64px;font-size:14px}.caja{width:min(620px,100%);padding:14px 18px}h1{font-size:34px}#ini .dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}#marca{left:auto;right:64px;transform:none}#marca .n{display:none}#marca div{padding:3px 7px}#marca b{font-size:22px;min-width:28px}#aviso{top:24%}body.tactil #opc{left:49%;bottom:8px}body.tactil #fz{left:47%;bottom:auto;top:12px;height:20px}#pista{left:49%;max-width:44vw}#opc{gap:4px}#opc button{min-width:0;padding:4px 7px;font-size:13px}#ini p{display:none}#ini .pie{display:grid;grid-template-columns:1fr 1fr;gap:12px}#ini .pie button{margin:0;min-height:54px}}
-#sigue{margin-bottom:10px}.sec{background:#1a142012}</style></head><body>
+@media(min-width:641px),(max-height:480px){#marca{left:auto;right:66px;transform:none}#pista{top:auto;bottom:78px}#fz{bottom:auto;top:14px}}
+@media(max-height:480px){#pista{top:auto;bottom:6px;font-size:13px;line-height:1.25;padding:5px 10px}#pista.alta{bottom:auto;top:8px}.caja{width:min(620px,100%);padding:14px 18px}h1{font-size:34px}#ini .dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}#marca{left:auto;right:64px;transform:none}#marca .n{display:none}#marca div{padding:3px 7px}#marca b{font-size:22px;min-width:28px}#aviso{top:24%}body.tactil #opc{left:49%;bottom:8px}body.tactil #fz{left:47%;bottom:auto;top:12px;height:20px}#pista{left:49%;max-width:44vw}#opc{gap:4px}#opc button{min-width:0;padding:4px 7px;font-size:13px}#ini p{display:none}#ini .pie{display:grid;grid-template-columns:1fr 1fr;gap:12px}#ini .pie button{margin:0;min-height:54px}}
+#sigue{margin-bottom:10px}.sec{background:#1a142012}@media(max-height:350px){.acc,#palZ,#rota,#marca,#menuB,#opc{zoom:.86}}#rota{transition:opacity .3s}</style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden>
  <div id="marca"><div class="a" id="mA"><i></i><span class="n">Tocororos</span><b id="pA">0</b></div><div class="s"><span id="sets">0 – 0</span><span id="setN">Set 1</span></div><div class="b" id="mB"><i></i><span class="n">Caimanes</span><b id="pB">0</b></div></div>
@@ -103,7 +103,7 @@ td,th{padding:4px 6px;text-align:center;border-bottom:2px solid #1a142022}td:fir
  <button class="gr" id="ayuX">Entendido</button>
 </div></div>
 <div class="capa" id="giro" hidden><div class="caja"><h2>Gira el teléfono</h2><p>Remate 6x6 se juega mejor acostado: palanca a la izquierda y botones a la derecha.</p><button class="sec" id="vert">Seguir en vertical</button></div></div>
-<div class="capa" id="pau" hidden><div class="caja"><h2>Pausa</h2><button class="gr" id="seguir">Seguir</button><button class="sec" id="son">Sonido: sí</button><button class="sec" id="cam">Cambiar cámara</button><button class="sec" id="ayu2">Cómo se juega</button><button class="sec" id="salir">Salir al inicio</button></div></div>
+<div class="capa" id="pau" hidden><div class="caja"><h2>Pausa</h2><button class="gr" id="seguir">Seguir</button><button class="sec" id="son">Sonido: sí</button><button class="sec" id="cam">Cámara: automática</button><button class="sec" id="ayu2">Cómo se juega</button><button class="sec" id="salir">Salir al inicio</button></div></div>
 <div class="capa" id="fin" hidden><div class="caja"><h2 id="finT"></h2><p id="finP"></p><div id="finS"></div><button class="gr" id="otra">Jugar otra vez</button><button class="sec" id="finX">Volver al inicio</button></div></div>
 <script src="juego.js"></script>
 </body></html>
