@@ -5,7 +5,7 @@ workers_dev = true
 preview_urls = false
 # el juego viaja dentro del propio Worker
 [build]
-command = "cp ../index.html pagina.txt && cp ../juego.js juego.txt"
+command = "cp ../index.html pagina.txt && cp ../juego.js juego.txt && cp ../tres.js tres.txt"
 [[durable_objects.bindings]]
 name = "SALAS"
 class_name = "Sala"

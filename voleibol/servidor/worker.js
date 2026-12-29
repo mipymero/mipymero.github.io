@@ -2,6 +2,7 @@
 // Hay un objeto Sala por código, y uno más ("vestibulo") con la lista de salas abiertas.
 import PAGINA from './pagina.txt';
 import JUEGO from './juego.txt';
+import TRES from './tres.txt';   // la versión en 3D (/3d)
 const CAB={'cache-control':'no-cache','x-content-type-options':'nosniff'};
 const MAX_GENTE=14,MAX_MSG=8192,VIVE=25000;
 export default{
@@ -14,7 +15,9 @@ export default{
       const o=q.headers.get('Origin');if(o&&new URL(o).host!==u.host)return new Response('Origen no permitido',{status:403});
       return env.SALAS.get(env.SALAS.idFromName('sala-'+m[1])).fetch(q);
     }
-    if(p==='/'||p==='/index.html')return new Response(PAGINA,{headers:{...CAB,'content-type':'text/html; charset=utf-8'}});
+    if(p==='/'||p==='/index.html'||p==='/3d')return new Response(PAGINA,{headers:{...CAB,'content-type':'text/html; charset=utf-8'}});
+    if(p==='/3d/')return Response.redirect(u.origin+'/3d'+u.search,302);
+    if(p==='/tres.js'){let h=0;for(let i=0;i<TRES.length;i+=7)h=h*31+TRES.charCodeAt(i)|0;const et='W/"'+TRES.length+'-'+(h>>>0)+'"',c={...CAB,etag:et,'content-type':'text/javascript; charset=utf-8'};return req.headers.get('if-none-match')===et?new Response(null,{status:304,headers:c}):new Response(TRES,{headers:c})}
     if(p==='/juego.js')return new Response(JUEGO,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
     return new Response('No existe',{status:404});
   }
