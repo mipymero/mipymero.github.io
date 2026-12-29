@@ -40,7 +40,8 @@ export function pelo(est){
   return PEL[est]=junta(g)}
 export const cinta=()=>rejilla(30,1,(a,t)=>{const q=forma(a,1.08+t*.2,1.09);return q},()=>[0,0]);
 /* cara dibujada */
-export function cara(p,est){
+export function cara(p,est,ge=0){   // ge: gesto de la viñeta. 1 grita, 2 sonríe con maldad, 3 media sonrisa
+
   const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle=p.piel;g.fillRect(0,0,512,512);
   const osc=(col,f)=>'#'+[1,3,5].map(i=>Math.round(parseInt(col.slice(i,i+2),16)*f).toString(16).padStart(2,'0')).join(''),X=a=>256+a*163,Y=z=>256-z/.3*512;    // a en radianes
   g.fillStyle=osc(p.piel,.9);g.beginPath();g.ellipse(256,Y(-.066),9,4,0,0,7);g.fill();
@@ -50,8 +51,11 @@ export function cara(p,est){
     g.fillStyle='#0b2a4022';g.fillRect(-40,-32,80,16);g.fillStyle=iris;g.beginPath();g.ellipse(3,-1,15,20,0,0,7);g.fill();g.fillStyle='#ffffff44';g.beginPath();g.ellipse(3,8,10,9,0,0,7);g.fill();g.fillStyle='#120c14';g.beginPath();g.ellipse(3,-2,7,10,0,0,7);g.fill();g.restore();
     g.fillStyle='#fff';g.beginPath();g.arc(s>0?-3:9,-9,5,0,7);g.fill();
     g.strokeStyle='#17101a';g.lineCap=g.lineJoin='round';g.lineWidth=8;g.beginPath();g.moveTo(-32,1);g.quadraticCurveTo(-12,-31,28,-22);g.lineTo(37,-14);g.stroke();g.lineWidth=2.5;g.beginPath();g.moveTo(-16,17);g.quadraticCurveTo(8,26,28,12);g.stroke();
-    g.strokeStyle=osc(p.pc,p.pc>'#888888'?.7:1);g.lineWidth=11;g.beginPath();g.moveTo(-32,-31);g.quadraticCurveTo(-2,-47,36,-44);g.stroke();g.restore()}
-  g.strokeStyle='#6b2a2a';g.lineCap='round';g.lineWidth=5;g.beginPath();const my=Y(-.093),t=p.num%3;
+    g.strokeStyle=osc(p.pc,p.pc>'#888888'?.7:1);g.lineWidth=11;g.beginPath();if(ge){g.lineWidth=13;g.moveTo(-34,-20);g.quadraticCurveTo(-4,-40,38,-52)}else{g.moveTo(-32,-31);g.quadraticCurveTo(-2,-47,36,-44)}g.stroke();g.restore()}
+  g.strokeStyle='#6b2a2a';g.lineCap='round';g.lineWidth=5;g.beginPath();const my=Y(-.093),t=ge?9:p.num%3;
+  if(ge===1){g.fillStyle='#6a1626';g.moveTo(222,my-10);g.quadraticCurveTo(256,my-2,290,my-10);g.quadraticCurveTo(292,my+34,256,my+37);g.quadraticCurveTo(220,my+34,222,my-10);g.fill();g.fillStyle='#ff8a8a';g.beginPath();g.ellipse(256,my+27,19,8,0,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(227,my-7);g.quadraticCurveTo(256,my+1,285,my-7);g.lineTo(282,my+3);g.quadraticCurveTo(256,my+10,230,my+3);g.fill();g.beginPath();g.moveTo(222,my-10);g.quadraticCurveTo(256,my-2,290,my-10);g.quadraticCurveTo(292,my+34,256,my+37);g.quadraticCurveTo(220,my+34,222,my-10);g.stroke()}
+  else if(ge===2){g.fillStyle='#fff';g.moveTo(218,my-9);g.quadraticCurveTo(256,my+7,296,my-13);g.quadraticCurveTo(286,my+22,254,my+22);g.quadraticCurveTo(228,my+20,218,my-9);g.fill();g.stroke();g.lineWidth=2.5;g.beginPath();g.moveTo(226,my+6);g.quadraticCurveTo(256,my+15,288,my+3);for(const x of[240,256,272]){g.moveTo(x,my);g.lineTo(x,my+20)}g.stroke()}
+  else if(ge===3){g.lineWidth=6;g.moveTo(226,my+5);g.quadraticCurveTo(264,my+14,292,my-10);g.lineTo(298,my-7);g.stroke()}else
   if(t===0){g.fillStyle='#7a1f2b';g.moveTo(228,my-3);g.quadraticCurveTo(256,my+4,284,my-3);g.quadraticCurveTo(272,my+20,256,my+20);g.quadraticCurveTo(240,my+20,228,my-3);g.fill();g.fillStyle='#fff';g.fillRect(238,my,36,5);g.stroke()}
   else if(t===1){g.moveTo(230,my+3);g.quadraticCurveTo(262,my+12,286,my-5);g.stroke()}else{g.moveTo(236,my+3);g.lineTo(276,my+3);g.stroke()}
   g.fillStyle='#e8505018';for(const s of[-1,1]){g.beginPath();g.ellipse(X(s*.62),Y(-.05),30,15,0,0,7);g.fill()}

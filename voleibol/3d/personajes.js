@@ -31,7 +31,7 @@ function ropa(est,E,p,e,arena,num){
     diffuseColor.rgb=c;`)};return m}
 export class Jugador3D{
   constructor(K,p,e,arena){
-    const est=K.est,E=K.E,k=arena?'a':'s';this.g=new T.Group();this.p=p;this.usados=[];
+    const est=this.est=K.est,E=K.E,k=arena?'a':'s';this.g=new T.Group();this.p=p;this.usados=[];
     const geo=CU[k+(est==='arcade')+K.cal]??=cuerpo(arena,est==='arcade'?1.22:1.08,K.cal),num=numero(p.num,p.rol==='LIB'&&e.id?'#1a1420':'#ffffff'),mr=ropa(est,E,p,e,arena,num);
     this.h=HUESO.map(()=>{const b=new T.Bone();b.matrixAutoUpdate=false;this.g.add(b);return b});
     const m=new T.SkinnedMesh(geo,mr);m.bind(new T.Skeleton(this.h,inv),new T.Matrix4());m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.g.add(m);this.m=m;
@@ -43,5 +43,10 @@ export class Jugador3D{
     const d=Math.hypot(bx-x,by-y),a=((Math.atan2(by-y,bx-x)-cara_+Math.PI*3)%(Math.PI*2))-Math.PI,g=Math.max(-1.05,Math.min(1.05,a)),v=Math.max(-.35,Math.min(.95,(bz-z-1.7*k)/Math.max(d,.5))),f=Math.min(1,dt*9);this.ojo[0]+=(g-this.ojo[0])*f;this.ojo[1]+=(v-this.ojo[1])*f;
     const H=huesos(J,this.ojo,J.pi[2]>.12&&J.pd[2]>.12?.8:0);H.forEach((h,i)=>{pasa(this.h[i].matrix,h);this.h[i].matrixWorldNeedsUpdate=true});
     const c=Math.cos(cara_)*k,s=Math.sin(cara_)*k;this.g.matrix.set(c,-s,0,x, s,c,0,y, 0,0,k,z, 0,0,0,1);this.g.matrixWorldNeedsUpdate=true}
+  // retrato para la viñeta: de frente, con otro gesto y sin sombras; devuelve cómo deshacerlo
+  posa(J,x,y,ang,k,cx,cy,cz,ge){
+    const o=[...this.ojo],m=this.g.matrix.clone(),hs=this.h.map(h=>h.matrix.clone()),c=this.cab.children[0].material,ma=c.map,nu=cara(this.p,this.est,ge),som=[];this.g.traverse(q=>{if(q.isMesh){som.push([q,q.receiveShadow]);q.receiveShadow=false}});
+    this.pon(J,x,y,0,ang,k,cx,cy,cz,1);c.map=nu;
+    return()=>{c.map=ma;nu.dispose();som.forEach(([q,v])=>q.receiveShadow=v);this.ojo=o;this.g.matrix.copy(m);this.g.matrixWorldNeedsUpdate=true;this.h.forEach((h,i)=>{h.matrix.copy(hs[i]);h.matrixWorldNeedsUpdate=true})}}
   quita(){this.g.removeFromParent();this.usados.forEach(q=>q.dispose());this.m.skeleton.dispose()}
 }

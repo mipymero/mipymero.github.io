@@ -34,7 +34,19 @@ export function arranca(){
     // huellas en la arena
     if(ar){const n=[60,120,220][cfg.cal],g=new T.CircleGeometry(.13,10);g.scale(1.5,.75,1);hue=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:'#8a5c2a',transparent:true,opacity:.2,depthWrite:false}),n);hue.userData={i:0,n};hue.frustumCulled=false;for(let i=0;i<n;i++)hue.setMatrixAt(i,new T.Matrix4().makeTranslation(0,0,-9));hue.renderOrder=1;esc.add(hue)}else hue=null}
   const M1=new T.Matrix4(),Q=new T.Quaternion(),V=new T.Vector3();
-  const R={cfg,
+  /* Viñeta de cerca de un jugador: se dibuja una sola vez, sola con su fondo, y se copia a un canvas normal. */
+  let foto=null;const m0=new T.Matrix4(),p0=new T.Matrix4();
+  function retrata({p,fondo,lado,J,k,ge,listo}){
+    const q=js.get(p);if(!q)return;m0.copy(cam.matrixWorld);p0.copy(cam.projectionMatrix);
+    const A=fondo.width/fondo.height,H=Math.min(h,Math.round(w/A)),X=p.x,Y=p.y,z=J.c[2]*k+.27*k,C=[X+2.1,Y+lado*.62,z-.16],l=Math.hypot(2.1,.62,.1),f=[-2.1/l,-lado*.62/l,.1/l],rl=Math.hypot(f[1],f[0]),d=[f[1]/rl,-f[0]/rl,0],u=[d[1]*f[2],-d[0]*f[2],d[0]*f[1]-d[1]*f[0]];
+    const F=.56*H*l/(.4*k),cx=w*(lado>0?.7:.3),cy=H*.47,n=.3,g=40;
+    const vis=esc.children.map(o=>[o,o.visible]),fo=esc.background,ni=esc.fog,luz=[];for(const o of esc.children){if(!o.isLight&&o!==q.g)o.visible=false;if(o.isDirectionalLight){luz.push([o,o.position.clone(),o.target.position.clone()]);if(luz.length===1){o.position.set(X+3,Y-lado*2.4,z+2.6);o.target.position.set(X,Y,z);o.target.updateMatrixWorld()}}}
+    const deja=q.posa(J,X,Y,lado*.12,k,C[0],C[1],C[2],ge),tx=new T.CanvasTexture(fondo);tx.colorSpace=T.SRGBColorSpace;esc.background=tx;esc.fog=null;
+    const m=cam.matrixWorld;m.set(d[0],u[0],-f[0],C[0],d[1],u[1],-f[1],C[1],d[2],u[2],-f[2],C[2],0,0,0,1);cam.matrix.copy(m);cam.matrixWorldInverse.copy(m).invert();cam.projectionMatrix.set(2*F/w,0,1-2*cx/w,0,0,2*F/H,2*cy/H-1,0,0,0,-(g+n)/(g-n),-2*g*n/(g-n),0,0,-1,0);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    const au=r.shadowMap.autoUpdate;r.shadowMap.autoUpdate=false;r.setViewport(0,0,w,H);r.setScissor(0,0,w,H);r.setScissorTest(true);
+    try{r.render(esc,cam);const o=document.createElement('canvas'),e=Math.min(1,900/(w*dpr));o.width=w*dpr*e;o.height=H*dpr*e;o.getContext('2d').drawImage(cv,0,cv.height-H*dpr,w*dpr,H*dpr,0,0,o.width,o.height);listo(o)}
+    finally{r.setScissorTest(false);r.setViewport(0,0,w,h);r.shadowMap.autoUpdate=au;deja();tx.dispose();esc.background=fo;esc.fog=ni;vis.forEach(([o,v])=>o.visible=v);luz.forEach(([o,a,b])=>{o.position.copy(a);o.target.position.copy(b);o.target.updateMatrixWorld()})}}
+  const R={cfg,retrato(o){foto=o},
     get vivo(){return!roto&&!cfg.off},
     get info(){return{fps:Math.round(fps),llamadas:r.info.render.calls,triangulos:r.info.render.triangles,dpr}},
     pon(k,v){cfg.off=k==='off';cv.style.display=cfg.off||roto?'none':'block';if(cfg.off)vi.style.display='none';marca(!cfg.off);if(k!=='off')cfg[k]=v;if(k==='cal')cfg.auto=false;guarda();clave=''},
@@ -54,6 +66,7 @@ export function arranca(){
       // la misma cámara que usa el juego para apuntar y dibujar guías
       if(libre)c=libre(VW,VH);const n=c.n||1.5,f=c.lejos||420,F=c.F,m=cam.matrixWorld;m.set(c.r[0],c.u[0],-c.f[0],c.C[0],c.r[1],c.u[1],-c.f[1],c.C[1],c.r[2],c.u[2],-c.f[2],c.C[2],0,0,0,1);cam.matrix.copy(m);cam.matrixWorldInverse.copy(m).invert();
       cam.projectionMatrix.set(2*F/VW,0,1-2*(c.cx+sx)/VW,0,0,2*F/VH,2*(c.cy+sy)/VH-1,0,0,0,-(f+n)/(f-n),-2*f*n/(f-n),0,0,-1,0);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+      if(foto){const f_=foto;foto=null;retrata(f_);cam.matrixWorld.copy(m0);cam.matrix.copy(m0);cam.matrixWorldInverse.copy(m0).invert();cam.projectionMatrix.copy(p0);cam.projectionMatrixInverse.copy(p0).invert()}
       r.render(esc,cam);
       // cuadros por segundo de verdad, solo jugando (el menú va a media velocidad a propósito). Si va mal, baja un escalón; 30 estables se respetan
       const a_=performance.now(),d_=a_-tU;tU=a_;if(S.modo!=='juego'||d_>900||document.hidden){nC=tC=0;return}
