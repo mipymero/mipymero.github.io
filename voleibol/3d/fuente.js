@@ -49,7 +49,7 @@ export function arranca(){
       js.forEach((q,p)=>{if(!q.visto){q.quita();js.delete(p)}q.visto=false});for(let i=nA;i<aros.length;i++)aros[i].visible=false;
       const to=S.t-onda.t,a=to>=0&&to<4?onda.a*Math.exp(-to*4)*Math.cos(to*13):0,bx=(y,z)=>a*Math.exp(-((y-onda.y)**2)/1.6)*Math.sin(Math.max(0,Math.min(1,(z-NB)/(NET-NB)))*2.4+.35)+Math.sin(S.t*1.3+y*1.4)*.008;
       if(Math.abs(a)>.002||net.userData.mov!==0)for(const m of[net,...net.userData.c]){const q=m.geometry.attributes.position,o=m.userData.b;for(let i=0;i<q.count;i++)q.array[i*3]=o[i*3]+bx(o[i*3+1],o[i*3+2]+m.position.z);q.needsUpdate=true}net.userData.mov=Math.abs(a)>.002?1:0;
-      fiesta=ra&&ra.fase==='muerta'?1:0;mundo.tick(S.t,dt,{fiesta,nom:S.eq.map(e=>e.nom),col:S.eq.map(e=>e.cam),tit:S.tor?['OCTAVOS','CUARTOS','SEMIFINAL','FINAL'][S.tor.r]:'',pts:S.eq.map(e=>e.pts),sets:S.eq.map(e=>e.sets),set:S.eq[0].sets+S.eq[1].sets+(S.fin?0:1)});
+      fiesta=ra&&ra.fase==='muerta'?1:0;mundo.tick(S.t,dt,{fiesta,nom:S.eq.map(e=>e.nom),col:S.eq.map(e=>e.cam),tit:S.tor?S.tor.lig?'LIGA':['OCTAVOS','CUARTOS','SEMIFINAL','FINAL'][S.tor.r]:'',pts:S.eq.map(e=>e.pts),sets:S.eq.map(e=>e.sets),set:S.eq[0].sets+S.eq[1].sets+(S.fin?0:1)});
       const d=Math.min(DPR,[1,1.5,2][cfg.cal]);if(VW!==w||VH!==h||d!==dpr){w=VW;h=VH;dpr=d;r.setPixelRatio(d);r.setSize(VW,VH,false)}
       // la misma cámara que usa el juego para apuntar y dibujar guías
       if(libre)c=libre(VW,VH);const n=c.n||1.5,f=c.lejos||420,F=c.F,m=cam.matrixWorld;m.set(c.r[0],c.u[0],-c.f[0],c.C[0],c.r[1],c.u[1],-c.f[1],c.C[1],c.r[2],c.u[2],-c.f[2],c.C[2],0,0,0,1);cam.matrix.copy(m);cam.matrixWorldInverse.copy(m).invert();
