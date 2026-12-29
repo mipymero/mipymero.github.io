@@ -722,10 +722,10 @@ function camara(){
 }
 /* Cámara: una sola toma detrás de tu equipo que se desliza. `lejos` enseña toda la cancha; `cerca` se arrima a la net.
    Entre las dos hay un valor continuo, así que nunca salta de un encuadre a otro. [desde x, hasta x, inclinación acostado, parado] */
-const ENC={lejos:[-10.2,9.2,40,40],cerca:[-7.6,9.2,37,38]};
+const ENC={lejos:[-10.2,9.2,40,48],cerca:[-7.6,9.2,37,46]};
 let enc={},cs=null;
 function encuadres(ret){
-  const tc=tac(),men=S.modo==='demo',F=ret?VH*.95:VH*2.2,k=L/9;
+  const tc=tac(),men=S.modo==='demo',F=ret?VH*1.3:VH*2.2,k=L/9;
   const y0=ret?70:VH<480?16:40,y1=VH-(ret?(men?VH*.1:tc?215:80):VH<480?10:70),x0=ret?4:tc?VW*.05:8,x1=ret?VW-4:tc?VW*.9:VW-8;
   for(const n in ENC){
     const a=ENC[n][0]*k,z=ENC[n][1]*k,th=ENC[n][ret?3:2]*Math.PI/180,m=(a+z)/2,an=W+.2;let lo=4,hi=90,caja;
@@ -1375,8 +1375,7 @@ $('opc').addEventListener('pointerdown',e=>{const q=e.target.closest('button');i
 addEventListener('contextmenu',e=>e.preventDefault());
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{camara();gira()},80)});
 // en el teléfono se juega acostado: lo pide una vez y espera
-// siempre acostado: en vertical no se juega (el partido en línea sigue corriendo detrás)
-function gira(){const v=tac()&&enCampo()&&innerHeight>innerWidth;if(v){if(!S.red)pausa=true;$('giro').hidden=false}else if(!$('giro').hidden){$('giro').hidden=true;pausa=!S.red&&!$('pau').hidden}}
+function gira(){}             // se juega acostado o parado: al girar cambia solo
 
 /* ---------- Partida guardada: si la página se cierra, se sigue en el mismo punto ---------- */
 const PG='remate6x6-partida2';
