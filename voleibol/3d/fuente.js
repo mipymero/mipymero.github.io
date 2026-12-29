@@ -8,7 +8,11 @@ export{ESTILOS};
 export function arranca(){
   let r;try{r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch{return null}
   let cfg={est:'hibrido',cal:2,auto:true};try{Object.assign(cfg,JSON.parse(localStorage.getItem(GU)||'{}'))}catch{}if(!ESTILOS[cfg.est])cfg.est='hibrido';
-  const cv=r.domElement;cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1';document.body.prepend(cv);
+  // si la vez anterior la página murió con el 3D andando, baja un escalón; si ya estaba en el más bajo, se queda en 2D
+  const VI='remate3d-vivo',marca=v=>{try{v?localStorage.setItem(VI,'1'):localStorage.removeItem(VI)}catch{}};
+  try{if(localStorage.getItem(VI)){if(cfg.cal>0)cfg.cal--;else cfg.off=true;localStorage.setItem(GU,JSON.stringify(cfg))}}catch{}
+  marca(!cfg.off);document.addEventListener('visibilitychange',()=>marca(!cfg.off&&!document.hidden));addEventListener('pagehide',()=>marca(false));
+  const cv=r.domElement;cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1';document.body.prepend(cv);if(cfg.off)cv.style.display='none';
   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;const cam=new T.Camera();cam.matrixAutoUpdate=false;
   let esc=null,K=null,mundo=null,clave='',js=new Map(),pel=null,net=null,aros=[],nA=0,hue=null,roto=false,fps=60,lento=0,w=0,h=0,dpr=0,fiesta=0,libre=null,puntos=[];
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();roto=true;cv.style.display='none'});
@@ -30,9 +34,9 @@ export function arranca(){
     if(ar){const n=[60,120,220][cfg.cal],g=new T.CircleGeometry(.13,10);g.scale(1.5,.75,1);hue=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:'#8a5c2a',transparent:true,opacity:.2,depthWrite:false}),n);hue.userData={i:0,n};hue.frustumCulled=false;for(let i=0;i<n;i++)hue.setMatrixAt(i,new T.Matrix4().makeTranslation(0,0,-9));hue.renderOrder=1;esc.add(hue)}else hue=null}
   const M1=new T.Matrix4(),Q=new T.Quaternion(),V=new T.Vector3();
   const R={cfg,
-    get vivo(){return!roto},
+    get vivo(){return!roto&&!cfg.off},
     get info(){return{fps:Math.round(fps),llamadas:r.info.render.calls,triangulos:r.info.render.triangles,dpr}},
-    pon(k,v){cfg[k]=v;if(k==='cal')cfg.auto=false;guarda();clave=''},
+    pon(k,v){cfg.off=k==='off';cv.style.display=cfg.off||roto?'none':'block';marca(!cfg.off);if(k!=='off')cfg[k]=v;if(k==='cal')cfg.auto=false;guarda();clave=''},
     camaraLibre(c){libre=c},
     empieza(S,L,W){const k=[S.fmt,cfg.est,cfg.cal].join();if(k!==clave){clave=k;monta(S,L,W)}nA=0},
     jugador(p,e,J,x,y,z,k,b,dt,vel){let q=js.get(p);if(!q){q=new Jugador3D(K,p,e,ESC[clave.split(',')[0]]===playa);js.set(p,q)}q.visto=true;q.pon(J,x,y,z,p.cara,k,b.x,b.y,b.z,dt);

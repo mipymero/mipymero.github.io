@@ -1047,8 +1047,8 @@ function curvas(){
   for(let i=0;i<=20;i++){const t=i/20,u=t*(a+c)-a,p=P(lerp(A.x,B.x,t),lerp(A.y,B.y,t),q.ap-u*u);i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}
   g.lineWidth=4;g.strokeStyle='#ffd400';g.stroke();g.setLineDash([]);
 }
-/* Versión en 3D (solo en /3d, o con ?3d): tres.js pinta el mundo debajo y aquí quedan guías y letreros. Sin ella, todo sigue en 2D. */
-let R3=null;const quiere3=/\/3d\/?$|[?&]3d\b/.test(location.pathname+location.search);
+/* tres.js pinta el mundo en 3D debajo y aquí quedan guías y letreros. Si no carga o el teléfono no puede, todo sigue en 2D (?2d lo fuerza). */
+let R3=null;const quiere3=!/[?&]2d\b/.test(location.search);
 const en3=()=>R3&&R3.vivo;
 function dibuja(dt){
   g.setTransform(DPR,0,0,DPR,0,0);const d3=en3();S.dt3=dt;if(d3){g.clearRect(0,0,VW,VH);R3.empieza(S,L,W)}
@@ -1904,10 +1904,10 @@ if(!FMT[pref.fmt])pref.fmt='playa';
 ctls();pintaIni();nuevo(true);camara();if(document.fonts)document.fonts.ready.then(()=>{for(const k in nums)delete nums[k]});requestAnimationFrame(cuadro);
 {const q=corto(new URLSearchParams(location.search).get('sala')||'',4).toUpperCase();if(q.length===4){ver('onl');$('cod').value=q;entraSala(q)}else if(!pref.tuto)ver('tut')}
 if(quiere3)import('./tres.js').then(m=>{R3=m.arranca();if(!R3)return;window.__r3=R3;document.body.classList.add('tres');
-  const c=el('div',{id:'sel3'}),bo=(k,v,t)=>{const q=el('button',{textContent:t});q.dataset.k=k;q.dataset.v=v;q.onclick=()=>{R3.pon(k,v);pinta()};return q};
-  c.append(el('p',{textContent:'Prueba en 3D. Escoge el estilo:'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{className:'cal3',textContent:'Gráficos 3D:'}),el('div',{className:'cal3'},bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
-  const pinta=()=>c.querySelectorAll('button').forEach(q=>q.classList.toggle('on',String(R3.cfg[q.dataset.k])===q.dataset.v));pinta();$('ini').querySelector('.modos').before(c);
-  const f=el('div',{id:'fps3'});document.body.append(f);setInterval(()=>{f.textContent=R3.info.fps+' fps';if(!$('pau').hidden){if(c.parentNode!==$('pau').firstElementChild)$('pau').firstElementChild.append(c)}else if(c.parentNode!==$('ini')&&!$('ini').hidden)$('ini').querySelector('.modos').before(c);pinta()},700);
+  const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
+  c.append(el('p',{textContent:'Estilo'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
+  const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&String(f[k])===v)})};
+  $('pau').firstElementChild.append(c);pinta();setInterval(()=>{if(!$('pau').hidden)pinta()},700);
 }).catch(e=>console.warn('Sin 3D:',e));
 window.__r={foto,S,b,tick,nuevo,yo,us:()=>us,red,fx,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,recto,globo,libre,DIF,pref,para(v){pausa=v},get tut(){return tut},TUT,abreTuto,dale,get ent(){return ent},EJ,abreEnt,cambiaEj,empiezaEnt,get cam(){return cam},get cs(){return cs},P,baja,sube,empieza,FMT};
 }

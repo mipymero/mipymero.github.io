@@ -16,6 +16,6 @@ Juego en `voleibol/` (HTML, canvas y JavaScript, sin compilación). Tres modos: 
 - La primera vez se ofrece un tutorial jugable de 11 lecciones (`TUT` en `juego.js`); luego está en "Cómo se juega".
 - Partidos: un set a 11 o al mejor de tres a 11 (el tercero a 7), por dos de ventaja y con tope de cuatro puntos más. En el teléfono se juega en vertical. Al colocar, la palanca escoge a quién: un lado, atrás (zaguero) o, sin moverla, rápida al más cercano. Relámpago: si el rematador salta antes del pase (con buen recibo) y se pulsa Colocar con él en el aire, la pelota le va directa y el remate sale más duro.
 - Entrenamiento: siete ejercicios que se repiten sin marcador (recibir, colocar, rematar, relámpago, bloquear, sacar y libre), solo o en línea con el mismo código de sala.
-- Prueba en 3D en `/3d` (o `?3d`): mismo juego, otro dibujo. Código en `voleibol/3d`, se junta en `voleibol/tres.js` con `TRES=<carpeta con three@0.188.0 y esbuild> sh voleibol/3d/arma.sh`. Si el teléfono no puede con WebGL, sigue en 2D.
+- Se dibuja en 3D (`?2d` fuerza el dibujo de antes). Código en `voleibol/3d`, se junta en `voleibol/tres.js` con `TRES=<carpeta con three@0.188.0 y esbuild> sh voleibol/3d/arma.sh`. Si el teléfono no puede con WebGL, sigue en 2D.
 - En línea, los teléfonos se conectan directo (WebRTC, señales por el Worker) y, si la red no lo permite, juegan por el Worker. El contador de ms sale bajo el marcador.
 - En línea, quien crea la sala simula el partido. Si esa persona se va, la sala se cierra.
