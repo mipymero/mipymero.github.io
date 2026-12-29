@@ -29,7 +29,7 @@ function texAgua(n,r){const a=ruido(n,5,r),b=ruido(n,11,r),c=ruido(n,26,r),H=a.m
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){const X=i/n*p,Y=j/n*p,cx=X|0,cy=Y|0;let f1=9,f2=9;for(let v=-1;v<2;v++)for(let u=-1;u<2;u++){const q=P[(cy+v+p)%p*p+(cx+u+p)%p],d=Math.hypot(cx+u+q[0]-X,cy+v+q[1]-Y);if(d<f1){f2=f1;f1=d}else if(d<f2)f2=d}B[j*n+i]=1-paso(0,.34,f2-f1)}return textura(n,H,3.2*n/256,B,H)}
 
 export function crea(K,{L,W}){
-  const est=K.est,cal=K.cal,P=PAL[est],noche=est==='arcade',anime=est==='anime',real=est==='hibrido',r=semilla(41),E=K.escena,uT={value:0},uF={value:0},V3=T.Vector3,PI=Math.PI;
+  const est=K.est,cal=K.cal,noche=K.noche,P=PAL[noche?'arcade':est],anime=est==='anime'&&!noche,real=est==='hibrido'&&!noche,r=semilla(41),E=K.escena,uT={value:0},uF={value:0},V3=T.Vector3,PI=Math.PI;
   const C=c=>{if(c.isColor)return c;const q=new T.Color(c),h={};q.getHSL(h);return q.setHSL(h.h,Math.min(1,h.s*K.E.sat),h.l)},U=c=>({value:new T.Color(c)});
   const DEF=`#define ${anime?'ANIME':noche?'NOCHE':'REAL'}\n`;
 

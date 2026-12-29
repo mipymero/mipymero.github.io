@@ -7,7 +7,7 @@ function numero(n,col){const c=document.createElement('canvas');c.width=c.height
 const BORDE=`float bo_=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);outgoingLight+=diffuseColor.rgb*uMin+uBorde*bo_*vec3(.55,.68,.9)*(.35+diffuseColor.rgb);\n#include <opaque_fragment>`;
 export function tela(est,E,o={}){
   const m=est==='hibrido'?new T.MeshToonMaterial({gradientMap:GRADS,...o}):est==='arcade'?new T.MeshStandardMaterial({roughness:.42,...o}):new T.MeshToonMaterial({gradientMap:GRAD,...o});
-  const u=m.userData.u={uBorde:{value:E.borde},uMin:{value:est==='arcade'?.34:.04}};m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.fragmentShader='uniform float uBorde,uMin;\n'+s.fragmentShader.replace('#include <opaque_fragment>',BORDE)};return m}
+  const u=m.userData.u={uBorde:{value:E.borde},uMin:{value:E.min}};m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.fragmentShader='uniform float uBorde,uMin;\n'+s.fragmentShader.replace('#include <opaque_fragment>',BORDE)};return m}
 function ropa(est,E,p,e,arena,num){
   const m=tela(est,E),b=m.onBeforeCompile,C=c=>({value:new T.Color(c)}),lib=p.rol==='LIB',u={uCam:C(lib?e.lib:e.cam),uSho:C(e.sho),uPiel:C(p.piel),uZap:C(e.id?'#ffd23c':'#e2263c'),uRaya:C(lib?e.cam:e.id?'#ffd23c':'#ffffff'),uNum:{value:num},uArena:{value:arena?1:0}};
   m.onBeforeCompile=s=>{b(s);Object.assign(s.uniforms,u);

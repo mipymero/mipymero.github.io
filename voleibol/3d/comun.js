@@ -4,12 +4,13 @@ import*as T from'three';
 export const ESTILOS={
  anime:{nom:'Anime',luz:2.5,amb:1.75,sat:1.06,borde:.35,cab:1.12,tono:T.NoToneMapping,exp:1},
  arcade:{nom:'Arcade',luz:2.5,amb:1.25,sat:1.25,borde:.9,cab:1.3,tono:T.NoToneMapping,exp:1},          // brillante, contrastado, de noche con focos y neón
- hibrido:{nom:'Realista',luz:3.4,amb:1.1,sat:.95,borde:.25,cab:1.04,tono:T.ACESFilmicToneMapping,exp:1.05}}; // personajes anime, escenario más real
+ hibrido:{nom:'Realista',luz:3.4,amb:1.1,sat:.95,borde:.25,cab:1.04,tono:T.ACESFilmicToneMapping,exp:1.05},
+ cine:{nom:'Cine',base:'hibrido',luz:4.3,amb:.8,sat:1,borde:.5,cab:1.04,tono:T.ACESFilmicToneMapping,exp:1.02}}; // personajes anime, escenario más real
 const rampa=v=>{const t=new T.DataTexture(new Uint8Array(v.flatMap(q=>[q,q,q,255])),v.length,1);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t};
 export const GRAD=rampa([120,120,195,255,255]),GRADS=rampa([95,130,170,205,230,255]);
 export function semilla(s){return()=>(s=(s*16807)%2147483647)/2147483647}
 export class Kit{
-  constructor(escena,est,calidad){this.escena=escena;this.est=est;this.E=ESTILOS[est];this.cal=calidad;this.mats=new Map();this.r=semilla(7)}   // calidad: 0 baja, 1 media, 2 alta
+  constructor(escena,est,calidad,noche){this.escena=escena;const q=ESTILOS[est];this.est=q.base||est;this.cine=est==='cine';this.noche=est==='arcade'||!!noche;this.E={...q,min:this.noche?.34:.04};if(this.noche&&est!=='arcade')Object.assign(this.E,{luz:2.1,amb:.9,exp:q.tono===T.NoToneMapping?.9:.72});this.cal=calidad;this.mats=new Map();this.r=semilla(7)}   // calidad: 0 baja, 1 media, 2 alta
   // Material según el estilo. o: {map, normalMap, rough(0-1), metal, emi (color que brilla), alfa (transparente), lados (doble cara), vc (colores por vértice), plano (facetas)}
   mat(color='#ffffff',o={}){
     const k=color+JSON.stringify({...o,map:o.map?.uuid,normalMap:o.normalMap?.uuid});if(this.mats.has(k))return this.mats.get(k);
@@ -45,6 +46,7 @@ export class Kit{
   // cielo: degradado de arriba a horizonte
   cielo(arriba,abajo,mas){this.escena.background=this.tela(16,512,(g,w,h)=>{const d=g.createLinearGradient(0,0,0,h);d.addColorStop(0,arriba);d.addColorStop(1,abajo);g.fillStyle=d;g.fillRect(0,0,w,h);mas&&mas(g,w,h)})}
   // sol o foco principal, con sombra que cubre la cancha
-  sol(x,y,z,color='#ffffff',k=1){const l=new T.DirectionalLight(color,this.E.luz*k);l.position.set(x,y,z);l.castShadow=true;const s=l.shadow,c=s.camera;c.left=c.bottom=-13;c.right=c.top=13;c.near=1;c.far=60;s.mapSize.set(...[[1024,1024],[1536,1536],[2048,2048]][this.cal]);s.bias=-.0006;s.normalBias=.03;s.radius=this.est==='anime'?1.5:4;this.escena.add(l,l.target);return l}
+  sol(x,y,z,color='#ffffff',k=1){if(this.cine&&!this.noche){x*=1.3;y*=1.25;z*=.62;color='#'+new T.Color(color).lerp(new T.Color('#ff9a4a'),.45).getHexString()}   // luz baja y cálida, sombras largas
+    const l=new T.DirectionalLight(color,this.E.luz*k);l.position.set(x,y,z);l.castShadow=true;const s=l.shadow,c=s.camera;c.left=c.bottom=-13;c.right=c.top=13;c.near=1;c.far=60;s.mapSize.set(...[[1024,1024],[1536,1536],[2048,2048]][this.cal]);s.bias=-.0006;s.normalBias=.03;s.radius=this.est==='anime'?1.5:4;this.escena.add(l,l.target);return l}
   ambiente(cielo,suelo,k=1){const l=new T.HemisphereLight(cielo,suelo,this.E.amb*k);l.position.set(0,0,1);this.escena.add(l);return l}
 }

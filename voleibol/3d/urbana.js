@@ -33,7 +33,7 @@ const LETRA={R:[[[.17,1.14],[.17,.16],[.66,.16],[.84,.3],[.84,.52],[.66,.68],[.2
 const SEG=[[1,1,1,0,1,1,1],[0,0,1,0,0,1,0],[1,0,1,1,1,0,1],[1,0,1,1,0,1,1],[0,1,1,1,0,1,0],[1,1,0,1,0,1,1],[1,1,0,1,1,1,1],[1,0,1,0,0,1,0],[1,1,1,1,1,1,1],[1,1,1,1,0,1,1]];
 
 export function crea(K,{L,W}){
-  const est=K.est,noche=est==='arcade',real=est==='hibrido',anime=est==='anime',cal=K.cal,E=K.escena,r=K.r,S=K.E.sat;
+  const est=K.est,noche=K.noche,real=est==='hibrido'&&!noche,anime=est==='anime'&&!noche,cal=K.cal,E=K.escena,r=K.r,S=K.E.sat;
   const v=(a,b,c)=>anime?a:noche?b:c,al=(a,b)=>a+r()*(b-a);
   const capa=(o)=>new T.MeshBasicMaterial({transparent:true,depthWrite:false,...o});
   /* LUZ */
