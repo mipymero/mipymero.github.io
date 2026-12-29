@@ -118,6 +118,15 @@ label{font-weight:800;font-size:14px}input{width:100%;min-height:48px;border:0;b
 #hud #fz{left:calc(12px + var(--sa));transform:none;width:min(250px,28vw)}#hud #rota:not([hidden])~#fz{top:108px}#hud #rota:not([hidden])~#pista.saq{top:144px}#hud #pista.saq{top:52px;transform:none;left:calc(12px + var(--sa));right:auto;bottom:auto}
 @media(orientation:portrait){body.tactil #hud #fz,body.tactil #hud #rota:not([hidden])~#fz{top:auto;bottom:172px;width:min(180px,46vw)}body.tactil #hud #pista:not(.alta){bottom:212px}body.tactil #hud #pista.saq,body.tactil #hud #rota:not([hidden])~#pista.saq{top:auto;bottom:210px;max-width:min(180px,46vw);font-size:14px}body.tactil #hud #rota{top:auto;bottom:158px}body.tactil #hud #rota:not([hidden])~#fz{bottom:252px}body.tactil #hud #rota:not([hidden])~#pista.saq{bottom:288px}}
 em{font-style:normal}
+/* entrenamiento */
+#entP{position:absolute;left:calc(12px + var(--sa));right:calc(68px + var(--sd));top:10px;max-width:420px;background:var(--te2);color:#fff;border-radius:12px;padding:5px 5px 5px 12px;display:grid;grid-template-columns:1fr auto auto;gap:0 10px;align-items:center;line-height:1.2;font-size:12px;font-weight:800;box-shadow:0 3px 0 #0003}
+#entP b{display:block;font-size:15px}#entP .n{font:400 20px/1 var(--tit);font-variant-numeric:tabular-nums;max-width:92px;text-align:right}#entP small{grid-column:1/3;font-size:12px;color:var(--am);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#entP button{grid-row:1/3;grid-column:3;min-height:46px;border-radius:9px;background:#ffffff26;font-size:13px;font-weight:800;padding:0 10px}
+#entP.mia{box-shadow:inset 0 0 0 2px var(--am),0 3px 0 #0003}#entP div,#entP small{pointer-events:none}
+body.entreno #aviso{font-size:clamp(24px,4.6vw,40px)}body.entreno #ms{top:76px}
+@media(max-width:640px){body.entreno.tactil #hud #pista.alta:not(.saq){top:76px}}
+.ejs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ej{border-radius:12px;background:#ffffff1f;color:#fff;text-align:left;padding:6px 12px;min-height:54px;line-height:1.2}.ej b{display:block;font-size:17px;font-weight:800}.ej small{font-size:12.5px}.ej:last-child{grid-column:1/-1}
+.tres_{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tres_ button{min-height:46px;border-radius:12px;background:#ffffff1f;color:#fff;font-weight:800;font-size:15px}#entr h3{margin-bottom:6px}
+.caja .ej,.caja .tres_ button{background:#0a333a14;color:var(--ink)}.caja .ej{min-height:48px}.ej[aria-pressed=true],.tres_ button[aria-pressed=true]{background:var(--am);color:var(--ink)}.ej:disabled,.tres_ button:disabled{opacity:.4}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -125,6 +134,7 @@ em{font-style:normal}
  <div id="ms" hidden></div>
  <div id="tutB" hidden><span id="tutP"></span><button id="tutL">Saltar esta</button></div>
  <div id="tutC" hidden><small id="tutN"></small><h2 id="tutT"></h2><p id="tutX"></p><div class="pie"><button class="gr" id="tutG"></button><button class="sec" id="tutS"></button></div></div>
+ <div id="entP" hidden><div><b id="entT"></b><span id="entR"></span></div><div class="n" id="entN"></div><button id="entC">Cambiar</button><small id="entX"></small></div>
  <div id="marca"><div class="e" id="mA"><i></i><span class="n" id="nA"></span><b id="pA">0</b></div><div class="s"><span id="sets">0 – 0</span><span id="setN">Set 1</span></div><div class="e" id="mB"><i></i><span class="n" id="nB"></span><b id="pB">0</b></div></div>
  <div id="rota" aria-label="Tu rotación"></div>
  <button id="menuB" aria-label="Pausa"><span></span></button>
@@ -144,6 +154,7 @@ em{font-style:normal}
  <div class="ajs"><button class="aj" id="aj_pj">Tu jugador<b></b></button><button class="aj" id="aj_dif">Rival<b></b></button><button class="aj" id="aj_largo">Partido<b></b></button><button class="aj" id="aj_apoyo">Ayuda al moverte<b></b></button></div>
  <button class="sec" id="sigue" hidden></button>
  <div class="pie"><button class="gr" id="jugar">Jugar</button><button class="gr am" id="online">Jugar en línea</button></div>
+ <button class="sec" id="entB">Entrenamiento</button>
 </div></div>
 <div class="capa pant" id="tut" hidden><div class="hoja" id="tuH"><h1>Remate</h1><p>¿Primera vez? Aprende a moverte, recibir, colocar, rematar, bloquear y sacar. Son once jugadas cortas y las haces tú mismo.</p>
  <div class="pie"><button class="gr" id="tuIn">Hacer el tutorial</button><button class="sec" id="tuNo">Ya sé jugar</button></div></div></div>
@@ -151,8 +162,14 @@ em{font-style:normal}
  <div class="cab"><h2>Elige tu jugador</h2><button class="gr" id="eliX">Listo</button></div>
  <div id="pjs"></div>
 </div></div>
+<div class="capa pant" id="entr" hidden><div class="hoja">
+ <div class="cab"><h2>Entrenamiento</h2><button class="sec" id="entrX">Volver</button></div>
+ <div class="ejs" id="entD"></div>
+ <div><h3>Cancha</h3><div class="tres_" id="entF"></div></div><div><h3>Ritmo</h3><div class="tres_" id="entRi"></div></div>
+ <div class="pie"><button class="gr" id="entSo">Solo</button><button class="gr am" id="entL">En línea</button></div>
+</div></div>
 <div class="capa pant" id="onl" hidden><div class="hoja">
- <div class="cab"><h2>En línea</h2><button class="sec" id="onlX">Volver</button></div>
+ <div class="cab"><h2 id="onlH">En línea</h2><button class="sec" id="onlX">Volver</button></div>
  <p id="onlT" aria-live="polite"></p>
  <p id="onlNo" hidden>Conectando… Si tarda, es que desde aquí no se puede jugar en línea.</p>
  <div class="dos" id="onlSi" hidden>
@@ -175,6 +192,8 @@ em{font-style:normal}
 </div></div>
 <div class="capa" id="giro" hidden><div class="caja"><h2>Pon el teléfono derecho</h2><p>Remate se juega en vertical. Gíralo y sigues donde ibas.</p></div></div>
 <div class="capa" id="pau" hidden><div class="caja"><h2 id="pauT">Pausa</h2><p id="pauR" hidden></p><button class="gr" id="seguir">Seguir</button><button class="sec" id="son"></button><button class="sec" id="graf"></button><button class="sec" id="cam"></button><button class="sec" id="ayuM"></button><button class="sec" id="ayu2">Cómo se juega</button><button class="sec" id="salir">Salir al inicio</button></div></div>
+<div class="capa" id="entO" hidden><div class="caja"><h2 id="entOt">Ejercicio</h2><p id="entOp" hidden>El ejercicio y el ritmo los cambia quien creó la sala.</p><div class="ejs" id="entOd"></div><div class="tres_" id="entOr"></div>
+ <button class="gr" id="entSe">Seguir</button><div class="pie"><button class="sec" id="entCe">Reiniciar</button><button class="sec" id="entS">Salir</button></div></div></div>
 <div class="capa" id="fin" hidden><div class="caja"><h2 id="finT"></h2><p id="finP"></p><div id="finS"></div><div id="finB"><button class="gr" id="otra">Revancha</button><button class="sec" id="finS2" hidden>Ir a la sala</button><button class="sec" id="finX">Ir al inicio</button></div></div></div>
 <script src="juego.js"></script>
 </body></html>
