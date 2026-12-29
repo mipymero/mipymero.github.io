@@ -55,7 +55,7 @@ export class Jugador3D{
     const cm=cara(p,est),mc=tela(est,E,{map:cm},{tinte:TIPIEL,k:'cara'}),mp=tela(est,E,{color:p.pc,side:T.DoubleSide,vertexColors:true},{tinte:TIPELO,k:'pelo',vert:1,frag:HALO});mp.userData.u.uMov=this.mov={value:new T.Vector3()};this.cab=new T.Group();this.cab.quaternion.setFromRotationMatrix(new T.Matrix4().set(0,1,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,1));this.cab.scale.setScalar(E.cab*(p.fem?1.06:1.09));
     for(const[g,x]of[[cabeza(),mc],[pelo(p.est),mp],...(p.est===5?[[cinta(),tela(est,E,{color:p.rol==='LIB'?e.lib:e.cam,side:T.DoubleSide})]]:[])]){const q=new T.Mesh(g,x);q.castShadow=true;q.receiveShadow=x===mc;q.frustumCulled=false;this.cab.add(q);this.usados.push(x)}
     this.h[2].add(this.cab);this.usados.push(mr,num,cm);this.caras={0:cm};this.ge=0;this.v=[0,0,0];this.an=1+Math.max(-.04,Math.min(.06,((p.h||1.86)-1.86)*.4));this.ojo=[0,0];this.g.matrixAutoUpdate=false;K.escena.add(this.g)}
-  gesto(n){if(n===this.ge)return;this.ge=n;this.cab.children[0].material.map=this.caras[n]??=cara(this.p,this.est,n,256)}
+  gesto(n,T_=256){if(n===this.ge)return;this.ge=n;this.cab.children[0].material.map=this.caras[n]??=cara(this.p,this.est,n,T_)}
   pon(J,x,y,z,cara_,k,bx,by,bz,dt){
     // las puntas del pelo se quedan atrás cuando el cuerpo arranca, frena, salta o gira
     if(dt>0){const c=Math.cos(cara_),s=Math.sin(cara_),l=this.ul||[x,y,z,cara_],a=(((cara_-l[3]+Math.PI*3)%(Math.PI*2))-Math.PI)/dt,vx=(x-l[0])/dt,vy=(y-l[1])/dt,m=(v,q)=>Math.max(-q,Math.min(q,v)),t=[m(-(vx*c+vy*s)*.13,.75),m((vx*s-vy*c)*.13-a*.05,.6),m(-(z-l[2])/dt*.2,.8)],M=this.mov.value;this.ul=[x,y,z,cara_];

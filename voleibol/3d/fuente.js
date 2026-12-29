@@ -2,8 +2,8 @@
    juego.js llama a estas funciones en cada cuadro con sus propias posiciones; las guías y los letreros van encima, en el canvas de siempre. */
 import*as T from'three';
 import{Kit,ESTILOS}from'./comun.js';import{Jugador3D,tela}from'./personajes.js';
-import{crea as playa}from'./playa.js';import{crea as urbana}from'./urbana.js';import{crea as estadio}from'./estadio.js';
-const ESC={playa,tres:urbana,patio:urbana,seis:estadio},NET=2.43,NB=1.43,GU='remate3d';
+import{crea as playa}from'./playa.js';import{crea as urbana}from'./urbana.js';import{crea as estadio}from'./estadio.js';import{crea as gimnasio}from'./gimnasio.js';import{revela,olvida}from'./foto.js';
+const ESC={playa,tres:urbana,patio:gimnasio,gim:gimnasio,seis:estadio},NET=2.43,NB=1.43,GU='remate3d';
 export{ESTILOS};
 export function arranca(){
   let r;try{r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch{return null}
@@ -18,10 +18,10 @@ export function arranca(){
   let esc=null,K=null,mundo=null,clave='',js=new Map(),pel=null,net=null,aros=[],nA=0,hue=null,roto=false,fps=60,lento=0,tU=0,nC=0,tC=0,w=0,h=0,dpr=0,fiesta=0,libre=null,puntos=[];
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();roto=true;cv.style.display='none'});
   const guarda=()=>{try{localStorage.setItem(GU,JSON.stringify(cfg))}catch{}};
-  function limpia(){js.forEach(q=>q.quita());js.clear();if(esc)esc.traverse(o=>{o.geometry&&!o.isSkinnedMesh&&o.geometry.dispose();const m=o.material;m&&[].concat(m).forEach(q=>{for(const k in q)q[k]&&q[k].isTexture&&k!=='gradientMap'&&q[k].dispose();q.dispose()});o.isLight&&o.shadow&&o.shadow.map&&o.shadow.map.dispose()});if(esc&&esc.background&&esc.background.isTexture)esc.background.dispose()}
-  function monta(S,L,W){
-    limpia();esc=new T.Scene();K=new Kit(esc,cfg.est,cfg.cal,cfg.noche);vi.style.display=cfg.est==='cine'?'':'none';const E=K.E;r.toneMapping=E.tono;r.toneMappingExposure=E.exp;aros=[];puntos=[];
-    mundo=ESC[S.fmt](K,{L,W});
+  function limpia(){olvida();js.forEach(q=>q.quita());js.clear();if(esc)esc.traverse(o=>{o.geometry&&!o.isSkinnedMesh&&o.geometry.dispose();const m=o.material;m&&[].concat(m).forEach(q=>{for(const k in q)q[k]&&q[k].isTexture&&k!=='gradientMap'&&q[k].dispose();q.dispose()});o.isLight&&o.shadow&&o.shadow.map&&o.shadow.map.dispose()});if(esc&&esc.background&&esc.background.isTexture)esc.background.dispose()}
+  function monta(S,L,W,fo){
+    limpia();const est=fo?'anime':cfg.est;esc=new T.Scene();K=new Kit(esc,est,fo?2:cfg.cal,!fo&&cfg.noche);vi.style.display=est==='cine'?'':'none';const E=K.E;r.toneMapping=E.tono;r.toneMappingExposure=E.exp;aros=[];puntos=[];
+    mundo=ESC[S.gim?'gim':S.fmt](K,{L,W});
     // pelota de paneles
     const tx=K.tela(512,256,(g,w,h)=>{g.fillStyle='#ffd23c';g.fillRect(0,0,w,h);const co=['#1d49b8','#fffdf6'];for(let i=0;i<6;i++){g.fillStyle=co[i%2];g.beginPath();const x=i*w/6;g.moveTo(x,0);g.bezierCurveTo(x+60,h*.3,x-40,h*.6,x+30,h);g.lineTo(x+72,h);g.bezierCurveTo(x+4,h*.6,x+100,h*.3,x+42,0);g.fill()}g.strokeStyle='#12203f66';g.lineWidth=3;for(let i=0;i<6;i++)for(const d of[0,42]){const x=i*w/6+d;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+(d?58:60),h*.3,x-(d?38:40),h*.6,x+30,h);g.stroke()}});
     pel=new T.Mesh(new T.SphereGeometry(.17,28,20),tela(K.est,E,{map:tx}));pel.castShadow=true;esc.add(pel);pel.userData.q=new T.Quaternion();
@@ -51,10 +51,11 @@ export function arranca(){
     get info(){return{fps:Math.round(fps),llamadas:r.info.render.calls,triangulos:r.info.render.triangles,dpr}},
     pon(k,v){cfg.off=k==='off';cv.style.display=cfg.off||roto?'none':'block';if(cfg.off)vi.style.display='none';marca(!cfg.off);if(k!=='off')cfg[k]=v;if(k==='cal')cfg.auto=false;guarda();clave=''},
     camaraLibre(c){libre=c},
-    empieza(S,L,W){const k=[S.fmt,cfg.est,cfg.cal,cfg.noche?1:0].join();if(k!==clave){clave=k;monta(S,L,W)}nA=0},
+    empieza(S,L,W){const k=[S.gim?'gim':S.fmt,cfg.est,cfg.cal,cfg.noche?1:0,S.fmt].join();if(k!==clave){clave=k;monta(S,L,W)}nA=0},
     jugador(p,e,J,x,y,z,k,b,dt,vel){let q=js.get(p);if(!q){q=new Jugador3D(K,p,e,ESC[clave.split(',')[0]]===playa);js.set(p,q)}q.visto=true;q.gesto(p.ge!==undefined?p.ge:p.pose==='pega'?1:p.pose==='plancha'||p.pose==='carga'||p.pose==='bloquea'?6:p.pose==='festeja'||p.pose==='choca'||p.pose==='grupo'?4:p.pose==='triste'?5:0);q.pon(J,x,y,z,p.cara,k,b.x,b.y,b.z,dt);
       if(hue&&z<.02&&vel>1.4&&Math.abs(x)<11){const f=q.paso=(q.paso||0)+vel*dt;if(f>.55){q.paso=0;q.lado=!q.lado;const o=q.lado?.12:-.12,a=p.cara,u=hue.userData;M1.makeRotationZ(a).setPosition(x-Math.sin(a)*o,y+Math.cos(a)*o,.02);hue.setMatrixAt(u.i,M1);u.i=(u.i+1)%u.n;hue.instanceMatrix.needsUpdate=true}}},
-    // polvo de arena o destellos al caer y saltar
+    // una foto de la historia: gente posada, cámara propia y revelado de dibujo. Devuelve un canvas
+    foto(S,L,W,o){const k='foto,'+S.fmt;if(k!==clave){clave=k;monta({...S,gim:true},L,W,true);mundo.tick(0,0,{nom:S.eq.map(e=>e.nom),pts:[0,0]})}return revela({T,r,cv,esc,K,js,mundo,pel,net,Jugador3D,pon:(a,b,c)=>{w=a;h=b;dpr=c}},{...o,fino:cfg.cal>0})},
     pelota(b,dt,esc_){pel.position.set(b.x,b.y,Math.max(b.z,.17));const v=Math.hypot(b.vx,b.vy,b.vz);if(!b.en&&v>.3&&dt>0){V.set(-b.vy,b.vx,b.vz*.3).normalize();Q.setFromAxisAngle(V,Math.min(.9,dt*(3+v*1.1)));pel.quaternion.premultiply(Q)}},
     aro(x,y,rad,col,w=3,alfa=1){let a=aros[nA];if(!a){a=aros[nA]=new T.Mesh(new T.RingGeometry(.86,1,40),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));a.renderOrder=2;esc.add(a)}nA++;a.visible=true;a.position.set(x,y,.03);const g=1-Math.min(.6,w*.024/rad);if(Math.abs((a.userData.g||0)-g)>.03){a.geometry.dispose();a.geometry=new T.RingGeometry(g,1,40);a.userData.g=g}a.scale.set(rad,rad,1);a.material.color.set(col);a.material.opacity=alfa},
     termina(S,c,onda,ra,VW,VH,DPR,dt,sx,sy){
@@ -65,7 +66,7 @@ export function arranca(){
       const d=Math.min(DPR,[1,1.5,2][cfg.cal]);if(VW!==w||VH!==h||d!==dpr){w=VW;h=VH;dpr=d;r.setPixelRatio(d);r.setSize(VW,VH,false)}
       // la misma cámara que usa el juego para apuntar y dibujar guías
       if(libre)c=libre(VW,VH);const n=c.n||1.5,f=c.lejos||420,F=c.F,m=cam.matrixWorld;m.set(c.r[0],c.u[0],-c.f[0],c.C[0],c.r[1],c.u[1],-c.f[1],c.C[1],c.r[2],c.u[2],-c.f[2],c.C[2],0,0,0,1);cam.matrix.copy(m);cam.matrixWorldInverse.copy(m).invert();
-      cam.projectionMatrix.set(2*F/VW,0,1-2*(c.cx+sx)/VW,0,0,2*F/VH,2*(c.cy+sy)/VH-1,0,0,0,-(f+n)/(f-n),-2*f*n/(f-n),0,0,-1,0);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+      cam.projectionMatrix.set(2*F/VW,0,1-2*(c.cx+sx)/VW,0,0,2*F/VH,2*(c.cy+sy)/VH-1,0,0,0,-(f+n)/(f-n),-2*f*n/(f-n),0,0,-1,0);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();if(mundo.techo)mundo.techo.visible=c.C[2]<6.8;
       if(foto){const f_=foto;foto=null;retrata(f_);cam.matrixWorld.copy(m0);cam.matrix.copy(m0);cam.matrixWorldInverse.copy(m0).invert();cam.projectionMatrix.copy(p0);cam.projectionMatrixInverse.copy(p0).invert()}
       r.render(esc,cam);
       // cuadros por segundo de verdad, solo jugando (el menú va a media velocidad a propósito). Si va mal, baja un escalón; 30 estables se respetan

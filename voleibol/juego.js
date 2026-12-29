@@ -139,7 +139,7 @@ const CAR={
 EQ.forEach(e=>e.j.forEach(p=>{[p.ap,p.car,p.fes_,p.fr]=CAR[p.n]}));
 const NOMROL={COL:'Colocador',LAT:'Lateral',CEN:'Central',OPU:'Opuesto',LIB:'Líbero'};
 
-const S={fmt:'seis',n:6,modo:'demo',t:0,dif:1,largo:0,eq:[],hist:[],esc:1};
+const S={get gim(){return !this.arena&&!!(this.his||ent)},fmt:'seis',n:6,modo:'demo',t:0,dif:1,largo:0,eq:[],hist:[],esc:1};
 const b={x:0,y:0,z:1,vx:0,vy:0,vz:0,wx:0,wy:0,flo:0,fa:0,t:0,rot:0,en:null};
 // Palanca en ejes de la cancha y botones fijos en dos juegos: defensa (Recibir, Colocar, Bloquear) y ataque (Rematar, Finta, Recibir).
 // Solo cambian juntos, cuando la pelota pasa a ser del equipo o deja de serlo. El sacador ve los tres saques.
@@ -923,7 +923,7 @@ function cinta(c,x0,y0,x1,y1,col='#fff'){const e=.035;x0===x1?poli(c,[[x0-e,y0,0
 const ESC={
  seis:{piso:'#d9b483',pi2:'#d2aa77',fuera:'#2d7f84',campo:'#e58a5a',zona:'#dc7b4b',lin:'#ffffff',net:'#ffffff'},
  tres:{piso:'#c9a477',pi2:'#c19a6b',fuera:'#46407f',campo:'#e7a94f',zona:'#dd9a3f',lin:'#ffffff',net:'#ffffff'},
- playa:{piso:'#efcf95',pi2:'#e8c485',campo:'#f5dca8',lin:'#1f5fd0',net:'#ffd23c'}};ESC.patio=ESC.tres;
+ playa:{piso:'#efcf95',pi2:'#e8c485',campo:'#f5dca8',lin:'#1f5fd0',net:'#ffd23c'}};ESC.gim=ESC.patio={piso:'#dca468',pi2:'#d59b5d',fuera:'#d59b5d',campo:'#dc924e',zona:'#cb7a38',lin:'#ffffff',net:'#ffffff'};
 let sem=7;const rr=()=>(sem=(sem*16807)%2147483647)/2147483647;
 const HUELLAS=Array.from({length:70},()=>[rr()*24-12,rr()*20-10,.1+rr()*.22,rr()]);
 const NUB=[[.12,.62,1],[.45,.34,.7],[.8,.7,1.2],[1.15,.45,.8]];
@@ -936,14 +936,14 @@ function cielo(hz){
 const COLP=['#ff6a1f','#ffd23c','#1f5fd0','#e2263c','#fffdf6','#0f8a55','#1f9bb0'];
 const PUB=Array.from({length:150},(_,i)=>{const f=i%6;return{f,x:15.2+f*1.5,y:(rr()-.5)*44,z:1.35+f*.95,c:COLP[rr()*7|0],p:PIEL[rr()*4|0],h:rr()*6.28}}).sort((a,b)=>b.f-a.f);
 function gradas(){             // pared, gradas y público del coliseo
-  const osc=S.fmt==='tres'||S.fmt==='patio',A=osc?['#1b1838','#2c2857','#37326b']:['#0f3f49','#15565f','#1b6a73'];
+  const osc=S.fmt==='tres',A=S.gim?['#f3e6cd','#c98b4f','#b97a45']:osc?['#1b1838','#2c2857','#37326b']:['#0f3f49','#15565f','#1b6a73'];
   const s=P(13,0,1).y;g.fillStyle=A[0];g.fillRect(-12,-12,VW+24,s+13);
   for(let f=5;f>=0;f--){const x=14.6+f*1.5,z=.75+f*.95;poli(g,[[x+1.5,-30,z+.95],[x+1.5,30,z+.95],[x,30,z],[x,-30,z]],A[1+f%2]);
     for(const q of PUB)if(q.f===f){const salta=ra&&ra.fase==='muerta'?Math.abs(Math.sin(S.t*8+q.h))*.3:Math.sin(S.t*1.5+q.h)*.03,c=P(q.x,q.y,q.z+salta);if(c.y<-20||c.x<-20||c.x>VW+20)continue;const k=c.k;
       g.fillStyle=q.c;g.beginPath();g.ellipse(c.x,c.y+.34*k,.27*k,.36*k,0,0,7);g.fill();g.fillStyle=q.p;g.beginPath();g.arc(c.x,c.y-.12*k,.16*k,0,7);g.fill()}}
 }
 function pintaVivo(){
-  const E=ESC[S.fmt],mn=cam.C[0]+(1.2-cam.C[2]*-cam.f[2])/cam.f[0],q=(a,z,y0,y1,col)=>{a=Math.max(a,mn);if(z>a)poli(g,[[a,y0,0],[z,y0,0],[z,y1,0],[a,y1,0]],col)};
+  const E=ESC[S.gim?'gim':S.fmt],mn=cam.C[0]+(1.2-cam.C[2]*-cam.f[2])/cam.f[0],q=(a,z,y0,y1,col)=>{a=Math.max(a,mn);if(z>a)poli(g,[[a,y0,0],[z,y0,0],[z,y1,0],[a,y1,0]],col)};
   g.fillStyle=E.piso;g.fillRect(-12,-12,VW+24,VH+24);
   const hz=cam.cy-cam.F*-cam.f[2]/cam.f[0];   // altura del horizonte en la pantalla
   if(S.arena){
@@ -998,7 +998,7 @@ const POSE={
  triste:{h:[-.08,0,.88],c:[.18,0,1.32],i:[.3,-.2,.74],d:[.3,.2,.74]},
  choca:{h:[0,0,.95],c:[.06,0,1.48],i:[.05,-.34,1.05],d:[.46,.03,1.92]},
  grupo:{h:[-.06,0,.93],c:[.16,0,1.42],i:[.34,-.5,1.42],d:[.34,.5,1.42]},
- habla:{h:[0,0,.94],c:[.05,0,1.46],i:[.05,-.28,.86],d:[.42,.3,1.22]},brazos:{h:[0,0,.94],c:[-.02,0,1.46],i:[.27,.13,1.2],d:[.3,-.13,1.27]},senala:{h:[0,0,.94],c:[.06,0,1.46],i:[.05,-.28,.86],d:[.58,.1,1.42]}};
+ habla:{h:[0,0,.94],c:[.05,0,1.46],i:[.05,-.28,.86],d:[.42,.3,1.22]},brazos:{h:[0,0,.94],c:[-.02,0,1.46],i:[.2,.1,1.13],d:[.25,-.1,1.2]},senala:{h:[0,0,.94],c:[.06,0,1.46],i:[.05,-.28,.86],d:[.58,.1,1.42]}};
 const POS=Object.keys(POSE),GIRO={carga:[-.28,-.7],pega:[.05,.35],alza:[-.12,-.4],recibe:[.06,.03],plancha:[.1,.3],choca:[.1,.35],coloca:[-.1,.05]};
 function codo(a,q,l,hint){const d=[q[0]-a[0],q[1]-a[1],q[2]-a[2]];let n=hyp(...d)||.01;if(n>2*l){const k=2*l*.995/n;q=[a[0]+d[0]*k,a[1]+d[1]*k,a[2]+d[2]*k];n=2*l*.995}
   const u=d.map(v=>v/(hyp(...d)||1)),h=Math.sqrt(Math.max(0,l*l-n*n/4)),dt=hint[0]*u[0]+hint[1]*u[1]+hint[2]*u[2];let p=hint.map((v,i)=>v-dt*u[i]);const pn=hyp(...p)||1;
@@ -1766,7 +1766,7 @@ const GEN={
  nico:['#ff8a1f',per('LAT','Nico',8,1.76,1,5,'#d8b04a','rayo',1,['¿Viste eso? ¡Dime que lo viste!','¡Soy un cohete con tenis!'])],
  damian:['#2f7be0',per('COL','Damián',1,1.9,2,3,'#17131a','pase',0,['Así se juega','Tranquilos, falta mucho'])],
  bruno:['#3fa35a',per('CEN','Bruno',4,2.04,3,10,'#17131a','muro',2,['Cerrado','No'])],
- profe:['#c9a227',per('LAT','Salas',0,1.8,0,4,'#8a8f98','mano',0,['Eso es']),{nom:'Profe Salas',cam:'#efe9dc',sho:'#2a2430',lib:'#c9a227',id:1}],
+ profe:['#c9a227',per('LAT','Salas','',1.8,0,4,'#8a8f98','mano',0,['Eso es']),{nom:'Profe Salas',cam:'#efe9dc',sho:'#2a2430',lib:'#c9a227',id:1}],
  victor:['#e2263c',per('OPU','Víctor',9,1.98,0,0,'#e8e2d2','canon',2,['Siguiente']),{nom:'Víctor Roca',cam:'#26222e',sho:'#0d0b12',lib:'#e2263c',id:1}],
  rocio:['#12a5a0',per('LAT','Rocío',12,1.82,1,7,'#7a1f2b','salto',0,['Barrida','¿Eso era todo?'],1),{nom:'Rocío',cam:'#0e8d96',sho:'#12242b',lib:'#ffc83d',id:1}]};
 const ceibas=(...q)=>({nom:'Ceibas',cam:EQ[0].cam,sho:EQ[0].sho,lib:EQ[0].lib,j:q.map(k=>k==='yo'?heroe():GEN[k][1]())});
@@ -1775,20 +1775,20 @@ const PUER=()=>({nom:'El Puerto',cam:'#0e8d96',sho:'#12242b',lib:'#ffc83d',tac:'
 /* Línea: [quién, texto, {p pose, ge gesto, e quién entra, s quién sale, todos plano abierto, si 1 ganó / 0 perdió, op [[respuesta, qué contesta otro]]}] */
 const CAPS=[{t:'{El nuevo|La nueva}',s:'Llegas a la escuela y buscas un puesto en el equipo.',pasos:[
  {k:'esc',t:'Primer día',fmt:'patio',a:['nico','yo'],l:[
-  ['','Escuela La Ceiba. Primer día. No conoces a nadie, y una pelota perdida te cae en las manos.',{todos:1}],
-  ['nico','¡Oye! ¡La agarraste sin mirar!',{p:'festeja',ge:4}],
+  ['','Escuela La Ceiba. Primer día. Te asomas al gimnasio y una pelota perdida te cae en las manos.',{todos:1,f:'llega'}],
+  ['nico','¡Oye! ¡La agarraste sin mirar!',{p:'festeja',ge:4,f:'grito'}],
   ['nico','Tú eres {el nuevo|la nueva}, ¿no? Yo soy Nico. Corro mucho y hablo más.',{p:'habla'}],
-  ['nico','Dime que juegas voleibol. Por favor, dime que sí.',{ge:4,op:[['Desde {chiquito|chiquita}','¡Lo sabía! Ven, corre, que ya empezaron.'],['Eso fue suerte','Pues trae esa suerte, que al equipo le hace falta.']]}],
-  ['damian','Nico. Llegas tarde. Otra vez.',{e:'damian',p:'brazos'}],
-  ['nico','¡Pero traigo gente! Se llama {n} y tiene buenas manos.',{p:'senala'}],
+  ['nico','Dime que juegas voleibol. Por favor, dime que sí.',{ge:4,f:'ruego',op:[['Desde {chiquito|chiquita}','¡Lo sabía! Ven, corre, que ya empezaron.'],['Eso fue suerte','Pues trae esa suerte, que al equipo le hace falta.']]}],
+  ['damian','Nico. Llegas tarde. Otra vez.',{e:'damian',p:'brazos',f:'capitan'}],
+  ['nico','¡Pero traigo gente! Se llama {n} y tiene buenas manos.',{p:'senala',f:'trae'}],
   ['damian','Yo soy Damián, el capitán. Y las buenas manos se demuestran.',{p:'brazos'}],
-  ['bruno','Bruno.',{e:'bruno',todos:1}],
+  ['bruno','Bruno.',{e:'bruno',todos:1,f:'bruno'}],
   ['nico','Ese es Bruno. Hoy anda hablador.',{p:'habla',ge:4}],
-  ['profe','¿Y esta reunión? ¿Quién es {el nuevo|la nueva}?',{e:'profe',s:'bruno'}],
+  ['profe','¿Y esta reunión? ¿Quién es {el nuevo|la nueva}?',{e:'profe',s:'bruno',f:'profe'}],
   ['profe','Bien, {n}. Aquí todo empieza por lo mismo: que la pelota no toque el piso. A ver cómo recibes.',{p:'habla'}]]},
  {k:'pra',t:'Que no toque el piso',s:'Recibir y tirarte',l:[1,2],co:'nico',ri:['damian','bruno']},
  {k:'esc',t:'Buenas manos',fmt:'patio',a:['nico','yo','profe'],l:[
-  ['profe','Te tiraste al piso por una pelota que no valía ni un punto.',{p:'brazos'}],
+  ['profe','Te tiraste al piso por una pelota que no valía ni un punto.',{p:'brazos',f:'tira'}],
   ['profe','Eso no se enseña. Eso me gusta.',{ge:4}],
   ['nico','¡Se lo dije, Profe! ¡Yo lo vi primero!',{p:'festeja',ge:4}],
   ['damian','Recibir es la mitad. La otra mitad es hacer daño.',{e:'damian',s:'nico',p:'brazos'}],
@@ -1798,36 +1798,36 @@ const CAPS=[{t:'{El nuevo|La nueva}',s:'Llegas a la escuela y buscas un puesto e
   ['bruno','Suena duro.',{p:'brazos'}],
   ['nico','¡Bruno dijo dos palabras seguidas! ¡Apunten la fecha!',{e:'nico',s:'damian',p:'festeja',ge:4}],
   ['profe','Última prueba. Tres contra tres, a cinco puntos.',{e:'profe',s:'bruno',p:'habla'}],
-  ['profe','{n}, Nico y Bruno contra el capitán y dos titulares.',{todos:1}],
-  ['damian','No te la voy a poner fácil, {n}.',{e:'damian',s:'profe',p:'senala',op:[['Mejor así','Eso quería oír.'],['Se me sale el corazón','Que se te salga en la cancha.']]}]]},
+  ['profe','{n}, Nico y Bruno contra el capitán y dos titulares.',{todos:1,f:'versus'}],
+  ['damian','No te la voy a poner fácil, {n}.',{e:'damian',s:'profe',p:'senala',f:'reto',op:[['Mejor así','Eso quería oír.'],['Se me sale el corazón','Que se te salga en la cancha.']]}]]},
  {k:'par',t:'Contra el capitán',s:'3x3 a cinco puntos',meta:5,nv:{hab:.22,reac:.36,pie:1,asis:1.05,er:.9},mio:['yo','nico','bruno'],riv:TITU},
  {k:'esc',t:'Tu camiseta',fmt:'tres',a:['damian','yo','profe'],l:[
-  ['damian','...',{p:'brazos',si:1}],
+  ['damian','...',{p:'brazos',si:1,f:'ojos'}],
   ['damian','Nos ganaste. En tu primer día. Bien jugado.',{si:1,ge:4}],
-  ['damian','Perdiste. Pero no dejaste caer ni una sin pelearla.',{p:'brazos',si:0}],
+  ['damian','Perdiste. Pero no dejaste caer ni una sin pelearla.',{p:'brazos',si:0,f:'ojos'}],
   ['damian','Prefiero eso a uno que gana y no corre.',{si:0,ge:4}],
-  ['profe','Toma, {n}. El {num} es tuyo. Estás dentro.',{p:'habla',ge:4}],
-  ['nico','¡{Bienvenido|Bienvenida} a las Ceibas!',{e:'nico',s:'damian',p:'festeja',ge:4,todos:1}],
+  ['profe','Toma, {n}. El {num} es tuyo. Estás dentro.',{p:'habla',ge:4,f:'dorsal'}],
+  ['nico','¡{Bienvenido|Bienvenida} a las Ceibas!',{e:'nico',s:'damian',p:'festeja',ge:4,todos:1,f:'equipo'}],
   ['profe','No celebres tanto. Mañana viene el colegio El Puerto.',{p:'brazos'}],
   ['nico','¿Mañana? ¿Mañana, mañana?',{ge:1}]]},
  {k:'esc',t:'Llega El Puerto',fmt:'tres',a:['rocio','yo','nico'],l:[
-  ['','Al otro día. El patio está lleno y nadie quiere perderse el partido.',{todos:1}],
+  ['','Al otro día. El gimnasio está lleno y nadie quiere perderse el partido.',{todos:1,f:'puerto'}],
   ['rocio','¿Ustedes son el equipo? Pensé que venían a barrer la cancha.',{p:'brazos',ge:2}],
   ['nico','¡Oye! ¡La barrimos ayer, para que lo sepas!',{ge:1,p:'senala'}],
   ['damian','Nico. Se contesta jugando.',{e:'damian',s:'rocio',p:'brazos'}],
   ['profe','Abren Damián, Nico y {n}. Tres toques, hablen, y busquen el hueco.',{e:'profe',s:'nico',p:'habla'}],
-  ['damian','{n}. Cuando te la coloque, no lo pienses. Pégale.',{p:'senala',op:[['Colócamela alta','Alta y a tu mano. Vamos.'],['No te voy a fallar','Lo sé. Por eso abres tú.']]}]]},
+  ['damian','{n}. Cuando te la coloque, no lo pienses. Pégale.',{p:'senala',f:'colocame',op:[['Colócamela alta','Alta y a tu mano. Vamos.'],['No te voy a fallar','Lo sé. Por eso abres tú.']]}]]},
  {k:'par',t:'Ceibas contra El Puerto',s:'3x3 a once puntos. Hay que ganar',gana:1,nv:{hab:.68,reac:.2,pie:1.12,asis:.95,er:.5},mio:['yo','nico','damian'],riv:PUER,otra:'Damián: «Respira. Otra vez, y ahora con todo.»'},
- {k:'esc',t:'Alguien en la reja',fmt:'tres',a:['nico','yo','damian'],l:[
-  ['nico','¡GANAMOS! ¡Ganamos, ganamos, ganamos!',{p:'festeja',ge:4,todos:1}],
+ {k:'esc',t:'Alguien en la puerta',fmt:'tres',a:['nico','yo','damian'],l:[
+  ['nico','¡GANAMOS! ¡Ganamos, ganamos, ganamos!',{p:'festeja',ge:4,todos:1,f:'gana'}],
   ['damian','Buen partido, {n}. En serio.',{ge:4}],
   ['rocio','Barren bien la cancha. Nos vemos en el campeonato.',{e:'rocio',s:'damian',p:'brazos',ge:3}],
-  ['','Alguien vio todo el partido desde la reja, sin decir una palabra.',{s:'rocio',todos:1}],
-  ['victor','Así que tú eres {el nuevo|la nueva}.',{e:'victor',s:'nico',p:'brazos'}],
-  ['victor','Víctor Roca. Apréndete el nombre, porque lo vas a oír en el campeonato.',{p:'senala',ge:2,op:[['Apréndete tú el mío','Todavía no hace falta.'],['¿Y tú quién eres?','El que te va a ganar.']]}],
+  ['','Alguien vio todo el partido desde la puerta, sin decir una palabra.',{s:'rocio',todos:1,f:'puerta'}],
+  ['victor','Así que tú eres {el nuevo|la nueva}.',{e:'victor',s:'nico',p:'brazos',f:'victor'}],
+  ['victor','Víctor Roca. Apréndete el nombre, porque lo vas a oír en el campeonato.',{p:'senala',ge:2,f:'apunta',op:[['Apréndete tú el mío','Todavía no hace falta.'],['¿Y tú quién eres?','El que te va a ganar.']]}],
   ['damian','Ese nunca ha perdido un partido. Ni uno.',{e:'damian',s:'victor',p:'brazos'}],
-  ['nico','Todavía.',{e:'nico',ge:2}],
-  ['','Fin del capítulo 1',{fin:1,todos:1}]]}]},
+  ['nico','Todavía.',{e:'nico',ge:2,f:'todavia'}],
+  ['','Fin del capítulo 1',{fin:1,todos:1,f:'fin'}]]}]},
  {t:'Vacaciones de verano',s:'Playa 2x2 con la familia, y dos hermanos que no perdonan.'},{t:'De vuelta a clases',s:'El campeonato de la escuela. Víctor te espera en la final.'},{t:'Desde cero',s:'Técnicas nuevas y una cuenta pendiente.'},{t:'El mundo',s:'La selección, y el equipo más raro que te imaginas.'}];
 const txH=t=>t.replace(/\{([^{}|]*)\|([^{}]*)\}/g,(_,a,c)=>hi&&hi.fem?c:a).replace(/\{num\}/g,hi?hi.num:'').replace(/\{n\}/g,hi?hi.n:'Tú');
 let his={sig:0,rep:false},esc=null;
@@ -1860,10 +1860,77 @@ function pintaHis(){
   const s=P_[h.p],b_=$('hisG');b_.textContent=c0?'Volver a jugar el capítulo 1':h.p?'Seguir: '+txH(s.t):'Empezar la historia';b_.onclick=()=>{audio();his.v=0;hisVa(c0?0:h.p)};
   const on=$('hisL').querySelector('.on');if(on)on.scrollIntoView({block:'center'})}
 const ICH={esc:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v12H11l-5 4.500V16H3z"/></svg>',pra:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.500l5.500 5.500L20 6"/></svg>',par:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200"><circle cx="12" cy="12" r="9"/><path d="M12 12C11 7 8 4.500 4.500 7M12 12c4-3 8-2.500 9 0M12 12c-1 4 0 7 3.500 8.500"/></svg>'};
-/* --- escenas: los personajes de verdad, de pie en la cancha, y su globo de texto --- */
+/* --- fotos de las escenas: cada frase tiene su imagen fija, revelada como dibujo por R3.foto y montada en viñetas ---
+   Una foto es una lista de viñetas {q polígono en partes de pantalla, ac gente, c cámara, fx rayos|trama|luz|golpe|papel, col}. Sin polígono ocupa toda la pantalla.
+   Gente: [quién, x, y, giro, pose, gesto, más]. Los giros van contra la cámara: 0 la mira de frente. */
+Object.assign(POSE,{ruego:{h:[-.03,0,.92],c:[.07,0,1.42],i:[.34,-.095,1.34],d:[.34,.095,1.34]},abraza:{h:[0,0,.94],c:[.02,.03,1.46],i:[.12,-.62,1.36],d:[.3,.2,1.62]},agarra:{h:[-.05,0,.9],c:[.04,0,1.42],i:[.42,-.15,1.2],d:[.42,.15,1.2]},
+ cintura:{h:[0,0,.94],c:[.01,0,1.46],i:[.04,-.27,.93],d:[.04,.27,.93]},quieto:{h:[0,0,.94],c:[.02,0,1.46],i:[.05,-.25,.76],d:[.05,.25,.76]},puno:{h:[-.02,0,.93],c:[.04,0,1.45],i:[.05,-.28,.9],d:[.36,.17,1.2]},apunta:{h:[0,0,.94],c:[.07,0,1.46],i:[.04,-.28,.88],d:[.6,.1,1.24]},salta:{h:[0,0,.98],c:[.03,0,1.5],i:[.05,-.42,2.02],d:[.1,.36,2.1],pi:[-.34,-.13,.3],pd:[-.12,.15,.18]},anda:{h:[0,0,.93],c:[.07,0,1.45],i:[.2,-.25,.86],d:[-.14,.25,.86],pi:[-.24,-.09,.06],pd:[.26,.09,0]}});
+const JF=n=>({pi:[0,-.17,0],pd:[0,.17,0],g:GIRO[n]?[...GIRO[n],0]:[0,0,0],...POSE[n]});
+const enF=(x,y,d,az,al,mz,f,la)=>[x-d*Math.cos(az),y-d*Math.sin(az),al,x,y,mz,f,la||0];     // cámara a d metros, mirando hacia az
+// dos viñetas con corte inclinado
+const PA=[[[0,0],[1,0],[1,.3],[0,.365]],[[0,.375],[1,.31],[1,.72],[0,.72]]],PB=[[[0,0],[1,0],[1,.36],[0,.3]],[[0,.31],[1,.37],[1,.72],[0,.72]]];
+const FOTOS={
+ llega:()=>[{q:PA[0],ac:[['nico',-3.4,-2.4,2.5,'corre',4],['bruno',-2.2,2.6,2.2,'recibe',0]],c:[-11.5,3.2,2.1,0,-1,2.7,40],des:2,pel:[-2.9,.6,3],red:1},
+  {q:PA[1],ac:[['yo',-5,0,0,'agarra',1]],c:enF(-5,0,1.9,.5,1.5,1.45,36,.06),pel:[-5.4,-.22,1.2],fx:'golpe',mira:1}],
+ grito:()=>[{ac:[['nico',-4.6,0,.3,'apunta',4]],c:enF(-4.6,.1,2.1,.35,1.15,1.42,40,-.08),fx:'rayos',col:'#ff8a1f'}],
+ ruego:()=>[{ac:[['nico',-4.6,0,.12,'ruego',4]],c:enF(-4.6,0,1.75,-.7,1.95,1.42,38,.05),fx:'brillo'}],
+ capitan:()=>[{ac:[['damian',-4.4,.1,.25,'brazos',0]],c:enF(-4.4,0,2.7,.15,.5,1.3,42,.05),osc:.8,tono:'#a9c4ff',luz:[-.8,.5],fx:'sombra'}],
+ trae:()=>[{ac:[['nico',-4.6,.36,-.1,'abraza',4],['yo',-4.55,-.33,.15,'quieto',3]],c:enF(-4.6,0,4,.3,1.45,1.3,38)}],
+ bruno:()=>[{ac:[['bruno',-3.4,0,.05,'cintura',0],['yo',-4.5,-.72,3.3,'quieto',0,{mi:[-3.4,0,1.95]}]],c:enF(-3.7,-.22,3.6,.05,.9,1.42,40,-.04),osc:.92,fx:'sombra'}],
+ profe:()=>[{q:PB[0],ac:[['profe',-4.6,0,.35,'cintura',0]],c:enF(-4.6,-.05,1.35,-.6,1.62,1.62,22),fx:'trama'},{q:PB[1],ac:[['nico',-4.4,.75,.3,'quieto',5],['damian',-4.2,-.75,-.3,'quieto',0],['yo',-4.8,0,0,'quieto',1]],c:enF(-4.5,0,2.6,.1,1.6,1.4,34)}],
+ tira:()=>[{q:PA[0],ac:[['yo',-4.8,.2,1.35,'plancha',6,{z:.05}]],c:enF(-4.7,.35,2.3,.25,.55,.42,28,.05),pel:[-4.62,-.95,.4],fx:'golpe'},{q:PA[1],ac:[['profe',-4.6,0,.25,'brazos',0]],c:enF(-4.6,0,2,-.5,1.5,1.45,36)}],
+ versus:()=>[{q:PA[0],ac:[['yo',-4.8,0,.1,'puno',2],['nico',-4.4,.74,.25,'cintura',3],['bruno',-4.2,-.78,-.25,'brazos',0]],c:enF(-4.6,0,2.5,.1,1.1,1.42,31,.05),fx:'golpe',col:'#2f7be0'},
+  {q:PA[1],ac:[['t0',4.8,0,-.1,'brazos',2],['t1',4.4,-.76,-.25,'cintura',3],['t2',4.4,.74,.25,'cintura',2]],c:enF(4.6,0,2.7,Math.PI-.1,1.1,1.36,34,-.05),fx:'golpe',col:'#e0631a'}],
+ reto:()=>[{ac:[['damian',-4.6,0,0,'apunta',2]],c:enF(-4.5,-.12,1.9,-.25,1.32,1.46,46,.07),osc:.85,fx:'rayos',col:'#2f7be0'}],
+ ojos:()=>[{q:PA[0],ac:[['damian',-4.6,0,.3,'brazos',0]],c:enF(-4.6,0,1.1,.2,1.72,1.72,17),osc:.85,mira:1},{q:PA[1],ac:[['yo',-4.6,0,-.3,'quieto',0]],c:enF(-4.6,0,1.3,-.5,1.55,1.5,31),mira:1}],
+ dorsal:()=>[{q:PB[0],ac:[['profe',-4.6,0,.2,'habla',4]],c:enF(-4.6,0,1.6,.5,1.55,1.56,25)},{q:PB[1],ac:[['yo',-4.6,0,3.0,'cintura',0,{mi:[8,5,4]}]],c:enF(-4.6,0,1.6,.7,1.25,1.3,33,-.05),fx:'brillo',luz:[.8,.6],osc:1.12}],
+ equipo:()=>[{ac:[['yo',-4.9,0,0,'salta',4,{z:.42}],['nico',-4.3,.86,.2,'salta',4,{z:.6}],['bruno',-3.7,-.95,-.2,'festeja',4,{z:.1}],['damian',-3.4,.15,0,'festeja',4,{z:.2}]],c:enF(-4.4,0,5,.12,.7,1.75,46,.04),fx:'confeti',osc:1.12}],
+ puerto:()=>[{q:PB[0],ac:[['yo',-3,.2,3.14,'quieto',0,{mi:[4,0,1.7]}],['nico',-3,1.3,3.0,'quieto',0,{mi:[4,0,1.7]}],['damian',-3,-1,3.2,'cintura',0,{mi:[4,0,1.7]}],['rocio',3.4,0,0,'brazos',3],['p1',3.6,1.3,0,'cintura',0],['p2',3.6,-1.3,0,'cintura',3]],c:[-7.4,1.6,1.9,2,-.1,1.75,33],red:1,des:3},
+  {q:PB[1],ac:[['rocio',4.6,0,.1,'cintura',2],['p1',4.1,-.85,-.2,'brazos',0],['p2',4.1,.8,.2,'cintura',3]],c:enF(4.5,0,2.9,Math.PI-.15,.9,1.4,34,-.05),fx:'golpe',col:'#0e8d96'}],
+ colocame:()=>[{ac:[['damian',-4.5,.3,-.2,'habla',3],['yo',-4.85,-.62,2.8,'quieto',0,{mi:[-4.6,.36,1.75]}]],c:enF(-4.6,-.06,2.8,.2,1.6,1.45,36)}],
+ gana:()=>[{ac:[['yo',-4.9,-.1,.05,'salta',4,{z:.55}],['nico',-4.4,.85,.25,'salta',1,{z:.5}],['damian',-3.9,-.95,-.2,'festeja',4,{z:.12}],['bruno',-3.2,.2,0,'festeja',4,{z:.05}]],c:enF(-4.4,0,5,-.35,.6,1.8,46,-.05),fx:'confeti',osc:1.15}],
+ puerta:()=>[{ac:[['victor',-5.5,-9.3,.3,'brazos',0]],c:[-7.2,-1.6,1.5,-5.5,-9.5,1.95,40,.03],osc:.95,tono:'#a9b4ff',des:3,luz:[-.8,.6],filo:16,fx:'sombra',cy:.04}],
+ victor:()=>[{ac:[['victor',-4.6,0,.35,'anda',0]],c:enF(-4.6,0,2.4,-1.15,1.1,1.5,40,.05),osc:.72,tono:'#ff9aa5',luz:[-.8,.4],fx:'sombra'}],
+ apunta:()=>[{ac:[['victor',-4.6,0,0,'apunta',2]],c:enF(-4.6,0,2.1,-1.2,1.3,1.55,46,-.08),osc:.55,tono:'#ff7a86',luz:[-.8,.5],fx:'rayos',col:'#c3142c'}],
+ todavia:()=>[{ac:[['nico',-4.6,.36,.05,'puno',2],['yo',-4.75,-.36,-.1,'puno',2]],c:enF(-4.7,0,3.7,.2,1.05,1.36,38,.04),fx:'golpe',col:'#ff8a1f'}],
+ fin:()=>[{ac:[['yo',-5.6,0,3.14,'cintura',0,{mi:[8,9,6]}],['nico',-5.1,.86,3.2,'quieto',0,{mi:[8,9,6]}],['damian',-5.1,-.86,3.05,'brazos',0,{mi:[8,9,6]}]],c:enF(-5.3,-.12,6.2,.12,.95,1.7,46),fx:'brillo',des:3,osc:1.15,luz:[.7,.7]}]};
+const enPs=k=>k==='yo'||GEN[k]?actor(k):(()=>{const e=k[0]==='t'?TITU():PUER(),p=e.j[+k[1]];return{k,e:{...e,id:1},p:{...p,i:0,s:1}}})();
+// si una frase no tiene foto propia, sale de aquí: quien habla, desde un ángulo que va cambiando
+function fotoSola(E,l){const o=l[2]||{},n=E.n,az=[.45,-.6,.12,.85,-.25][n%5],s=n%2?1:-1,oye=E.ac.find(a=>a.k==='yo')&&n%3===1,j=o.p||['cintura','quieto','puno'][n%3],P_=o.p==='senala'?'apunta':j,v=o.ge??0,mal=l[0]==='victor'||o.ge===2,al=(E.el[l[0]]||=enPs(l[0])).p.h;
+  const ac=[[l[0],-4.6,oye?-.2*s:0,.28*s,P_,v]];if(oye)ac.push(['yo',-4.6-.75*Math.cos(az)-.5*s*Math.sin(az),-.75*Math.sin(az)+.5*s*Math.cos(az),3.14-.4*s,'quieto',0,{mi:[-4.6,0,1.7]}]);
+  return[{ac,c:n%4===2?enF(-4.6,0,2.7,az,.75,.7*al,38,.05*s):enF(-4.6,0,oye?2.9:1.95+.25*(n%2),az,.82*al,.775*al,37),fx:o.p==='festeja'||v===1?'rayos':v===4?'brillo':'',col:(GEN[l[0]]||['#8b2bff'])[0],...(mal?{osc:.7,tono:'#ff9aa5',luz:[-.8,.4]}:{})}]}
+function revelaFoto(E,l){           // dibuja las viñetas de una frase en un canvas del tamaño de la pantalla
+  const o=l[2]||{},vs=(o.f&&FOTOS[o.f]||(()=>fotoSola(E,l)))(),d=Math.min(2,DPR,1500/VH),Wp=Math.round(VW*d),Hp=Math.round(VH*d),s=document.createElement('canvas');s.width=Wp;s.height=Hp;const c=s.getContext('2d');
+  c.fillStyle='#fffdf6';c.fillRect(0,0,Wp,Hp);if(vs[0].q){const G_=c.createLinearGradient(0,Hp*.7,0,Hp);G_.addColorStop(0,'#3a1590');G_.addColorStop(1,'#120a40');c.fillStyle=G_;c.fillRect(0,Hp*.72,Wp,Hp*.28)}
+  for(const v of vs){
+    const q=v.q||[[0,0],[1,0],[1,1],[0,1]],y0=Math.min(...q.map(p=>p[1]))*Hp,y1=Math.max(...q.map(p=>p[1]))*Hp,h=Math.round(y1-y0);
+    const ac=v.ac.map(([k,x,y,g_,po,ge,m])=>{const a=E.el[k]||=enPs(k);return{p:a.p,e:a.e,J:JF(po),x,y,z:0,g:Math.atan2(v.c[1]-y,v.c[0]-x)+g_,k:a.p.h/1.85,ge,...m}});
+    const f=R3.foto(S,L,W,{w:Wp,h,ac,c:v.c,cy:v.cy??(v.q?0:.1),pel:v.pel,red:v.red??(v.ac[0][1]>-2?0:1),des:v.des,tono:v.tono,osc:v.osc,luz:v.luz,filo:v.filo});
+    c.save();c.beginPath();q.forEach((p,i)=>c[i?'lineTo':'moveTo'](p[0]*Wp,p[1]*Hp));c.closePath();c.clip();c.drawImage(f,0,y0);efecto(c,v,Wp,h,y0,d);c.restore();
+    if(v.q){c.beginPath();q.forEach((p,i)=>c[i?'lineTo':'moveTo'](p[0]*Wp,p[1]*Hp));c.closePath();c.lineWidth=5*d;c.strokeStyle='#17101f';c.lineJoin='miter';c.stroke()}}
+  return s}
+function efecto(c,v,w,h,y0,d){       // lo que va encima a mano: líneas de velocidad, trama de puntos, destellos, sombra
+  let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647,cx=w*.5,cy=y0+h*(v.q?.5:.36),R_=Math.hypot(w,h),col=v.col||'#ffffff';
+  const rayos=(n,r0,a,co)=>{c.fillStyle=co;c.globalAlpha=a;for(let i=0;i<n;i++){const t=i/n*6.283+r()*.07,b=(.004+r()*.017),q=r0*(.85+r()*.5),X=Math.max(w*.62,Math.min(w,h)*.6);c.beginPath();c.moveTo(cx+Math.cos(t)*X*q,cy+Math.sin(t)*X*q*1.25);c.lineTo(cx+Math.cos(t-b)*R_,cy+Math.sin(t-b)*R_);c.lineTo(cx+Math.cos(t+b)*R_,cy+Math.sin(t+b)*R_);c.fill()}c.globalAlpha=1};
+  const puntos=(co,a)=>{const p=7*d;c.fillStyle=co;c.globalAlpha=a;for(let j=0;j*p*.87<h*.5;j++)for(let i=-1;i*p<w+p;i++){const q=p*.46*(1-j*p*.87/(h*.5));if(q>.4){c.beginPath();c.arc(i*p+(j%2)*p/2,y0+j*p*.87,q,0,7);c.fill()}}c.globalAlpha=1};
+  const dest=(x,y,q,a)=>{c.globalAlpha=a;c.fillStyle='#fff';c.beginPath();for(let i=0;i<8;i++){const t=i*Math.PI/4,k=i%2?q*.13:q;c.lineTo(x+Math.cos(t)*k,y+Math.sin(t)*k)}c.fill();c.globalAlpha=1};
+  const borde=(co,a)=>{const G_=c.createRadialGradient(cx,cy,Math.min(w,h)*.35,cx,cy,R_*.62);G_.addColorStop(0,co+'00');G_.addColorStop(1,co);c.globalAlpha=a;c.fillStyle=G_;c.fillRect(0,y0,w,h);c.globalAlpha=1};
+  if(v.fx==='rayos'){borde(col,.75);rayos(90,.98,.85,'#ffffff');rayos(40,1.12,.8,'#17101f')}
+  if(v.fx==='golpe'){if(v.col)borde(col,.8);rayos(64,1.05,.8,'#ffffff');rayos(26,1.2,.7,'#17101f')}
+  if(v.fx==='trama'){puntos('#17101f',.3)}
+  if(v.fx==='sombra'){borde('#120a30',.8);puntos('#0b0620',.35)}
+  if(v.fx==='brillo'||v.fx==='confeti'){const G_=c.createLinearGradient(w,y0,w*.2,y0+h*.6);G_.addColorStop(0,'#fff3c488');G_.addColorStop(1,'#fff3c400');c.globalCompositeOperation='screen';c.fillStyle=G_;c.fillRect(0,y0,w,h);for(let i=0;i<26;i++){c.globalAlpha=.1+r()*.22;c.fillStyle='#ffe9b0';c.beginPath();c.arc(r()*w,y0+r()*h*.75,(2+r()*13)*d,0,7);c.fill()}c.globalCompositeOperation='source-over';for(let i=0;i<9;i++)dest(r()*w,y0+r()*h*.55,(5+r()*13)*d,.9)}
+  if(v.fx==='confeti')for(let i=0;i<70;i++){c.save();c.translate(r()*w,y0+r()*h*.72);c.rotate(r()*6);c.scale(1,.35+r()*.65);c.fillStyle=['#ff6a1f','#ffd23c','#2f7be0','#fffdf6','#e2263c','#2ee07a'][r()*6|0];const q=(3+r()*5)*d;c.fillRect(-q,-q*.6,q*2,q*1.2);c.restore()}
+}
+function ponFoto(){                  // muestra la de esta frase y va revelando la siguiente mientras se lee
+  const E=esc,F_=$('escF');if(!en3()||E.mal){F_.hidden=true;return}F_.hidden=false;
+  const de=(l,n)=>{const k=n+'|'+l[1]+VW+'x'+VH;if(!E.fo[k]){const a=E.n;E.n=n;E.fo[k]=revelaFoto(E,l);E.n=a}return E.fo[k]};
+  let f;try{f=de(E.ln,E.n)}catch(e){console.warn(e);E.mal=true;F_.hidden=true;return}if(F_.firstChild!==f){F_.replaceChildren(f);if(!quieto)f.animate([{opacity:.0},{opacity:1}],{duration:140})}
+  E.fo={[E.n+'|'+E.ln[1]+VW+'x'+VH]:f};clearTimeout(E.ti);const s=E.l[E.n+1];if(s)E.ti=setTimeout(()=>{if(esc===E&&!$('esc').hidden)try{de(s,E.n+1)}catch(e){console.warn(e)}},350)}
+/* --- escenas: la foto y su globo de texto. Sin 3D no hay fotos y salen de pie los personajes en 2D --- */
 function actor(k){const p=k==='yo'?heroe():GEN[k][1](),e=GEN[k]&&GEN[k][2]||EQ[0];return{k,e:{...e},p:{...p,i:0,s:-1,x:-2,y:0,z:0,vx:0,vy:0,vz:0,fase:0,aire:false,caido:0,esp:0,pose:'listo',pt:-9,man:0,mano:null,cara:Math.PI,J:null,JV:null,vo:0}}}
 function abreEsc(i,q){
-  S.nv=null;esc={i,q,l:q.l.filter(l=>!(l[2]&&l[2].si!==undefined&&l[2].si!==hLee().g)),n:-1,t:0,ac:[],va:[],cy:0,cz:2,F:0,op:null};
+  S.nv=null;esc={i,q,l:q.l.filter(l=>!(l[2]&&l[2].si!==undefined&&l[2].si!==hLee().g)),n:-1,t:0,ac:[],va:[],cy:0,cz:2,F:0,op:null,el:{},fo:{}};$('escF').replaceChildren();
   nuevo(true,{fmt:q.fmt,his:{i}});camara();esc.ac=q.a.map(actor);coloca_(true);$('escC').textContent=txH(q.t);ver('esc');sigueEsc();if(document.activeElement)document.activeElement.blur()}
 const ANC=1.18;
 function coloca_(ya){const n=esc.ac.length;esc.ac.forEach((a,k)=>{a.ty=((n-1)/2-k)*ANC;if(ya)a.p.y=a.ty})}
@@ -1873,13 +1940,14 @@ function sigueEsc(){                       // siguiente línea, o termina la fra
   const o=l[2]||{};if(o.s){const a=E.ac.find(a=>a.k===o.s);if(a){E.ac=E.ac.filter(q=>q!==a);a.ty=a.p.y>=0?6:-6;E.va.push(a)}}
   if(o.e&&!E.ac.some(a=>a.k===o.e)){const a=actor(o.e),d=o.e==='yo'?0:E.ac[0]&&E.ac[0].k==='yo'?1:E.ac[E.ac.length-1].k==='yo'?-1:E.n%2?1:-1;a.p.y=5*(d||1);d>0?E.ac.unshift(a):E.ac.push(a)}
   coloca_();E.ln=l;E.o=o;E.tx=txH(l[1]);E.v=0;E.ac.forEach(a=>{const h=a.k===l[0];a.p.pose=h&&o.p||'listo';a.p.pt=S.t;a.p.ge=h?o.ge:undefined});
-  const B=$('escB'),g=GEN[l[0]];B.className=o.fin?'fin':l[0]?'':'nar';$('escN').hidden=!l[0];$('escN').textContent=l[0]==='yo'?hi.n:g?g[2]?g[2].nom:g[1]().n:'';$('escN').style.background=g?g[0]:'#8b2bff';if(o.fin)son_('publico');pintaEsc()}
+  const B=$('escB'),g=GEN[l[0]];B.className=o.fin?'fin':l[0]?'':'nar';$('escN').hidden=!l[0];$('escN').textContent=l[0]==='yo'?hi.n:g?g[2]?g[2].nom:g[1]().n:'';$('escN').style.background=g?g[0]:'#8b2bff';if(o.fin)son_('publico');ponFoto();pintaEsc()}
 function pintaEsc(){
   const E=esc,x=$('escX'),fin=E.v>=E.tx.length;x.textContent='';x.append(E.tx.slice(0,E.v),el('span',{textContent:E.tx.slice(E.v)}));$('escB').classList.toggle('ya',fin&&!E.o.op);
-  if(fin&&E.o.op&&!E.op&&!E.cola){E.op=E.o.op;$('escO').replaceChildren(...E.op.map(([t,r])=>el('button',{textContent:txH(t),onclick(ev){ev.stopPropagation();const q=E.ln[0];E.op=null;$('escO').replaceChildren();E.cola=[q,r,{p:E.o.p==='festeja'?undefined:E.o.p,ge:E.o.ge}];sigueEsc()}})))}}
+  if(fin&&E.o.op&&!E.op&&!E.cola){E.op=E.o.op;$('escO').replaceChildren(...E.op.map(([t,r])=>el('button',{textContent:txH(t),onclick(ev){ev.stopPropagation();const q=E.ln[0];E.op=null;$('escO').replaceChildren();E.cola=[q,r,{p:E.o.p==='festeja'?undefined:E.o.p,ge:E.o.ge,f:E.o.f2}];sigueEsc()}})))}}
 function finEsc(){const i=esc.i;$('escO').replaceChildren();hisHecho(i);hisVa(his.sig)}
 function dibujaEsc(dt){
   const E=esc;S.t+=dt;fondo();if(E.v<E.tx.length){E.t+=dt;const n=quieto?E.tx.length:Math.floor(E.t*48);if(n>0){E.t=0;E.v=Math.min(E.tx.length,E.v+n);pintaEsc()}}
+  if(en3()&&!E.mal){if($('escF').hidden||!$('escF').firstChild||E.vw!==VW+'x'+VH){E.vw=VW+'x'+VH;ponFoto()}return}$('escF').hidden=true;
   const k=S.n<6?1.3:1.14,al=$('escV').getBoundingClientRect(),ha=E.ac.find(a=>a.k===E.ln[0]),D=7.2,ab=E.o.todos||!ha;
   for(const a of[...E.ac,...E.va]){const p=a.p,d=a.ty-p.y,v=Math.min(4.2,Math.abs(d)*6);p.vy=Math.abs(d)<.02?0:Math.sign(d)*v;p.y+=p.vy*dt;p.fase+=Math.abs(p.vy)*dt*1.6;p.x+=((E.va.includes(a)?-.9:-2)-p.x)*Math.min(1,dt*9);
     const ds=ha?ha.p.y-p.y:0,ot=E.ac.find(q=>q!==a&&(q.k==='yo'||a.k==='yo')),dm=a===ha?(ot?ot.p.y-p.y:0)*.3:ds*.75,m=Math.abs(p.vy)>1.6?(p.vy>0?Math.PI/2:-Math.PI/2):Math.atan2(dm,-1.5);p.cara=giraA(p.cara,m,Math.min(1,dt*8))}
@@ -2563,5 +2631,5 @@ if(quiere3)import('./tres.js').then(m=>{R3=m.arranca();if(!R3)return;window.__r3
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.est==='arcade'||f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
   $('pau').firstElementChild.append(c);pinta();setInterval(()=>{if(!$('pau').hidden)pinta()},700);
 }).catch(e=>console.warn('Sin 3D:',e));
-window.__r={hisVa,hisHecho,abreHis,sigueEsc,hLee,CAPS,get his(){return his},get esc(){return esc},abreCre,heroe,get cre(){return cre},get hi(){return hi},luce,rep,repGraba,get lig(){return lig},abreLig,cierraLiga,nuevaLiga,get mus(){return mus},get ac(){return ac},audio,cuadro,replan0(){trasToque()},TAC,mis,get tor(){return tor},usaTor,nuevoTorneo,abreTor,foto,S,b,tick,nuevo,yo,us:()=>us,red,fx,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,recto,globo,libre,DIF,pref,para(v){pausa=v},get tut(){return tut},TUT,abreTuto,dale,get ent(){return ent},EJ,abreEnt,cambiaEj,empiezaEnt,get cam(){return cam},get cs(){return cs},P,baja,sube,empieza,FMT};
+window.__r={FOTOS,revelaFoto,hisVa,hisHecho,abreHis,sigueEsc,hLee,CAPS,get his(){return his},get esc(){return esc},abreCre,heroe,get cre(){return cre},get hi(){return hi},luce,rep,repGraba,get lig(){return lig},abreLig,cierraLiga,nuevaLiga,get mus(){return mus},get ac(){return ac},audio,cuadro,replan0(){trasToque()},TAC,mis,get tor(){return tor},usaTor,nuevoTorneo,abreTor,foto,S,b,tick,nuevo,yo,us:()=>us,red,fx,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,recto,globo,libre,DIF,pref,para(v){pausa=v},get tut(){return tut},TUT,abreTuto,dale,get ent(){return ent},EJ,abreEnt,cambiaEj,empiezaEnt,get cam(){return cam},get cs(){return cs},P,baja,sube,empieza,FMT};
 }
