@@ -370,7 +370,7 @@ function baja(k,u=yo,t=S.t){
   const n=u.inp;n[k]=true;n['p'+k]=t;const p=u.ctl;if(ra.fase!=='juego'||!p)return;
   if(conjunto(u)==='atq'){
     if(k==='a'&&suya(u)&&plan.tipo==='pase')n.pb=t;     // Recibir también saca del apuro si toca el segundo toque
-    if(!suya(u)){if(k==='d'){u.pide=S.t;voz(p,'¡A mí!')}else if(k==='c'&&u.puesto!==null)saltar(p,p.sal*.9)}
+    if(!suya(u)){if(k==='d'){u.pide=S.t;if(u.puesto!==null&&plan&&plan.t-S.t<=RY&&plan.t>S.t&&vaRayo(p)){saltaRayo(p);p.ry=Math.min(S.t,t)}else voz(p,'¡A mí!')}else if(k==='c'&&u.puesto!==null)saltar(p,p.sal*.9)}
     return}
   if(rivalTiene(u)&&(k==='a'||k==='d')){const m=k==='a'?'rec':'blq';if(u.def!==m){u.def=m;control()}}
 }
@@ -423,12 +423,34 @@ function destino(e,h,op,de){       // adónde va cada pase y qué tan alto
   if(h.u&&h.u.puesto!==null&&op!=='3')ap+=.4;           // un poco más alta: da tiempo a llegar corriendo
   return{lx,ly,ap,ch};
 }
+/* Relámpago: el rematador salta ANTES del pase y la pelota le va directa a la mano.
+   Solo con buen recibo (alta y cerca de la net). p.ry = cuándo saltó a buscarla. */
+const RY=.34;                 // cuánto antes del toque del colocador se puede saltar
+const hayRayo=pl=>!!pl&&pl.tipo==='pase'&&!pl.bajo&&lxy(pl.e,pl).lx<3.2;
+const vaRayo=p=>hayRayo(plan)&&plan.p!==p&&plan.e===S.eq[p.s<0?0:1]&&!p.aire&&!(p.caido>0)&&p.rol!=='LIB'&&delantero(plan.e,p)&&Math.abs(p.x)<4.6&&Math.abs(p.y-plan.y)<5.4;
+const enRayo=p=>p.aire&&p.ry!==undefined&&S.t-p.ry<RY+.08&&S.t>=p.ry;
+function saltaRayo(p){const e=plan.e,T=Math.max(.3,plan.t+.28-S.t);p.ry=S.t;saltar(p,p.sal,clamp((e.s*1.05-p.x)/T,-4.8,4.8),0);p.pose='carga';p.pt=S.t}
+function relampago(p,h){
+  const e=plan.e,hu=!!h.u;toca(e,p,'pase');p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.12};p.pose='coloca';p.pt=S.t;son('pase');
+  const T=clamp(hyp(h.x-b.x,h.y-b.y)/11,.24,.35),x=h.x+h.vx*T-e.s*.3,y=h.y+h.vy*T,z=Math.max(NET+.1,h.alc+Math.max(0,h.z+h.vz*T-G/2*T*T));
+  let v={vx:(x-b.x)/T,vy:(y-b.y)/T,vz:(z-b.z)/T+G/2*T};
+  for(let i=0;i<4;i++){const f={...b,...SP0,flo:0,sus:0,...v};for(let t=0;t<T-1e-6;t+=H)paso(f,H);v.vx+=(x-f.x)/T;v.vy+=(y-f.y)/T;v.vz+=(z-f.z)/T}
+  spin0();lanza({...v,...SP0,flo:0,sus:0});pred=predecir(b);pred.t0=S.t;
+  plan={tipo:'ataque',e,p:h,op:'3',t:S.t+T,x,y,z,tj:h.ry,tras:false,ruido:0,rayo:true,salto:true,pegar:!hu,dos:true,tb:h.ry+.04};
+  if(hu&&Math.max(h.u.inp.pb,h.u.inp.pd)>plan.tb){plan.pegar=true;plan.finta=h.u.inp.pb>h.u.inp.pd}
+  h.ax=x;h.ay=y;h.fijo=false;voz(h,'¡Ya!');
+  for(const q of e.zon)if(q!==h&&!q.aire)ir(e,q,Math.max(2.4,lxy(e,q).lx),lxy(e,q).ly);
+  const D=otro(e),ve=Math.min(1,(e.ray||0)/4);e.ray=(e.ray||0)+1;armaBloqueo(D);   // ve: si se repite mucho, los rivales lo van leyendo
+  D.blq.forEach(q=>{q.saltaA=Math.max(q.saltaA,S.t+rnd(.17,.34)-.14*ve);q.noSalta=rnd()<lerp(.85,.55,hab(D))-.4*ve});
+  if(hu&&!(S.red&&h.u.sinMira)){const m=h.u.mira;m.x=L*.72;m.y=clamp(-y*.5,-3,3)*-e.s}control();
+}
 function colocar(p,op,pr=1){
   const e=plan.e,h=plan.op[op],bajo=plan.bajo;
   if(!h){plan.tipo='manda';recibir(p,.5,false);return}
   toca(e,p,'pase');p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.12};p.pose=bajo?'recibe':'coloca';p.pt=S.t;son('pase');
   const col=p.col*(bajo?.72:1),er=pr*(p.car==='pase'?.7:1)*lerp(1,.1,col)*(1+hyp(p.vx,p.vy)*.06),ch=h.alc+h.sal*.93,tr=!delantero(e,h);
   let{lx,ly,ap}=destino(e,h,op,b);
+  if(h.aire)ap+=op==='3'?1.1:.4;      // saltó en falso: se la deja alta para que caiga y vuelva a saltar
   lx=Math.max(.45,lx+gauss()*er*.35);ly+=gauss()*er*.8;
   const q={x:e.s*lx,y:-e.s*ly,z:ch};
   spin0();lanza(globo(b,q,ap,op==='3'?0:1));
@@ -467,20 +489,22 @@ function rematar(p,finta){
     let mj=-9;for(let i=0;i<(S.n<6?5:10);i++){const c={x:o.s*rnd(3.2,L-.3),y:rnd(-W+.2,W-.2)};let d=9;o.zon.forEach(k=>{d=Math.min(d,hyp(k.x-c.x,k.y-c.y))});if(S.n<6)d=Math.min(d,S.n===2?2.2:2.5);const v=d+rnd(5)*(1-hab(e));if(v>mj){mj=v;q={...c,z:R}}}
     finta=!parado&&rnd()<.1;
   }
-  ra.flojo=!!plan.flojo||parado;const cal=parado?0:plan.flojo?.12:hu&&!plan.dos&&!finta?alto*.93:alto;   // saltar y pegar por separado da más potencia
+  ra.flojo=!!plan.flojo||parado;const cal=parado?0:plan.flojo?.12:hu&&!plan.dos&&!finta?alto*.93:plan.rayo?lerp(.8,1,alto):alto,ry=!!plan.rayo&&!plan.flojo&&!finta;   // saltar y pegar por separado da más potencia
   toca(e,p,finta?'finta':'remate');p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.1};p.pose='pega';p.pt=S.t;p.est2.i=(p.est2.i||0)+1;
+  if(ry&&q&&Math.abs(q.x)<L*.55)q.x=o.s*L*.55;      // muy corto habría que frenarla para librar la net
   if(finta){const d={x:o.s*(hu?clamp(Math.abs(q.x)*.45,1.6,4):rnd(1.8,3.6)),y:clamp(b.y+(hu?clamp(q.y-b.y,-2.5,2.5):rnd(-2,2)),-W+.3,W-.3),z:R};lanza(globo(b,d,Math.max(b.z+.35,3.25),.6));son('pase')}
   else if(parado){lanza(globo(b,{x:q.x+gauss()*.8,y:q.y+gauss()*.8,z:R},rnd(3.3,3.9),.4));son('golpe')}
   else{
     const er=lerp(1.6,.42,cal)*lerp(1.35,.8,p.atk)*(hu?.9:lerp(1.7,.95,hab(e)));
     q.x+=gauss()*er*.8;q.y+=gauss()*er*.7;
-    lanza(recto(b,q,lerp(14,hu&&plan.dos?34:31,cal*cal)*(p.car==='canon'?1.08:1)*lerp(.88,1.06,p.atk)*(hu?1:lerp(.76,1.02,Math.min(1,hab(e)*1.25))),30,cal>.85?rnd(-.015,.12):rnd(-.15,.12)));
-    son('remate');impacto(b,cal);
-    if(cal>.9){if(hu)cartel('¡Perfecto!',p.u)}
+    lanza(recto(b,q,lerp(14,hu&&plan.dos?34:31,cal*cal)*(p.car==='canon'?1.08:1)*lerp(.88,1.06,p.atk)*(ry?1.14:1)*(hu||ry?1:lerp(.76,1.02,Math.min(1,hab(e)*1.25))),30,cal>.85?rnd(-.015,.12):rnd(-.15,.12)));
+    son('remate');impacto(b,ry?1:cal);
+    if(ry){onoma({x:b.x,y:b.y,z:b.z+1.1},'¡RELÁMPAGO!');if(!S.red)hielo=Math.max(hielo,.11)}
+    else if(cal>.9){if(hu)cartel('¡Perfecto!',p.u)}
     else if(hu)cartel(cal>.72?'Bien':S.t<plan.t-.03||p.vz<0?'Temprano':'Tarde',p.u);
   }
   // reacción de la defensa
-  const D=otro(e);D.zon.forEach(k=>{if(!k.aire)k.esp=Math.max(k.esp,(reac(D)+(hu&&cal>.9&&!finta?.09:0))*rnd(.8,1.4)*(S.n<6?(S.n===3&&S.modo!=='demo'&&!gente(D)&&S.dif<2?1:.6):1))});
+  const D=otro(e);D.zon.forEach(k=>{if(!k.aire)k.esp=Math.max(k.esp,(reac(D)+(ry?.13-.1*Math.min(1,(e.ray||0)/6):hu&&cal>.9&&!finta?.09:0))*rnd(.8,1.4)*(S.n<6?(S.n===3&&S.modo!=='demo'&&!gente(D)&&S.dif<2?1:.6):1))});
   trasToque();
 }
 function bloquea(){           // manos contra pelota, al cruzar la net
@@ -615,8 +639,13 @@ function ejecuta(dt){
     if(hu){
       if(u===yo){const x=-e.s*inp.x,y=-e.s*inp.y;if(hyp(x,y)>.35)plan.man=false;if(!plan.man&&(u.ayuda||enSitio(p)))plan.eleg=aQuien(e,plan,x,y)}   // en línea, la elección del otro llega ya hecha
       if(inp.pb>ra.ult.p.tg&&plan.pul===undefined)plan.pul=plan.t-inp.pb;
+      const h=plan.eleg==='3'&&plan.pul===undefined&&hayRayo(plan)&&plan.op[3];
+      if(h&&!h.u&&!h.aire&&falta<.8&&delantero(e,h)){const a=lxy(e,plan).ly,c=lxy(e,h).ly,l=c>=a?1:-1;ir(e,h,2.3,a+l*clamp(Math.abs(c-a),1,2.4));if(falta<=.3&&falta>.05&&vaRayo(h)&&Math.abs(h.x)<3.4)saltaRayo(h)}
     }
     if(falta<=.005&&b.z<=plan.z+.06&&d<.8){
+      const vu=e.zon.find(q=>q!==p&&enRayo(q)&&(!hu||q===plan.op[plan.eleg]||plan.eleg==='3'));
+      if(vu&&hayRayo(plan)&&(!hu||(plan.pul!==undefined&&plan.pul<=plan.t-vu.ry+(u===yo?.05:.14))||(plan.pul===undefined&&u!==yo&&u.rtt>.1))){   // con retraso, su toque llega cuando la pelota ya cayó: basta con que el otro salte a tiempo
+        relampago(p,vu);return}
       if(!hu&&puedeSegunda()&&rnd()<.05){toca(e,p,'finta');p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.1};p.pose='coloca';p.pt=S.t;spin0();lanza(globo(b,{x:-e.s*rnd(1.8,3.4),y:clamp(b.y+rnd(-2.5,2.5),-W+.5,W-.5),z:R},Math.max(b.z+.5,2.95)));son('pase');voz(p,'¡Segunda!');trasToque();return}
       let o=plan.eleg;
       if(!hu){const w={4:3,3:3.2,2:2.6,6:1.4},k=Object.keys(plan.op),c0=lado(e,plan.op);for(const c of k){const q=plan.op[c].u;if(S.n<6)w[c]=c===c0?6:1;if(q)w[c]*=S.t-q.pide<2?30:q.puesto!==null?1.7:1}let r=rnd(k.reduce((a,c)=>a+w[c],0));o=k.find(c=>(r-=w[c])<=0)||k[0]}
@@ -632,6 +661,7 @@ function ejecuta(dt){
         if(plan.p1!==undefined&&hyp(p.x-p.ax,p.y-p.ay)<2.2&&(S.t>=plan.tj-(u.ayuda?.06:.3)||(!u.ayuda&&falta<.85&&S.t-pr<.12))){ya=true;plan.finta=pr===inp.pb;plan.pegar=plan.finta||!!plan.p2;plan.dos=!plan.finta;plan.tb=S.t}}
       if(ya){const T=Math.max(.25,falta);plan.salto=true;saltar(p,p.sal,clamp((plan.x+e.s*.32-p.x)/T,-4.6,4.6),clamp((plan.y-p.y)/T,-4,4));p.pose='carga';p.pt=S.t}
     }else if(hu&&plan.salto){const pr=Math.max(inp.pb,inp.pd);if(pr>plan.tb&&S.t-pr<.3&&b.z<p.alc+p.z+.6){plan.pegar=true;plan.finta=inp.pb>inp.pd}}
+    if(plan.rayo){if(falta<=.006&&d<1.5&&p.aire&&(plan.pegar||falta<-.07)){if(!plan.pegar)plan.flojo=true;rematar(p,plan.finta);return}if(falta<-.12){plan.tipo='manda';replan()}return}
     if(b.vz<0&&b.z<=p.alc+p.z+.04&&d<(hu?1.4:1.05)&&(plan.salto||b.z<=p.alc)&&(!hu||!plan.salto||plan.pegar)){rematar(p,plan.finta);return}
     if(hu&&plan.salto&&!plan.pegar&&u.ayuda&&p.aire&&b.vz<0&&b.z<p.alc+p.z-.32&&d<1.4){plan.flojo=true;rematar(p,false);return}   // no dio el segundo toque: la pasa floja
     if(falta<-.45&&b.z<1.9){plan.tipo='manda';replan();return}
@@ -1048,7 +1078,7 @@ function dibuja(dt){
   fx.txt=fx.txt.filter(q=>(q.t+=dt)<q.d);fx.txt.forEach(q=>{
     let s=q.p?q.p.cz&&{x:q.p.cz.x+q.p.K*.6,y:q.p.cz.y-q.p.K*.75}:P(q.x,q.y,q.z);if(!s)return;const e=Math.min(1,q.t*9);
     if(q.p){g.font="800 13px 'M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.fillStyle='#fff';g.fillText(q.s,clamp(s.x,30,VW-30),s.y-12);return}
-    g.save();g.translate(clamp(s.x,70,VW-70),Math.max(90,s.y-20-q.t*18));if(q.on)g.rotate(-.1);const z=1.5-.5*e;g.scale(z,z);g.font=q.on?"400 26px 'Dela Gothic One',Impact,sans-serif":"400 20px 'Dela Gothic One',Impact,sans-serif";g.textAlign='center';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#1a142099';g.strokeText(q.s,0,q.on?-20:0);g.fillStyle=q.ca||'#ff6a1f';g.fillText(q.s,0,q.on?-20:0);g.restore()});
+    g.save();const ray=q.on&&q.s.length>9,mg=ray?138:70;g.translate(clamp(s.x,mg,VW-mg),Math.max(90,s.y-20-q.t*18));if(q.on)g.rotate(-.1);const z=1.5-.5*e;g.scale(z,z);if(ray)g.scale(.68,.68);g.font=q.on?"400 26px 'Dela Gothic One',Impact,sans-serif":"400 20px 'Dela Gothic One',Impact,sans-serif";g.textAlign='center';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#1a142099';g.strokeText(q.s,0,q.on?-20:0);g.fillStyle=ray?'#ffd23c':q.ca||'#ff6a1f';g.fillText(q.s,0,q.on?-20:0);g.restore()});
   // líneas de velocidad
   if(fx.lin>.05){fx.lin*=Math.exp(-dt*5);const q=P(b.x,b.y,b.z),D=hyp(VW,VH);g.fillStyle=`rgba(255,255,255,${fx.lin*.18})`;for(let i=0;i<34;i++){const a=i/34*6.283+rnd(.12),r=D*rnd(.3,.45);g.beginPath();g.moveTo(q.x+Math.cos(a)*r,q.y+Math.sin(a)*r);g.lineTo(q.x+Math.cos(a-.02)*D,q.y+Math.sin(a-.02)*D);g.lineTo(q.x+Math.cos(a+.02)*D,q.y+Math.sin(a+.02)*D);g.fill()}}
   pintaLuce(dt);
@@ -1126,6 +1156,8 @@ function hudVivo(){
   if(k!==pisA){pisA=k;if(k)vistas[k]=(vistas[k]||0)+1;const v=k&&vistas[k]<=2;$('pista').hidden=!v;$('pista').className=k==='pase'?'alta':k==='saque'?'alta saq':'';if(v)$('pista').textContent=PI[k]}
   const ops=mio&&plan.tipo==='pase',O=$('opc'),N6=S.n===6;
   const pl=$('pal'),v=ops&&t&&plan.p===ctl?'col e'+plan.eleg+(plan.op[6]?' z':''):'';if(pl.dataset.v!==v){pl.dataset.v=v;pl.classList.remove('col','e2','e3','e4','e6','z');if(v)pl.classList.add(...v.split(' '));document.body.classList.toggle('coloca',!!v)}
+  const hr=S.modo==='juego'&&ra.fase==='juego'&&hayRayo(plan)&&plan.e.i===0&&ctl&&plan.t>S.t,ay=hr&&(plan.p===ctl?plan.e.zon.some(p=>p!==ctl&&p.aire)?'rayoC':'':plan.t-S.t<=RY&&vaRayo(ctl)?'rayoR':'')||'';
+  if(document.body.dataset.r!==ay){document.body.dataset.r=ay}
   if(ops&&!t){const m=Object.keys(plan.op).join()+plan.eleg;if(O.dataset.m!==m||O.hidden){O.dataset.m=m;O.hidden=false;O.innerHTML=(N6?['4','3','2','6']:['4','3','2']).map((o,i)=>{const p=plan.op[o];return`<button data-o="${o}" ${p?'':'disabled'} class="${o===plan.eleg?'on':''}">${t?'':(i+1)+'. '}${(N6?NOMOP:NOMOPC)[o]}<small>${p?p.n:'—'}</small></button>`}).join('')}}else if(!O.hidden)O.hidden=true;
   $('rota').style.opacity=ju?.3:1;$('fz').hidden=!saco;if(saco)$('fz').lastElementChild.style.width=(ra.carga?ra.carga.f*100:0)+'%';
   if(tut)$('pista').hidden=true;else if(saco&&S.red!=='cli'&&!ra.carga){const q=Math.ceil(8-(S.t-ra.ts));if(q<=3)aviso(String(q));else if(q>7)aviso('')}else if(saco)aviso('');
@@ -1245,7 +1277,7 @@ function foto(){
   const o={h:1,f:'juego',fmt:S.fmt,lg:S.largo,ro:S.eq.map(e=>e.ros),x:++red.env,t:num(S.t,3),ph:ra.fase,sc:S.saca,sq:ra.saq.i,tq:ra.toq,go:ra.golpes,u:ra.ult?[...ix(ra.ult.p),ra.ult.tipo]:null,
    b:[num(b.x,3),num(b.y,3),num(b.z,3),num(b.vx),num(b.vy),num(b.vz),num(b.wx,1),num(b.wy,1),b.flo,num(b.fa),num(b.t),b.en?ix(b.en):0,num(b.sus||0)],
    p:S.eq.map(e=>e.j.map(J)),z:S.eq.map(e=>e.zon.map(p=>p.i)),m:[S.eq[0].pts,S.eq[1].pts,S.eq[0].sets,S.eq[1].sets,S.set],
-   pl:q?[q.tipo,q.e.i,q.p.i,num(q.t,3),num(q.x),num(q.y),num(q.z),num(q.tj||0,3),q.eleg||0,q.op?Object.fromEntries(Object.entries(q.op).map(([k,p])=>[k,p.i])):0,q.salto?1:0,q.fuera?1:0,q.bajo?1:0,num(q.p.ax||0),num(q.p.ay||0)]:0,
+   pl:q?[q.tipo,q.e.i,q.p.i,num(q.t,3),num(q.x),num(q.y),num(q.z),num(q.tj||0,3),q.eleg||0,q.op?Object.fromEntries(Object.entries(q.op).map(([k,p])=>[k,p.i])):0,q.salto?1:0,q.fuera?1:0,q.bajo?1:0,num(q.p.ax||0),num(q.p.ay||0),q.rayo?1:0]:0,
    w:Object.fromEntries(us.map(u=>[u.id,[u.eq,u.puesto,u.nom,num(u.mira.x),num(u.mira.y),u.def,red.eco[u.id]||0,num(u.ctl?.gx||0),num(u.ctl?.gy||0)]])),ca:ra.carga?num(ra.carga.f):-1,ev:red.ev.map(e=>[e[0],e[2],e[3]])};
   if(S.fin)o.fin=red.fin;return o;
 }
@@ -1279,7 +1311,7 @@ function llegaFoto(o){
   for(const id in o.w){const q=o.w[id];E(q[0]).j[q[1]].nom=corto(q[2])}
   const nm=S.set;S.set=o.m[4];ra.fase=o.ph;ra.saq=E(o.sc).j[o.sq]||ra.saq;ra.toq=v?[o.tq[1],o.tq[0]]:o.tq;ra.golpes=o.go;
   ra.ult=o.u?{p:pj(o.u),e:E(o.u[0]),tipo:o.u[2]}:null;if(ra.ult)ra.ult.p.tg=ra.ult.p.tg||0;ra.carga=o.ca>=0?{f:o.ca}:null;if(ra.fase==='saque'&&fa!=='saque')ra.ts=S.t;
-  const q=o.pl;plan=null;if(q){const e=E(q[1]);plan={tipo:q[0],e,p:e.j[q[2]],t:q[3],x:q[4]*s,y:q[5]*s,z:q[6],tj:q[7],eleg:q[8]?String(q[8]):null,op:q[9]?Object.fromEntries(Object.entries(q[9]).map(([k,i])=>[k,e.j[i]])):{},salto:!!q[10],fuera:!!q[11],bajo:!!q[12]};plan.p.ax=q[13]*s;plan.p.ay=q[14]*s;
+  const q=o.pl;plan=null;if(q){const e=E(q[1]);plan={tipo:q[0],e,p:e.j[q[2]],t:q[3],x:q[4]*s,y:q[5]*s,z:q[6],tj:q[7],eleg:q[8]?String(q[8]):null,op:q[9]?Object.fromEntries(Object.entries(q[9]).map(([k,i])=>[k,e.j[i]])):{},salto:!!q[10],fuera:!!q[11],bajo:!!q[12],rayo:!!q[15]};plan.p.ax=q[13]*s;plan.p.ay=q[14]*s;
     if(plan.tipo==='pase'&&red.eleg&&plan.op[red.eleg])plan.eleg=red.eleg}
   if(!plan||plan.tipo!=='pase'){red.eleg=null;red.man=false}if(!plan||plan.tipo!=='ataque')red.pt0=S.t;
   control();if(w&&ctl){ctl.gx=w[7]*s;ctl.gy=w[8]*s}
@@ -1367,7 +1399,7 @@ function leePalanca(){
   if(S.red==='cli'&&suya(yo)&&plan.tipo==='pase'&&(pref.apoyo||enSitio(ctl))){if(n>.35)plan.man=red.man=false;if(!red.man){const o=aQuien(plan.e,plan,inp.x,inp.y);if(o)plan.eleg=red.eleg=o}}
 }
 const BI={a:0,b:1,c:2,d:3};
-const pulsa=k=>{if(pausa||tut&&tut.f==='lee'||S.modo!=='juego'||S.fin)return;if(S.red==='cli'){inp[k]=true;inp['p'+k]=S.t;cta[k]++;tPul[BI[k]]=num(S.t,3);mandaYo(true)}else baja(k)};
+const pulsa=k=>{if(pausa||tut&&tut.f==='lee'||S.modo!=='juego'||S.fin)return;if(S.red==='cli'){inp[k]=true;inp['p'+k]=S.t;cta[k]++;tPul[BI[k]]=num(S.t,3);mandaYo(true);if(k==='d'&&!red.js&&ctl&&!suya(yo)&&plan&&plan.t-S.t<=RY&&plan.t>S.t&&vaRayo(ctl))brinca(ctl,ctl.sal,'carga')}else baja(k)};
 const suelta=k=>{if(S.red==='cli'){if(inp[k]){inp[k]=false;tDur[BI[k]]=num(S.t-inp['p'+k],3);mandaYo(true);
   const p=ctl;if(k==='d'&&p&&!red.js&&ra.fase==='juego'&&rivalTiene(yo)&&yo.def==='blq'&&!p.aire&&!(p.caido>0)&&delantero(S.eq[0],p)&&Math.abs(p.x)<1.9)brinca(p,lerp(.34,.7,clamp((S.t-inp.pd)/.28,0,1)),'bloquea')}}else sube(k)};
 const KB={KeyZ:'a',KeyJ:'a',KeyX:'b',KeyK:'b',KeyC:'c',KeyL:'c',Space:'d'};
@@ -1459,6 +1491,9 @@ const TUT=[
   arma:atacaTuto,va(){return mio('remate')?ra.flojo?tut.me.z>.05?'Te faltó el segundo toque arriba':'Toca Rematar para saltar':1:mio('finta')?'Esa fue la finta. Usa el botón grande':tut.cae!==null?'Toca Rematar cuando la pelota esté bajando':0}},
  {t:'Apuntar el remate',x:'Cuando estés en el aire, inclina la palanca hacia donde la quieres. Mándala a los círculos del otro lado.',xk:'Cuando estés en el aire, apunta con las flechas. Mándala a los círculos del otro lado.',c:'En el aire, palanca hacia el círculo y Rematar',v:'atq',k:'d',n:2,
   arma(){atacaTuto();pone(tut.r1,6,-W-1.6,99);pone(tut.r2,6,W+1.6,99);tut.bl={x:5.8,y:tut.h?-2.3:2.3,r:1.3}},va(){if(!mio('remate')||tut.cae===null)return tut.cae!==null?'Salta y pégale arriba':0;return b.y*tut.bl.y>.3?1:'Fue al otro lado. Inclina la palanca cuando ya estés arriba'}},
+ {t:'Relámpago',x:'La jugada más dura. No muevas la palanca: tu compañero corre y salta antes del pase. Toca Colocar justo cuando esté en el aire y le llega directa.',xk:'La jugada más dura. No toques las flechas: tu compañero corre y salta antes del pase. Pulsa X justo cuando esté en el aire y le llega directa.',c:'Colocar justo cuando tu compañero salte',v:'def',k:'b',n:1,
+  arma(){TUT.find(q=>q.t==='Colocar').arma();},
+  va(){return mio('pase')?plan&&plan.rayo?1:tut.me&&Math.max(inp.pa,inp.pb)>tut.ini?'Muy pronto: espera a que salte':'Toca Colocar cuando salte':tut.cae!==null?'Toca Colocar cuando salte':0}},
  {t:'Finta',x:'Si te tapan con el bloqueo, engáñalos: toca Finta y la dejas caer suave por detrás.',xk:'Si te tapan con el bloqueo, engáñalos: pulsa X y la dejas caer suave por detrás.',c:'Toca Finta cuando la pelota esté bajando',v:'atq',k:'b',n:1,
   arma(){atacaTuto();const r=tut.r1;pone(r,.5,plan.y);r.saltaA=plan.t-.33;r.noSalta=false;tut.B.blq=[r]},va(){return mio('finta')?1:mio('remate')?'Ese fue el remate. Usa Finta':tut.cae!==null?'Toca Finta cuando la pelota esté bajando':0}},
  {t:'Bloquear',x:'Atacan ellos. Muévete por la net hasta quedar frente al rematador. Mantén Bloquear y suelta cuando salte: ahí brincas tú.',xk:'Atacan ellos. Muévete por la net hasta quedar frente al rematador. Mantén Espacio y suelta cuando salte: ahí brincas tú.',c:'Ponte de frente, mantén Bloquear y suelta cuando salte',v:'def',k:'d',n:1,
