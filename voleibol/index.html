@@ -47,6 +47,10 @@ h1,h2,h3,p{margin:0}
 #bd{right:var(--r);bottom:12px;width:106px;height:106px;font-size:15px;background:var(--or)}#bd svg{width:50px;height:50px}
 #ba{right:calc(var(--r) + 114px);bottom:10px}#bc{right:calc(var(--r) + 92px);bottom:96px}#bb{right:calc(var(--r) + 6px);bottom:128px}
 .acc:active{transform:translateY(3px) scale(.95);box-shadow:0 0 0 5px #fff}
+#pal s{position:absolute;display:none;width:0;height:0;border:12px solid transparent}#pal.col s{display:block}#pal.col .s6{display:none}#pal.col.z .s6{display:block}
+#pal .s4{left:8px;top:54px;border-right:16px solid #fff;border-left-width:0}#pal .s2{right:8px;top:54px;border-left:16px solid #fff;border-right-width:0}#pal .s6{left:54px;bottom:9px;border-top:13px solid #fff;border-bottom-width:0}
+#pal.e4 .s4{border-right-color:var(--am)}#pal.e2 .s2{border-left-color:var(--am)}#pal.e6 .s6{border-top-color:var(--am)}#pal.col.e3 i{background:var(--am)}
+body.coloca #bb{background:var(--am)}
 body:not(.tactil) .acc,body:not(.tactil) #palZ{display:none}
 #fz{position:absolute;left:50%;transform:translateX(-50%);top:14px;width:min(300px,34vw);height:28px;border-radius:14px;background:var(--te2);overflow:hidden;box-shadow:inset 0 0 0 3px var(--te2)}
 #fz u{position:absolute;left:78%;width:15%;top:0;bottom:0;background:var(--am)}#fz i{position:absolute;left:0;top:7px;bottom:7px;width:0;background:var(--or);border-radius:0 7px 7px 0}
@@ -100,7 +104,7 @@ label{font-weight:800;font-size:14px}input{width:100%;min-height:48px;border:0;b
 @media(max-width:640px){
  #pjs{grid-template-columns:1fr 1fr;flex:none}.pj{min-height:96px}.pj canvas{width:52px;height:52px}.pj b{font-size:13px}#eli .hoja{min-height:0}#eli .cab h2{flex:1}
  .modos{max-height:230px}.modo span{padding:7px 8px;font-size:13px}.modo span em{display:none}.ajs{grid-template-columns:1fr 1fr}.dos{grid-template-columns:minmax(0,1fr)}#sala .pie{flex-wrap:wrap}#sala .pie .gr{flex:1 1 100%;order:-1}
- #marca .n{display:none}#rota{top:66px}body.tactil #opc{bottom:240px}body.tactil #pista{bottom:300px}#tutB:not([hidden])~#fz{top:66px}#pau .caja{grid-template-columns:1fr}.cab{flex-wrap:wrap}.cab h1,.cab h2,.dat{flex:1 1 100%}
+ #marca .n{display:none}#rota{top:66px}body.tactil #opc{bottom:240px}body.tactil #pista{bottom:300px}body.tactil #pista.alta:not(.saq){bottom:auto;top:66px;font-size:14px}#tutB:not([hidden])~#fz{top:66px}#pau .caja{grid-template-columns:1fr}.cab{flex-wrap:wrap}.cab h1,.cab h2,.dat{flex:1 1 100%}
 }
 @media(max-height:480px){
  .hoja{gap:9px}.pj canvas{width:54px;height:54px}.pj b{font-size:13px}.capa{padding-top:10px;padding-bottom:12px}h1{font-size:34px}h2{font-size:24px}.gr{min-height:50px;font-size:19px}.modos{gap:10px}.modo span{padding:5px 12px;font-size:13px}.aj{min-height:46px}.caja{padding:14px 18px}
@@ -124,7 +128,7 @@ em{font-style:normal}
  <button id="menuB" aria-label="Pausa"><span></span></button>
  <div id="pista" hidden></div><div id="aviso" aria-live="polite"></div>
  <div id="opc" hidden></div><div id="fz" hidden><u></u><i></i></div>
- <div id="palZ"><div id="pal"><i></i></div></div><button id="ba" class="acc"></button><button id="bb" class="acc"></button><button id="bc" class="acc"></button><button id="bd" class="acc"></button>
+ <div id="palZ"><div id="pal"><s class="s4"></s><s class="s2"></s><s class="s6"></s><i></i></div></div><button id="ba" class="acc"></button><button id="bb" class="acc"></button><button id="bc" class="acc"></button><button id="bd" class="acc"></button>
 </div>
 <div id="espera" hidden>Esperando a quien creó la sala…</div>
 <div class="capa pant" id="ini"><div class="hoja">
@@ -167,7 +171,7 @@ em{font-style:normal}
  <dl id="ctl"></dl>
  <button class="sec" id="ayuT">Hacer el tutorial</button><button class="gr" id="ayuX">Entendido</button>
 </div></div>
-<div class="capa" id="giro" hidden><div class="caja"><h2>Gira el teléfono</h2><p>Remate se juega acostado. Si no gira, quita el bloqueo de rotación del teléfono.</p></div></div>
+<div class="capa" id="giro" hidden><div class="caja"><h2>Pon el teléfono derecho</h2><p>Remate se juega en vertical. Gíralo y sigues donde ibas.</p></div></div>
 <div class="capa" id="pau" hidden><div class="caja"><h2 id="pauT">Pausa</h2><p id="pauR" hidden></p><button class="gr" id="seguir">Seguir</button><button class="sec" id="son"></button><button class="sec" id="graf"></button><button class="sec" id="cam"></button><button class="sec" id="ayuM"></button><button class="sec" id="ayu2">Cómo se juega</button><button class="sec" id="salir">Salir al inicio</button></div></div>
 <div class="capa" id="fin" hidden><div class="caja"><h2 id="finT"></h2><p id="finP"></p><div id="finS"></div><div id="finB"><button class="gr" id="otra">Revancha</button><button class="sec" id="finS2" hidden>Ir a la sala</button><button class="sec" id="finX">Ir al inicio</button></div></div></div>
 <script src="juego.js"></script>
