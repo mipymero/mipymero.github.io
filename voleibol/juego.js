@@ -42,7 +42,7 @@ function predecir(b0){
   const b={...b0},c=[];let cruce=null,t=0;const s0=b.x<0?-1:1;
   for(let i=0;i<1100;i++){
     const e=paso(b,H);t+=H;
-    if(cruce===null&&(b.x<0?-1:1)!==s0)cruce={t,y:b.y,z:b.z};
+    if(cruce===null&&(b.x<0?-1:1)!==s0&&b.z>NB)cruce={t,y:b.y,z:b.z};
     if(i%2)c.push({t,x:b.x,y:b.y,z:b.z,vz:b.vz});
     if(e==='piso'||e==='antena')break;
   }
@@ -179,7 +179,7 @@ function nuevo(demo,cf={}){
 }
 const otro=e=>S.eq[1-e.i];
 // Partido rápido (0): un set a 11. Completo (1): al mejor de tres, el tercero a 7. Se gana por dos, con tope.
-const LARGO=['1 set a 11','Al mejor de 3, a 11'];
+const LARGO=['1 set a 11','Mejor de 3'];
 const meta=()=>S.set===3?7:11,cierra=(a,c)=>a>c&&(a>=meta()&&a-c>=2||a>=meta()+4);
 // ¿a alguien le falta un solo punto? {p: true si además gana el partido}
 const aUno=e=>!S.fin&&cierra(e.pts+1,otro(e).pts)&&!cierra(e.pts,otro(e).pts);
@@ -474,7 +474,7 @@ function relampago(p,h){
   let v={vx:(x-b.x)/T,vy:(y-b.y)/T,vz:(z-b.z)/T+G/2*T};
   for(let i=0;i<4;i++){const f={...b,...SP0,flo:0,sus:0,...v};for(let t=0;t<T-1e-6;t+=H)paso(f,H);v.vx+=(x-f.x)/T;v.vy+=(y-f.y)/T;v.vz+=(z-f.z)/T}
   spin0();lanza({...v,...SP0,flo:0,sus:0});pred=predecir(b);pred.t0=S.t;
-  plan={tipo:'ataque',e,p:h,op:'3',t:S.t+T,x,y,z,tj:h.ry,tras:false,ruido:0,rayo:true,salto:true,pegar:!hu,dos:true,tb:h.ry+.04};
+  plan={tipo:'ataque',e,p:h,op:'3',t:S.t+T,x,y,z,tj:h.ry,tras:false,ruido:0,rayo:true,salto:true,pegar:!hu,dos:true,tb:hu?h.ry+.04:S.t};
   if(hu&&Math.max(h.u.inp.pb,h.u.inp.pd)>plan.tb){plan.pegar=true;plan.finta=h.u.inp.pb>h.u.inp.pd}
   h.ax=x;h.ay=y;h.fijo=false;voz(h,'¡Ya!');
   for(const q of e.zon)if(q!==h&&!q.aire)ir(e,q,Math.max(2.4,lxy(e,q).lx),lxy(e,q).ly);
@@ -621,7 +621,8 @@ function tick(dt){
   if(b.en){const p=b.en,c=Math.cos(p.cara),s=Math.sin(p.cara);b.x=p.x+c*.32;b.y=p.y+s*.32;b.z=1.12;b.vx=b.vy=b.vz=0}
   if(j==='pre'){
     const e=S.eq[S.saca],lis=S.eq.every(q=>q.zon.every(p=>hyp(p.tx-p.x,p.ty-p.y)<.25));
-    if(!enEj()&&((lis&&S.t-ra.t0>.5)||S.t-ra.t0>2.8)){ra.fase='saque';ra.ts=S.t;ra.carga=null;son('pito')}
+    const q=ra.saq,T=S.t-ra.t0;      // quien saca tiene que haber llegado a su sitio
+    if(!enEj()&&((lis&&T>.5)||(T>2.8&&hyp(q.tx-q.x,q.ty-q.y)<.4)||T>7)){ra.fase='saque';ra.ts=S.t;ra.carga=null;son('pito')}
   }else if(j==='saque'){
     const e=S.eq[S.saca],T=S.t-ra.ts;
     const u=ra.saq.u,ni=u&&u.inp;if(!u){if(T>.9){const h=hab(e);ra.mira={x:-e.s*rnd(4.5,L-1),y:rnd(-W+1.1,W-1.1)};const p=ra.saq;const z=rnd();const pr=tac_(e).saq;sacar(p.saq>.68&&z<(pr==='salto'?.85:pr==='flota'?.25:.62)?'salto':z<.85?'flota':'normal',clamp(.855+gauss()*lerp(.17,.1,h),.3,1))}}
@@ -814,6 +815,7 @@ function mueve(e,p,dt){
   const ac=Math.min(1,dt*16);p.vx+=(vx-p.vx)*ac;p.vy+=(vy-p.vy)*ac;
   p.x+=p.vx*dt;p.y+=p.vy*dt;
   if(p.x*e.s<.3)p.x=e.s*.3;
+  if(Math.abs(p.x)>L+3.5)p.x=e.s*(L+3.5);if(Math.abs(p.y)>W+3.2)p.y=Math.sign(p.y)*(W+3.2);      // hasta ahí se puede salir a buscar una pelota
   // orientación
   const v=hyp(p.vx,p.vy);let c=Math.atan2(b.y-p.y,b.x-p.x);
   if(ra.fase==='saque'||ra.fase==='lanza'||(act&&plan.tipo==='ataque')||(e.blq&&e.blq.includes(p)&&Math.abs(p.x)<1.2)||(solo&&inp.d&&Math.abs(p.x)<1.6))c=e.s<0?0:Math.PI;
