@@ -155,7 +155,7 @@ h1{font-size:clamp(28px,8.6vw,40px)}h2{font-size:21px;margin-bottom:4px}
 #mapa{position:relative}#tel{position:absolute;right:0;top:36%;z-index:5;width:66px;padding:7px 4px 6px;background:#fff;border:2.5px solid var(--ink);border-right:0;border-radius:14px 0 0 14px;animation:tel 1.1s infinite}#tel svg{display:block;width:30px;margin:0 auto 2px}#tel b{font-size:12.5px;line-height:1.05;display:block}
 @keyframes tel{0%,45%,100%{transform:none}10%,30%{transform:rotate(-5deg)}20%,40%{transform:rotate(4deg)}}
 /* minijuegos */
-#mini{position:fixed;inset:0;z-index:40;margin:auto;max-width:500px;background:#fff9ea;display:flex;touch-action:none}#mini *{touch-action:none}
+#mini{position:fixed;inset:0;z-index:40;margin:auto;max-width:500px;background:#fff9ea;display:flex;touch-action:none}#mini *{touch-action:none}#cta{position:fixed;inset:0;z-index:50;margin:auto;max-width:500px;background:#fff9ea;display:flex;overflow-y:auto}#cta form{text-align:left;display:grid;gap:12px;margin-bottom:16px}#cta label{font-weight:700;font-size:15px}#cta input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;margin-top:5px;min-height:50px;padding:8px 14px;border:1.5px solid #1b103670;border-radius:14px;background:#fff;color:inherit;font:400 17px Rubik,sans-serif}#cta input{user-select:text;-webkit-user-select:text}#cta .mira{font-weight:400;display:flex;align-items:center;gap:8px;min-height:32px}#cta .mira input{width:20px;height:20px}#cta .mal{margin:0;color:#b3142c;font-weight:700;font-size:15px;min-height:1.3em}#cta .chi{font-size:14px;margin:0 0 16px}#cta .cod{font:32px Chango,sans-serif;user-select:all;-webkit-user-select:all}
 .hoja{margin:auto;padding:24px;width:100%;text-align:center}.hoja h2{font-size:27px;margin-bottom:12px}.hoja p{font-size:17px;margin:0 0 22px}.hoja>div{display:grid;gap:9px}
 .hoja button{min-height:50px;border-radius:14px;border:1.5px solid #1b103630;background:#fff;font-size:16px;padding:7px 14px}.hoja .go{background:var(--red);color:#fff;border-color:transparent;font-weight:700}.hoja .ad{background:#e2f5e6;border-color:#2f8f5a}.hoja i{display:block;font-style:normal;font-weight:400;font-size:13px}.hoja button div{margin-top:2px}
 .caja{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}.caja canvas{flex:1;width:100%;min-height:0}
@@ -2148,7 +2148,7 @@ const lee=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){re
 const aTexto=o=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const deTexto=t=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
 // un enlace lo puede escribir cualquiera: solo pasa texto con las etiquetas que usa el juego
-const sano=(x,n=0)=>n>12?false:typeof x=='string'?x.length<6000&&!/[<>]/.test(x.replace(/<\/?b>|<b class="ya">|<br>/g,'')):x&&typeof x=='object'?Object.entries(x).every(([k,v])=>/^[\w:.]{0,40}$/.test(k)&&sano(v,n+1)):true;
+const sano=(x,n=0)=>n>12?false:typeof x=='string'?x.length<6000&&!/[<>]/.test(x.replace(/<\/?b>|<b class="ya">|<br>|<\/span>|<span class="[a-z0-9 ]{1,12}">/g,'')):x&&typeof x=='object'?Object.entries(x).every(([k,v])=>/^[\w:.]{0,40}$/.test(k)&&sano(v,n+1)):true;
 const empaca=({vista,S,n,res,camb,fin,vistos,son},k)=>aTexto({g:{vista,S,n,res,camb,fin,vistos,son,hist:[],albas:{}},c:lee(CTA),k});
 const llevaPartida=()=>{const g=lee(GUA);location.href=CASA+(g&&g.S&&g.S.negs&&g.S.negs.length?'#p='+empaca(g):'')};
 {const m=/^#p=([\w-]+)$/.exec(location.hash);if(m&&!VIEJA){history.replaceState(null,'',location.pathname);try{const{g,c,k}=deTexto(m[1]),ya=lee(GUA),kk=/^[a-z0-9]{4,12}$/.test(k)?k:'';
@@ -2186,6 +2186,68 @@ function ofreceApp(boton){if(document.getElementById('mini'))return;const d=docu
   hoja(IPHONE?`<h2>Son tres toques</h2>${pasos([`Toca <b>Compartir</b> ${SUBE_}<small>Si no lo ves, está en los tres puntos ••• o en el botón al lado de la dirección</small>`,'Baja y toca <b>Agregar a inicio</b><small>También puede decir «Añadir a pantalla de inicio»</small>','Toca <b>Agregar</b>, arriba'])}`:`<h2>Son dos toques</h2>${pasos(['Toca los tres puntos <b>⋮</b>, arriba a la derecha','Toca <b>Agregar a la pantalla principal</b><small>También puede decir «Instalar aplicación»</small>'])}`,boton('Ya está',cierra,'go'))};
  hoja('<img src="app-192.png" alt="" width="104" height="104"><h2>Ponlo en tu teléfono</h2><p>Queda en tu pantalla como una aplicación más. No pesa nada y, después de abrirlo una vez, funciona sin internet.</p>',
   boton('Ponerlo ahora',async()=>{suena([600]);if(!avisoApp)return como();const a=avisoApp;avisoApp=null;a.prompt();const r=await a.userChoice.catch(()=>({}));if(r.outcome=='accepted')hoja('<h2>¡Listo!</h2><p>Búscalo entre tus aplicaciones, con el nombre Mipymero.</p>',boton('Seguir jugando',cierra,'go'));else cierra()},'go'),boton('Jugar aquí',()=>{suena([500]);cierra()}))}
+
+</script><script>
+// LA CUENTA: correo y contraseña, obligada desde el día 3. La partida se guarda en el servidor y se sigue en cualquier teléfono.
+// La contraseña nunca sale del teléfono: se manda una clave sacada de ella. Si el servidor no responde, se deja jugar.
+let JUE; // lo pone juego.js: la partida, los botones y el menú
+const CTAS='https://elmipymero.pages.dev/u',CTAK='mipymero-u',DIAC=3,CONCTA=location.origin+'/'==CASA&&(!navigator.webdriver||!!window.PRUEBACTA)&&!!(window.crypto&&crypto.subtle);
+const hexa=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+const claveDe=async(c,p)=>{const e=new TextEncoder,k=await crypto.subtle.importKey('raw',e.encode(p),'PBKDF2',false,['deriveBits']);return hexa(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('mipymero:'+c),iterations:3e5},k,256))};
+const huella=t=>{let h=5381;for(let i=0;i<t.length;i++)h=(h*33^t.charCodeAt(i))>>>0;return h.toString(36)+t.length};
+const miCta=()=>{const c=lee(CTAK);return c&&/^[a-f0-9]{64}$/.test(c.t)?c:null},ponCta=c=>{try{c?localStorage.setItem(CTAK,JSON.stringify(c)):localStorage.removeItem(CTAK)}catch(e){}};
+// devuelve {s: estado, ...}; s=0 si no hubo manera de llegar
+async function pideCta(o,vivo){const a=new AbortController,t=setTimeout(()=>a.abort(),15e3);try{const r=await fetch(CTAS,{method:'POST',body:JSON.stringify(o),signal:a.signal,keepalive:!!vivo});return{s:r.status,...await r.json().catch(()=>({}))}}catch(e){return{s:0}}finally{clearTimeout(t)}}
+const conNeg=g=>!!(g&&g.S&&g.S.negs&&g.S.negs.length);
+const empacaG=g=>JSON.stringify({vista:g.vista,S:g.S,n:g.n,res:g.res,camb:g.camb,fin:g.fin,vistos:g.vistos});
+const abreG=t=>{try{const g=JSON.parse(t);return g&&g.S&&Array.isArray(g.S.negs)&&Number.isInteger(g.S.dia)&&sano(g)?g:null}catch(e){return null}};
+let subiendo=0,otraVez=0,cambiando=0;
+// sube la partida; si otro teléfono guardó después, pregunta
+async function subeCta(vivo){const c=miCta();if(!CONCTA||!c||cambiando||!conNeg(JUE.G))return;if(subiendo){otraVez=1;return}const d=empacaG(JUE.G),h=huella(d);if(h==c.h||d.length>2e5)return;subiendo=1;
+ const r=await pideCta({op:'guarda',t:c.t,v:c.v||0,dia:Math.min(99,JUE.G.S.dia),d},vivo&&d.length<6e4);subiendo=0;const n=miCta();if(!n||n.t!=c.t)return;
+ if(r.s==200)ponCta({...n,v:r.v,h});else if(r.s==409)return choca(r);else if(r.s==401){ponCta(null);exigeCta()}
+ if(otraVez){otraVez=0;subeCta()}}
+// cambia la partida de aquí por la de la cuenta, sin perder los finales de ninguna de las dos
+function trae(r,g){cambiando=1;const x={...g,vistos:{...JUE.G.vistos,...g.vistos},son:JUE.G.son,hist:[],albas:{}};try{localStorage.setItem(GUA,JSON.stringify(x))}catch(e){}ponCta({...miCta(),v:r.v,h:huella(r.d)});location.reload()}
+function choca(r){const g=abreG(r.d);if(!g)return;const aqui=conNeg(JUE.G);
+ if(!aqui)return trae(r,g);
+ if(document.getElementById('cta'))document.getElementById('cta').remove();
+ const q=hojaCta();q.pon(`<h2>Tienes dos partidas</h2><p>La de tu cuenta va por el día ${g.S.dia}. La de este teléfono va por el día ${JUE.G.S.dia}. Escoge una; la otra se borra.</p>`,
+  JUE.boton(`Seguir la del día ${g.S.dia}`,()=>trae(r,g),'go','','','La de tu cuenta'),
+  JUE.boton(`Seguir la del día ${JUE.G.S.dia}`,()=>{Object.assign(JUE.G.vistos,g.vistos);JUE.guarda();ponCta({...miCta(),v:r.v,h:''});q.quita();subeCta()},'','','','La de este teléfono'))}
+// al abrir el juego: ¿se siguió en otro teléfono?
+async function miraCta(){const c=miCta();if(!CONCTA||!c)return;const r=await pideCta({op:'lee',t:c.t,v:c.v||0});if(!miCta()||cambiando)return;if(r.s==401){ponCta(null);return exigeCta()}if(r.s!=200)return;
+ if(r.d){const g=abreG(r.d);if(g)return !conNeg(JUE.G)||huella(empacaG(JUE.G))==c.h?trae(r,g):choca(r)}subeCta()}
+const hojaCta=()=>{const d=document.createElement('div');d.id='cta';document.getElementById('app').append(d);return{d,quita:()=>d.remove(),pon:(h,...b)=>{d.innerHTML=`<div class="hoja">${h}<div></div></div>`;d.querySelector('.hoja').lastElementChild.append(...b.filter(Boolean));d.scrollTop=0}}};
+const CLASE='autocapitalize="none" autocorrect="off" spellcheck="false"';
+function abreCta(modo='crea',fuerza){if(document.getElementById('cta'))return;const q=hojaCta();let correo='';
+ const no=()=>fuerza?0:JUE.boton('Ahora no',()=>q.quita());
+ const bien=(r,c)=>ponCta({t:r.t,c,v:r.v||0,h:''});
+ const forma=(m,aviso='')=>{const T={crea:['Crea tu cuenta',fuerza?'Tu negocio va en serio. Ponle correo y contraseña para no perderlo.':'Guarda tu negocio y síguelo en cualquier teléfono.','Crear mi cuenta'],entra:['Entra a tu cuenta','Tu negocio te está esperando.','Entrar'],nueva:['Contraseña nueva','Escribe el código que te dimos cuando creaste la cuenta.','Cambiarla y entrar']}[m];
+  q.pon(`<h2>${T[0]}</h2><p>${T[1]}</p><form novalidate><label>Correo<input name="email" type="email" inputmode="email" autocomplete="${m=='crea'?'email':'username'}" maxlength="100" ${CLASE}></label>${m=='nueva'?`<label>Código<input name="cod" maxlength="12" autocomplete="off" ${CLASE}></label>`:''}<label>${m=='nueva'?'Contraseña nueva':'Contraseña'}<input name="password" type="password" autocomplete="${m=='entra'?'current-password':'new-password'}" maxlength="80" ${CLASE}></label><label class="mira"><input type="checkbox"> Ver la contraseña</label><p class="mal" role="alert"></p></form>${m=='crea'?'<p class="chi">Tu correo solo sirve para entrar. No te escribimos ni se lo damos a nadie. Puedes borrar tu cuenta en el menú.</p>':''}`);
+  const f=q.d.querySelector('form'),mal=f.querySelector('.mal'),e=f.elements;e.email.value=correo;mal.textContent=aviso;f.querySelector('[type=checkbox]').onchange=x=>{e.password.type=x.target.checked?'text':'password'};
+  const va=async ev=>{ev&&ev.preventDefault();if(ok.disabled)return;correo=e.email.value.trim().toLowerCase();const p=e.password.value;
+   if(!/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(correo)){mal.textContent='Ese correo no está bien escrito.';return e.email.focus()}
+   if(p.length<6){mal.textContent='La contraseña lleva 6 letras o números, por lo menos.';return e.password.focus()}
+   const cod=m=='nueva'?e.cod.value.toLowerCase().replace(/[^a-z0-9]/g,''):'';if(m=='nueva'&&cod.length!=8){mal.textContent='El código tiene 8 letras y números.';return e.cod.focus()}
+   ok.disabled=true;mal.textContent='Un momento…';const k=await claveDe(correo,p),r=await pideCta({op:m,c:correo,k,cod});ok.disabled=false;
+   if(r.s==200){bien(r,correo);if(r.cod)return codigo(r.cod,r);return dentro(r)}
+   if(r.s==0||r.s>=500)return sinLinea();
+   mal.textContent=r.s==409?'Ese correo ya tiene cuenta. Toca «Ya tengo cuenta».':r.s==401?(m=='nueva'?'El correo o el código no coinciden.':'El correo o la contraseña no coinciden.'):r.s==429?'Demasiados intentos. Prueba en 15 minutos.':'No se pudo. Revisa los datos.'};
+  const ok=JUE.boton(T[2],()=>va(),'go'),h=document.createElement('button');h.hidden=true;h.type='submit';f.append(h);f.onsubmit=va;
+  q.d.querySelector('.hoja').lastElementChild.append(...[ok,m!='crea'?JUE.boton('Crear una cuenta nueva',()=>{correo=e.email.value;forma('crea')}):JUE.boton('Ya tengo cuenta',()=>{correo=e.email.value;forma('entra')}),m=='entra'?JUE.boton('Olvidé la contraseña',()=>{correo=e.email.value;forma('nueva')}):0,no()].filter(Boolean))};
+ const codigo=(k,r)=>{const x=k.slice(0,4).toUpperCase()+'-'+k.slice(4).toUpperCase();q.pon(`<h2>Guarda este código</h2><p>Si olvidas la contraseña, es la única manera de recuperar tu cuenta. Hazle una captura.</p><p class="cod">${x}</p>`,JUE.boton('Ya lo guardé',()=>dentro(r),'go'),navigator.clipboard?JUE.boton('Copiarlo',()=>navigator.clipboard.writeText(x).then(()=>{q.d.querySelector('.cod').textContent='Copiado: '+x},()=>{})):0)};
+ const dentro=r=>{suena([523,659,784]);q.quita();if(r.d)return choca(r);subeCta();if(!document.getElementById('gal').hidden)JUE.menu()};
+ // sin servidor no se tranca a nadie: se vuelve a pedir al otro día del juego
+ const sinLinea=()=>q.pon('<h2>No hay conexión</h2><p>No pude llegar a donde se guardan las cuentas. Prueba otra vez o sigue jugando: te lo pido más adelante.</p>',JUE.boton('Probar otra vez',()=>forma(modo),'go'),JUE.boton('Seguir jugando',()=>{try{sessionStorage.setItem('mipymero-pase',JUE.G.S.dia)}catch(e){}q.quita()}));
+ forma(modo)}
+function exigeCta(){if(!CONCTA||miCta()||JUE.G.vista=='titulo'||JUE.G.vista=='fin'||!conNeg(JUE.G)||JUE.G.S.dia<DIAC)return;let p='';try{p=sessionStorage.getItem('mipymero-pase')}catch(e){}if(p==JUE.G.S.dia)return;abreCta('crea',1)}
+// lo que sale en el menú
+function verCta(){if(document.getElementById('cta'))return;const c=miCta();if(!c)return abreCta();const q=hojaCta(),lim=t=>t.replace(/[<>&]/g,'');
+ q.pon(`<h2>Mi cuenta</h2><p>Entraste con <b>${lim(c.c)}</b>. Tu partida se guarda sola.</p>`,JUE.boton('Volver al juego',()=>q.quita(),'go'),
+  JUE.boton('Cerrar sesión',async()=>{await subeCta();pideCta({op:'sale',t:c.t},1);ponCta(null);q.quita();exigeCta();if(!document.getElementById('gal').hidden)JUE.menu()}),
+  JUE.boton('Borrar mi cuenta',()=>q.pon('<h2>¿Borrar tu cuenta?</h2><p>Se borran tu correo y la partida guardada en la cuenta. No se puede deshacer. La partida de este teléfono se queda aquí.</p>',JUE.boton('No, dejarla',()=>q.quita(),'go'),JUE.boton('Sí, borrarla',async()=>{const r=await pideCta({op:'borra',t:c.t});if(r.s!=200&&r.s!=401)return q.pon('<h2>No se pudo borrar</h2><p>No hay conexión. Prueba más tarde.</p>',JUE.boton('Entendido',()=>q.quita(),'go'));ponCta(null);q.quita();exigeCta();if(!document.getElementById('gal').hidden)JUE.menu()}))))}
+if(CONCTA)document.addEventListener('visibilitychange',()=>{if(document.hidden)subeCta(1)});
 
 </script><script>
 const v=(x,s)=>typeof x=='function'?x(s):x,copia=o=>JSON.parse(JSON.stringify(o));
@@ -2281,8 +2343,8 @@ function elige(o){const pr=o.ad?0:precio(o,G.S),q0=bultos(G.S),n0=G.n,suc=!n0.st
  const a=total$(G.S),f0=G.S.fama,l0=G.S.lio,res=aplica(G.n,o,G.S),s1=x=>x>0?'+'+x:'−'+-x;G.paso='';G.camb=[G.S.fama!=f0&&'Fama '+s1(G.S.fama-f0),G.S.lio!=l0&&`Lío ${s1(G.S.lio-l0)}, vas por ${G.S.lio} de 10`].filter(Boolean).join(' · ');
  G.res=res;{const p=a-total$(G.S);G.mal=!o.ad&&(G.S.fama<f0||(suc?p>0||G.S.lio>l0||bultos(G.S)<q0:o.turno&&p>pr));G.dev=n0=='cuanto'&&!!G.S.f.dev}if(!res.r)return sigue();toque(total$(G.S)>a?'caja':G.mal?'mal':'hoja');G.vista='nota';ver()}
 function sigue(){const d=G.S.dia,n=llega(G.res,G.S);if(n.startsWith('fin:'))return fin(n.slice(4));
- G.n=n;G.vista='escena';if(G.S.dia!=d){anota({d:G.S.dia});G.albas[G.S.dia]={S:copia(G.S),n};delete G.albas[G.S.dia-5]}ver()}
-function fin(k){G.nuevo=!G.vistos[k];G.vistos[k]=1;G.fin=k;G.vista='fin';anota({d:G.S.dia,f:1});FIN[k].bien?suena([392,494,587,784]):suena([330,294,262,196],'sawtooth',.16);ver()}
+ G.n=n;G.vista='escena';if(G.S.dia!=d){anota({d:G.S.dia});G.albas[G.S.dia]={S:copia(G.S),n};delete G.albas[G.S.dia-5]}ver();if(G.S.dia!=d){subeCta();exigeCta()}}
+function fin(k){G.nuevo=!G.vistos[k];G.vistos[k]=1;G.fin=k;G.vista='fin';anota({d:G.S.dia,f:1});FIN[k].bien?suena([392,494,587,784]):suena([330,294,262,196],'sawtooth',.16);ver();subeCta()}
 const cap=s=>!s.f.plan?['Llena la planilla en Trámites',0]:!s.f.lic?[['','Licencia: sácate la foto en el parque','Licencia: consigue los sellos','Licencia: entrega los papeles','Licencia: busca el cuño'][paso(s)],4+paso(s)*4]:!s.negs.some(b=>b.n>1)?[`Pon un puesto en Tu negocio: $${SUBE[0]}`,20]:!s.f.mip?s.f.mipe?[s.dia<s.f.mipe?`La MIPYME sale el día ${s.f.mipe}`:'Firma la MIPYME en Trámites',40]:['Registra la MIPYME en Trámites: $450',35]:s.negs.length<3?[`Abre otro negocio en Trámites: ${s.negs.length} de 3`,45+s.negs.length*10]:s.su?metaSu(s):logrado(s)?[s.dia<51?'¡Llegaste! Escoge tu sueño en Tu casa':'¡Lo lograste! Ve a Trámites',100]:[`Junta $${META}: tienes $${total$(s)}`,Math.min(99,100*total$(s)/META)];
 const CALMA=matchMedia('(prefers-reduced-motion:reduce)');let andando=0,estaba='casa';
 function entra(k,n,i){if(andando||G.vista!='escena'||G.n!='mapa')return;suena([500]);const va=()=>{andando=0;estaba=k;const s=G.S;s.vi=s.vi||{};if(i!=null){s.sel=i;k='negocio'}s.vez=!s.vi[k];s.vi[k]=1;G.n=n||'l:'+k;ver()},y=$('yo'),p=$('mapa').pos&&$('mapa').pos[k];$('d3-'+k)?.classList.add('salta');
@@ -2309,7 +2371,7 @@ function mapa(){const s=G.S;ambiente('mapa',s.t);muestra(['mapa']);medidores();c
 addEventListener('resize',()=>{if(G.vista=='escena'&&G.n=='mapa'&&$('gal').hidden&&!andando)mapa()});
 const PROPIA=['cierre','cajaf','cambio','cadeca','alm','trato','cuanto','ajustes','prestado','cuentas','ayuda','agenda','arreglar','pintar','sueno'];
 function ver(){const S=G.S;
- if(G.vista=='titulo')return pinta('titulo','','<p class="kind">Demo 3</p><h1>Mipymero</h1><p>Empiezas vendiendo en la puerta de tu casa. Tienes 60 días para llegar a ser el más duro de La Habana, si la gente te deja.</p>',[G.hist.length?boton('Continuar',()=>{G.vista='escena';ver()},'go'):0,boton(G.hist.length?'Empezar de nuevo':'Empezar',nueva,G.hist.length?'':'go')]);
+ if(G.vista=='titulo')return pinta('titulo','','<p class="kind">Demo 3</p><h1>Mipymero</h1><p>Empiezas vendiendo en la puerta de tu casa. Tienes 60 días para llegar a ser el más duro de La Habana, si la gente te deja.</p>',[G.hist.length?boton('Continuar',()=>{G.vista='escena';ver()},'go'):0,boton(G.hist.length?'Empezar de nuevo':'Empezar',nueva,G.hist.length?'':'go'),CONCTA&&!miCta()?boton('Ya tengo cuenta',()=>abreCta('entra')):0]);
  if(G.vista=='fin'){const f=FIN[G.fin],alba=G.albas[S.dia-2]||G.albas[S.dia-1];return pinta('f_'+G.fin,f.b,`<p class="kind">${f.secreto?'Final secreto':f.bien?'¡Lo lograste!':'No se dio'} · ${G.nuevo?'final nuevo, ':''}llevas ${cuenta()} de ${total}</p><h2>${f.n}</h2><p>${v(f.p,S)}</p><p><b>Terminas el día ${Math.min(S.dia,DIAS)} con $${total$(S)}</b>${S.negs.length?`, ${S.negs.length} ${S.negs.length>1?'negocios':'negocio'}`:''} y fama ${S.fama} de 10.</p>`,[f.dias&&alba?adBoton('Segunda oportunidad','Vuelves unos días atrás',()=>{G.hist=[{S:copia(alba.S),n:alba.n}];pon(alba)},1):f.bien?boton('Cambiar la última decisión',atras,'go'):adBoton('Segunda oportunidad','Cambias la última decisión',atras,1),boton('Empezar de nuevo',nueva)])}
  if(G.vista=='nota'){const o=G.res;return pinta(o.a,o.b,`<p>${o.r}</p>${G.camb?`<p class="camb">${G.camb}</p>`:''}`,[boton('Seguir',()=>{suena([500]);sigue()},'go'),
   G.dev&&S.f.dev&&S.f.dev.n&&hayAd(S,'dev')?adBoton('Reclamar',`Devuelves ${S.f.dev.n} ${S.f.dev.n>1?'malas':'mala'} y te dan $${S.f.dev.g}`,()=>{const s=G.S,d=s.f.dev;gasta(s,'dev');s[d.de]+=d.g;{const t=ST(s,d.k),n=Math.min(t.m[0],d.n||0);t.m=[t.m[0]-n,t.m[1],t.m[2]];t.q-=n;s.st[d.k]=t}s.f.dev=0;G.dev=0;G.res.r=`Vuelves con la mala en la mano y con cara de no irte. Recoge ${d.n>1?`las ${d.n} malas`:'la mala'} y te devuelve $${d.g}, para que no espantes a los clientes.`;G.res.b='Está bien, está bien…';suena([523,659,784]);ver()}):0,
@@ -2325,14 +2387,15 @@ function menu(){const c=$('gal');if(!c.hidden)return ver();muestra(['gal']);
  c.innerHTML=`<div id="mops"></div><h2>Finales: ${cuenta()} de ${total}</h2><ul>${Object.entries(FIN).map(([k,f])=>G.vistos[k]?`<li>${dibuja('f_'+k,demo)}<div><strong>${f.n}</strong><br>${f.bien?'Lo lograste':'No se dio'}</div></li>`:`<li class="no"><div><b>?</b>${f.h}</div></li>`).join('')}</ul>
  <h2>Cómo se juega</h2><p>Cada día tiene tres turnos: mañana, tarde y noche. Los botones que gastan uno dicen «1 turno». Cuando se acaban, vas a tu casa a dormir y empieza otro día. Si quieres, puedes dormir antes.</p><p>Un empleado vende por ti cada día.</p><p>En el mapa puedes tocar «Banco» y «Caja fuerte», arriba, para ir directo. También «Fula».</p><p>Un fula es un dólar. Empieza a 800 pesos y cada día se mueve por rachas: sube, se calma, baja. Mira la gráfica y oye los rumores, que casi siempre aciertan. Compra barato y vende caro con el Yoni.</p><p>En el banco está la CADECA. Ahí el fula cuesta menos que en la calle, pero venden 20 al día, hay cola, no siempre alcanza y sin corriente no despachan.</p><p>La mercancía se compra una vez al día para cada negocio. Lo que te dicen de la calidad no siempre es verdad: revísala.</p>${HAYRED()?'<p>Los botones que dicen «Anuncio» te dan un premio por mirar uno. Son para el que quiera: el juego se puede ganar sin tocarlos.</p>':''}<p>Cada 7 días pagas la casa, el alquiler, los salarios y los impuestos.</p><p>El efectivo compra de todo, pero te lo pueden robar. En el banco está seguro, pero sacarlo cuesta. El Yoni lo cambia y se queda con una parte.</p><p>La fama trae clientes. Sin licencia sube el lío, y si llega a 10 puedes terminar preso.</p><p>Fíjate en los detalles. Lo que alguien dice hoy puede explicar lo que pasa dentro de una semana. En cada partida cambia quién es de confianza.</p><p>Esto es una historia inventada de humor. Los personajes y los negocios no son reales.</p>`;
  const dice=()=>G.son===true?'Sonido: todo':G.son?'Sonido: solo toques':'Sonido: apagado',son=boton(dice(),()=>{G.son=G.son===true?'toques':!G.son;son.firstChild.textContent=dice();guarda();suena([600]);ambiente()});
- $('mops').append(son,...(sePuede()?[boton('Ponerlo como app',()=>{ver();ofreceApp(boton)})]:[]),boton('Empezar de nuevo',nueva));c.scrollTop=0}
+ $('mops').append(son,...(CONCTA?[boton(miCta()?'Mi cuenta':'Crear cuenta o entrar',verCta)]:[]),...(sePuede()?[boton('Ponerlo como app',()=>{ver();ofreceApp(boton)})]:[]),boton('Empezar de nuevo',nueva));c.scrollTop=0}
 $('bgal').onclick=menu;
 // el iPhone hace zoom con dos dedos o con dos toques seguidos aunque se le pida que no
 for(const e of['gesturestart','gesturechange','dblclick'])document.addEventListener(e,x=>x.preventDefault(),{passive:false});
 document.addEventListener('touchmove',x=>{if(x.touches.length>1)x.preventDefault()},{passive:false});
 // una partida guardada puede estar en una pantalla que ya no existe: sigue en el mapa
 const sana=()=>{const m=n=>typeof n=='string'&&n!='mapa'&&!n.startsWith('fin:')&&!nodo(n)?'mapa':n;G.n=m(G.n);if(G.res&&G.res.go)G.res.go=m(G.res.go);for(const h of[...G.hist,...Object.values(G.albas||{})]){h.n=m(h.n);if(h.S)delete h.S.cpr}if(G.S)delete G.S.cpr};
-const arranca=d=>{if(d&&d.S&&'negs'in d.S)G={...G,...d};sana();if(G.hist.length&&G.S)anota({d:G.S.dia});ver();if(sePuede()&&(IPHONE||ANDROID)&&!navigator.webdriver&&!lee('mipymero-i'))ofreceApp(boton)};
+JUE={get G(){return G},boton,menu,guarda};
+const arranca=d=>{if(d&&d.S&&'negs'in d.S)G={...G,...d};sana();if(G.hist.length&&G.S)anota({d:G.S.dia});ver();exigeCta();miraCta();if(sePuede()&&(IPHONE||ANDROID)&&!navigator.webdriver&&!lee('mipymero-i')&&!document.getElementById('cta'))ofreceApp(boton)};
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>G);
 hot&&hot.ready?hot.ready(arranca):arranca(hot&&hot.data);
 }
