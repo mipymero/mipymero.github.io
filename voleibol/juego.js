@@ -1158,6 +1158,7 @@ function hudVivo(){
   let k='';const t=tac(),mio=suya(yo),ju=ra.fase==='juego',saco=ra.fase==='saque'&&ra.saq===ctl,solo=yo.puesto!==null,cerca=ctl&&Math.abs(ctl.x)<2.6;
   if(saco)k='saque';
   else if(ju&&plan){if(mio)k=plan.tipo==='manda'?'recibe':plan.tipo;else if(plan.e.i===1&&(plan.tipo==='ataque'||plan.tipo==='pase')&&(!solo||cerca))k='bloqueo'}
+  if(enEj()&&ent.d==='bloquear'&&k!=='bloqueo')k='';
   pintaBots();
   const tq=(a,c)=>t?a:c;
   const PI={

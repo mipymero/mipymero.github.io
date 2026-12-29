@@ -1,6 +1,6 @@
 // Banco de pruebas de escenarios: node visor.mjs <playa|urbana|estadio> <anime|arcade|hibrido> <salida.png> [camara: juego|bajo|lado|atras] [tiempo]
-import{createRequire}from'module';import{writeFileSync,mkdtempSync,readFileSync}from'fs';import{fileURLToPath}from'url';import path from'path';
-const req=createRequire('/tmp/claude-0/s/473772813281/scratchpad/tres3/package.json'),aqui=path.dirname(fileURLToPath(import.meta.url)),esb=req('esbuild');
+import{createRequire}from'module';import{writeFileSync,mkdtempSync,readFileSync}from'fs';import{fileURLToPath}from'url';import path from'path';import{tmpdir}from'os';
+const req=createRequire(process.env.TRES+'/package.json'),aqui=path.dirname(fileURLToPath(import.meta.url)),esb=req('esbuild');
 const[,,esc,est,sal,cam='juego',tm='2']=process.argv;
 const CAM={juego:[esc==='playa'?[-19.2,0,20.8]:[-21.5,0,23.3],esc==='playa'?[-.4,0,0]:[-.5,0,0],42],bajo:[[-6,-3,1.7],[4,1,1.6],55],lado:[[-3,-13,4.5],[1,0,1.2],50],atras:[[13,3,5],[-3,0,1],55]};
 const src=`import*as T from'three';import{Kit,ESTILOS}from'./comun.js';import{crea}from'./${esc}.js';
@@ -9,7 +9,7 @@ const K=new Kit(s,'${est}',2),w=crea(K,{L:${esc==='playa'?8:9},W:${esc==='playa'
 for(const[x,y]of[[-6,1],[-1,-1],[-4,3],[1,0],[6,-2],[6,2]]){const c=new T.CapsuleGeometry(.22,1.35,4,12);c.rotateX(Math.PI/2);const m=new T.Mesh(c,K.mat(x<0?'#1f5fd0':'#0f8a55'));m.position.set(x,y,.95);m.castShadow=true;s.add(m)}
 const c=new T.PerspectiveCamera(${CAM[cam][2]},innerWidth/innerHeight,.3,260);c.up.set(0,0,1);c.position.set(...${JSON.stringify(CAM[cam][0])});c.lookAt(...${JSON.stringify(CAM[cam][1])});
 const info={fiesta:0,pts:[7,5],sets:[1,0],viento:1};for(let i=0;i<10;i++)w.tick(${tm},.016,info);r.render(s,c);const t0=performance.now();w.tick(${tm},.016,info);window.ok={llamadas:r.info.render.calls,triangulos:r.info.render.triangles,texturas:r.info.memory.textures,tick_ms:+(performance.now()-t0).toFixed(2)};`;
-const o=await esb.build({stdin:{contents:src,resolveDir:aqui,loader:'js'},bundle:true,write:false,format:'iife',nodePaths:['/tmp/claude-0/s/473772813281/scratchpad/tres3/node_modules']});
-const dir=mkdtempSync('/tmp/claude-0/s/473772813281/scratchpad/vis-');writeFileSync(dir+'/i.html','<meta charset=utf-8><style>body{margin:0;overflow:hidden}</style><body><script>'+o.outputFiles[0].text.replace(/<\/script/g,'<\\/script')+'</script>');
+const o=await esb.build({stdin:{contents:src,resolveDir:aqui,loader:'js'},bundle:true,write:false,format:'iife',nodePaths:[process.env.TRES+'/node_modules']});
+const dir=mkdtempSync(tmpdir()+'/vis-');writeFileSync(dir+'/i.html','<meta charset=utf-8><style>body{margin:0;overflow:hidden}</style><body><script>'+o.outputFiles[0].text.replace(/<\/script/g,'<\\/script')+'</script>');
 const{chromium}=createRequire('/tmp/x.js')('playwright'),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),v=cam==='lado'?{width:844,height:480}:{width:430,height:860},p=await b.newPage({viewport:v});p.on('pageerror',e=>console.log('ERROR',e.stack.slice(0,500)));p.on('console',m=>['error','warning'].includes(m.type())&&!/GL Driver|GPU stall/.test(m.text())&&console.log(m.text().slice(0,400)));
 await p.goto('file://'+dir+'/i.html');await p.waitForFunction(()=>window.ok,null,{timeout:40000}).catch(()=>console.log('no terminó'));console.log(esc,est,cam,JSON.stringify(await p.evaluate(()=>window.ok)));await p.screenshot({path:sal});await b.close();(await import('fs')).rmSync(dir,{recursive:true});
