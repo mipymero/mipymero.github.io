@@ -3,12 +3,15 @@
 import PAGINA from './pagina.txt';
 import JUEGO from './juego.txt';
 import TRES from './tres.txt';   // la versión en 3D (/3d)
+import{Cuenta,cuentas}from'./cuentas.js';
+export{Cuenta};
 const CAB={'cache-control':'no-cache','x-content-type-options':'nosniff'};
 const MAX_GENTE=14,MAX_MSG=8192,VIVE=25000;
 export default{
   async fetch(q,env){
     const u=new URL(q.url),p=u.pathname.replace(/^\/voleibol(?=\/)/,'');
     if(p==='/salas')return env.SALAS.get(env.SALAS.idFromName('vestibulo')).fetch('https://x/lista');
+    const cu=/^\/cuenta\/([a-z]+)$/.exec(p);if(cu)return cuentas(q,env,cu[1]);
     const m=/^\/sala\/([A-Z]{4})$/.exec(p);
     if(m){
       if(q.headers.get('Upgrade')!=='websocket')return new Response('Falta websocket',{status:426});

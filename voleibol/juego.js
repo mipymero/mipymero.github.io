@@ -1759,7 +1759,7 @@ function pasoTuto(){            // corre dentro de la simulación
 }
 
 /* ---------- Pantallas ---------- */
-const CAPAS=['tut','ini','nums','tor','lig','entr','entO','eli','onl','sala','ayu','pau','fin','giro'];
+const CAPAS=['tut','ini','nums','tor','lig','entr','entO','eli','onl','sala','cue','ayu','pau','fin','giro'];
 function ver(q){for(const i of CAPAS)$(i).hidden=i!==q;$('hud').hidden=q!=='';if(q==='onl')listaSalas()}
 const guarda=()=>{try{localStorage.setItem('remate6x6',JSON.stringify(pref))}catch{}};
 const miPj=()=>clamp(pref.pj|0,0,6);
@@ -1826,7 +1826,7 @@ function final(w){
   const js=S.eq.flatMap(e=>e.j.map(p=>({p,e,t:p.est2.r+p.est2.b+p.est2.a}))).sort((a,c)=>c.t-a.t).slice(0,innerHeight<480?3:5);
   const f=(c,...x)=>el('tr',{},...x.map(q=>el(c,{},q)));
   $('finS').replaceChildren(el('table',{},f('th','Mejores','Rem.','Bloq.','Ases'),...js.map(({p,e})=>{const c=el('i'),n=el('b',{},c,p.nom||p.n);c.style.background=e.cam;return f('td',n,String(p.est2.r),String(p.est2.b),String(p.est2.a))})));
-  if(w.i===0)confeti();
+  if(w.i===0)confeti();cuSube(true);
 }
 /* --- en línea --- */
 function diOnl(t){$('onlT').textContent=t||''}
@@ -2224,6 +2224,107 @@ $('numB').onclick=()=>{ver('nums');pintaNums()};$('numX').onclick=()=>{ver('ini'
 $('torB').onclick=abreTor;$('torX').onclick=()=>{ver('ini');pintaIni()};
 $('torJ').onclick=()=>{if(!tor||tor.fin){nuevoTorneo();pintaTor();return}const g=leePartido();if(g&&g.to===1)empieza(g);else empieza(null,null,true)};
 {let t=0;$('torR').onclick=()=>{const n=$('torR');if(performance.now()-t>4000){t=performance.now();n.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{n.textContent='Abandonar torneo'},4000);return}t=0;n.textContent='Abandonar torneo';const g=leePartido();if(g&&g.to===1)borraPartido();tor=null;guardaTor();pintaTor()}}
+
+/* ---------- Cuenta ----------
+   Lo guardado vive en el teléfono; con cuenta, además se copia al servidor. Cada parte lleva la hora de su último cambio:
+   si dos teléfonos avanzan a la vez, se queda lo más nuevo de cada parte y los récords se suman por el más alto.
+   La contraseña no sale del teléfono: se manda una clave derivada. La sesión va en una galleta que esta página no puede leer. */
+const CU='remate-cuenta',CKS=['remate6x6','remate6x6-rachas',DN,PG,TG,TGO,LG];
+let cu=null,cuHay=false,cuVa=false,cuU=0,cuL=0,cuV='',cuCod='',cuMsg='',cuUltU='';
+try{const q=JSON.parse(localStorage.getItem(CU)||'null');if(q&&typeof q.u==='string'&&q.t&&q.h)cu=q}catch{}
+const cuG=()=>{try{cu?localStorage.setItem(CU,JSON.stringify(cu)):localStorage.removeItem(CU)}catch{}};
+const jso=s=>{try{return JSON.parse(s)}catch{return null}};
+const resu=s=>{if(s===null)return'';let h=5381;for(let i=0;i<s.length;i++)h=h*33^s.charCodeAt(i);return s.length+'.'+(h>>>0).toString(36)};
+function cuLee(k){            // como se guarda en la cuenta: sin lo que es de cada teléfono
+  let s=null;try{s=localStorage.getItem(k)}catch{}if(s===null||k!=='remate6x6')return s;
+  const o=jso(s)||{},q={};for(const c of Object.keys(o).sort())if(c!=='mudo'&&c!=='ligero')q[c]=o[c];return JSON.stringify(q)}
+function cuPon(k,s){try{if(s===null)localStorage.removeItem(k);else localStorage.setItem(k,k==='remate6x6'?JSON.stringify({...jso(s),tuto:1,mudo:pref.mudo,ligero:pref.ligero}):s)}catch{}}
+function cuMira(){let c=false,q=null;try{q=localStorage.getItem(CU)}catch{}
+  if(q===null){cu=null;return}            // el navegador borró lo guardado (u otra pestaña cerró la sesión): ese vacío no se sube
+  for(const k of CKS){const h=resu(cuLee(k));if(!h&&(k===DN||k.startsWith('remate6x6')&&k!==PG))continue;if(cu.h[k]!==h){if(cu.h[k]===undefined&&!h)continue;cu.h[k]=h;cu.t[k]=Date.now();cu.s=c=true}}if(c)cuG()}   // lo que cambió desde la última vez
+const cuDoc=()=>Object.fromEntries(CKS.filter(k=>cu.t[k]).map(k=>[k,[cu.t[k],cuLee(k)]]));
+async function cuPide(que,m={},vivo){
+  try{const r=await fetch('cuenta/'+que,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(m),credentials:'same-origin',keepalive:!!vivo});
+    const o=await r.json();return o&&typeof o==='object'?o:null}catch{return null}}
+async function cuClave(u,p){   // tarda a propósito: así no se puede adivinar probando millones
+  const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p.normalize('NFC')),'PBKDF2',false,['deriveBits']);
+  return[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('remate|'+u),iterations:600000},k,256))].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const cuUs=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function cuJunta(k,a,c){      // a: lo de aquí [hora, texto], c: lo de la cuenta
+  if(!a)return c;if(!c)return a;const n=a[0]>c[0]?a:c,o=n===a?c:a,x=jso(n[1]),y=jso(o[1]);if(a[1]===c[1]||!x||!y)return n;
+  const mx=(l,z=x)=>{for(const f of l)if((+y[f]||0)>(+z[f]||0))z[f]=y[f]};
+  if(k===DN&&Array.isArray(x.h)&&Array.isArray(y.h)){mx(['pj','g','me','r','b','a','d','km','mp']);const v=new Set(x.h.map(q=>q[0]));x.h=x.h.concat(y.h.filter(q=>!v.has(q[0]))).sort((q,w)=>w[0]-q[0]).slice(0,20)}
+  else if(k==='remate6x6')mx(['copas']);else if(k==='remate6x6-rachas')mx(Object.keys(y));else return n;
+  return[n[0],JSON.stringify(x)]}
+const cuQuieto=()=>!S.red&&!tut&&!ent&&S.modo!=='juego'&&['ini','cue','tut'].some(k=>!$(k).hidden);
+function cuPonTodo(v,d,m){     // deja el teléfono igual que el resultado m; true si algo cambió aquí
+  let c=false;cu.v=v;cu.s=false;for(const k of CKS){const q=m[k];if(!q)continue;
+    if(q[1]!==cuLee(k)){cuPon(k,q[1]);c=true}
+    cu.t[k]=q[0];cu.h[k]=resu(cuLee(k));if(!d[k]||d[k][1]!==q[1])cu.s=true}
+  cuG();return c}
+const cuRe=()=>{limpio();location.reload()};
+function cuTrae(r){            // llegó una copia más nueva de la cuenta: se junta con lo de aquí
+  if(!cuQuieto())return false;cuMira();if(!cu)return false;const a=cuDoc(),m={};for(const k of CKS){const q=cuJunta(k,a[k],r.d[k]);if(q)m[k]=q}
+  if(cuPonTodo(r.v,r.d,m)){cuRe();return true}return false}
+function cuFuera(t){if(cu)cuUltU=cu.u;cu=null;cuG();cuMsg=t||'';cuPinta()}
+async function cuSube(ya){     // manda lo nuevo
+  if(!cu||cuVa)return;cuMira();if(!cu||!cu.s||!ya&&Date.now()-cuU<25000)return;cuVa=true;cuU=Date.now();
+  const d=cuDoc(),r=await cuPide('guardar',{u:cu.u,v:cu.v,d},ya==='sale');cuVa=false;if(!cu)return;
+  if(r&&r.no){cuFuera('La sesión se cerró. Entra otra vez para seguir guardando.');return}
+  if(r&&r.choca){if(!cuTrae(r)&&cu&&cu.v===r.v)return cuSube(true);return}
+  if(r&&r.v){cu.v=r.v;cu.s=false;cu.g=Date.now();cuG();cuMira()}if(!cuV)cuPinta()}
+async function cuMiraNube(){   // al abrir o al volver al juego: ¿hay algo más nuevo?
+  if(!/^https?:$/.test(location.protocol)||!window.crypto||!crypto.subtle)return;cuL=Date.now();
+  const r=await cuPide('leer');if(!r||!(r.no||r.d))return;cuHay=true;$('cueB').hidden=false;$('nuC').hidden=!!cu||!r.no;
+  if(r.no){if(cu)cuFuera('La sesión se cerró. Entra otra vez para seguir guardando.');return}
+  if(!cu||cu.u!==r.u){cuEntra(r);return}
+  if(r.v>cu.v){cuTrae(r)}else cuSube(true)}
+const cuAlgo=()=>mis.pj>0||!!(lig||leePartido()||pref.copas);
+function cuEntra(r){           // recién entró en este teléfono
+  if(!cuQuieto())return;const nada={u:r.u,v:r.v,t:{},h:{},s:false,g:Date.now()};
+  const usa=()=>{cu=nada;for(const k of CKS)cuPon(k,r.d[k]?r.d[k][1]:null);cuPonTodo(r.v,r.d,r.d);cuRe()};
+  const deja=()=>{cu=nada;cuG();cuMira();for(const k of CKS)if(!cu.t[k]&&r.d[k])cu.t[k]=Date.now();cu.s=true;cuG();cuSube(true);cuVe('')};
+  if(!cuAlgo())return usa();
+  cuDos=[usa,deja,r];ver('cue');cuVe('dos')}
+let cuDos=null;
+const cuCuando=t=>{const m=(Date.now()-t)/6e4|0;return m<1?'hace un momento':m<60?`hace ${m} min`:m<1440?`hace ${m/60|0} h`:`el ${new Date(t).toLocaleDateString()}`};
+function cuVe(v){cuV=v;cuMsg='';cuPinta()}
+function cuPinta(){
+  $('cueB').classList.toggle('si',!!cu);if($('cue').hidden)return;
+  const C=$('cueC'),v=cuV||(cu?'yo':cuUltU?'entrar':'crear'),p=(t,c)=>el('p',{textContent:t,className:c||''}),b_=(t,f,c='sec')=>{const n=el('button',{type:'button',className:c,textContent:t});n.onclick=f;return n};
+  const campo=(id,t,o)=>el('label',{textContent:t},el('input',{id,autocapitalize:'none',spellcheck:false,required:true,...o}));
+  const msg=el('p',{id:'cueM',textContent:cuMsg});msg.setAttribute('role','alert');
+  const contra=(t,nueva)=>{const l=campo('cueP',t,{type:'password',autocomplete:nueva?'new-password':'current-password',maxLength:72}),i=l.lastChild,o=b_('Ver',()=>{const q=i.type==='password';i.type=q?'text':'password';o.textContent=q?'Ocultar':'Ver'});return el('div',{className:'jun'},l,o)};
+  const forma=(bot,hace,...h)=>{const f=el('form',{className:'col'},...h,msg,el('button',{className:'gr',textContent:bot}));f.onsubmit=async e=>{e.preventDefault();const q=f.lastChild;if(q.disabled)return;q.disabled=true;q.textContent='Un momento…';cuMsg='';const m=await hace(id=>f.querySelector('#'+id).value).catch(()=>'No se pudo. Prueba otra vez');q.disabled=false;q.textContent=bot;if(typeof m==='string'){cuMsg=m;msg.textContent=m}};return f};
+  const usu=()=>campo('cueU','Usuario',{autocomplete:'username',maxLength:16,value:cuUltU});
+  const revisa=(u,c)=>!/^[a-z0-9_]{3,16}$/.test(u)?'El usuario lleva de 3 a 16 letras o números, sin espacios':c.length<8?'La contraseña lleva 8 signos o más':c.toLowerCase()===u?'La contraseña no puede ser igual al usuario':'';
+  const RED='No hay conexión. Prueba otra vez';let h;$('cueX').hidden=v==='cod'||v==='dos';
+  if(v==='crear'||v==='entrar'){
+    const cr=v==='crear',ta=el('div',{className:'tres_ dosT'},...[['crear','Crear cuenta'],['entrar','Entrar']].map(([k,t])=>{const n=b_(t,()=>{const u=$('cueU');if(u)cuUltU=u.value;cuVe(k)},'');n.setAttribute('aria-pressed',k===v);return n}));
+    h=[ta,p(cr?'Tus récords, copas, liga, torneo y ajustes quedan a salvo aunque cambies de teléfono. Lo que ya ganaste se guarda también.':'Entra y sigues donde te quedaste.'),
+      forma(cr?'Crear cuenta':'Entrar',async q=>{const u=cuUltU=cuUs(q('cueU')),c=q('cueP'),m=cr?revisa(u,c):!u||!c?'Escribe tu usuario y tu contraseña':'';if(m)return m;const k=await cuClave(u,c);
+        if(cr){const n={u,v:0,t:{},h:{},s:false};if(!pref.nom){pref.nom=corto(q('cueU').trim());guarda()}cu=n;cuG();cuMira();const d=cuDoc();cu=null;const r=await cuPide('crear',{u,k,d});if(!r||r.e)cuG();if(!r)return RED;if(r.e)return r.e;
+          cu={...n,v:r.v,s:false,g:Date.now()};cuG();cuCod=r.r;cuVe('cod');return}
+        const r=await cuPide('entrar',{u,k});if(!r)return RED;if(r.e)return r.e;cuEntra(r)},usu(),contra('Contraseña',cr)),
+      cr?p('No pongas tu nombre completo ni tu correo como usuario.','peq'):b_('Olvidé mi contraseña',()=>{cuUltU=$('cueU').value;cuVe('olv')})]}
+  else if(v==='olv')h=[p('Escribe el código de recuperación que te dimos al crear la cuenta y una contraseña nueva. En los demás teléfonos tendrás que entrar otra vez.'),
+      forma('Cambiar contraseña',async q=>{const u=cuUltU=cuUs(q('cueU')),c=q('cueP'),m=revisa(u,c);if(m)return m;const r=await cuPide('recuperar',{u,r:q('cueR'),k:await cuClave(u,c)});if(!r)return RED;if(r.e)return r.e;cuDos=r;cuCod=r.r;cuVe('cod')},
+        usu(),campo('cueR','Código de recuperación',{autocomplete:'off',maxLength:24,autocapitalize:'characters',placeholder:'XXXX-XXXX-XXXX-XXXX'}),contra('Contraseña nueva',true)),b_('Volver a entrar',()=>cuVe('entrar'))];
+  else if(v==='cod'){const t=cuCod.match(/.{4}/g).join('-'),n=b_('Copiar',async()=>{try{await navigator.clipboard.writeText(`Remate. Usuario: ${cuUltU}. Código de recuperación: ${t}`);n.textContent='Copiado'}catch{n.textContent='Cópialo a mano'}});
+    h=[el('h3',{textContent:'Guarda este código'}),el('output',{id:'cueK',textContent:t}),p('Es la única forma de recuperar tu cuenta si olvidas la contraseña. No lo vamos a enseñar otra vez: anótalo o hazle una captura.'),el('div',{className:'pie'},n,b_('Ya lo guardé',()=>{const r=cuDos;cuCod='';cuDos=null;if(r)cuEntra(r);else cuVe('')},'gr'))]}
+  else if(v==='dos'){const n=jso((cuDos[2].d[DN]||[])[1])||{};
+    h=[el('h3',{textContent:'¿Con cuál sigues?'}),p('Este teléfono ya tiene partidas guardadas. Te quedas con una de las dos y la otra se borra.'),
+      b_(`Mi cuenta (${n.pj|0} partidos)`,()=>cuDos[0](),'gr'),b_(`Este teléfono (${mis.pj} partidos)`,()=>{const f=cuDos[1];cuDos=null;f()})]}
+  else if(v==='bor')h=[p('Se borran para siempre tu cuenta y su copia. Lo que está en este teléfono se queda.'),forma('Borrar mi cuenta',async q=>{const r=await cuPide('borrar',{k:await cuClave(cu.u,q('cueP'))});if(!r)return RED;if(r.e)return r.e;cuV='';cuFuera(r.no?'La sesión ya estaba cerrada.':'Cuenta borrada.')},contra('Tu contraseña')),b_('Cancelar',()=>cuVe(''))];
+  else h=[el('div',{className:'quien'},el('b',{textContent:cu.u}),el('span',{textContent:cu.s?'Falta guardar lo último. Se guarda solo cuando haya conexión.':cu.g?`Todo guardado ${cuCuando(cu.g)}`:'Todo guardado'})),p('Se guarda solo mientras juegas. En otro teléfono, entra con tu usuario y sigues donde ibas.'),msg,
+      b_('Guardar ahora',async()=>{await cuSube(true);if(cu&&cu.s){cuMsg='No hay conexión. Prueba otra vez';cuPinta()}},'gr'),
+      b_('Cerrar sesión',async()=>{await cuSube(true);if(!cu)return;if(cu.s||!await cuPide('salir')){cuMsg='Sin conexión no cierro la sesión, para que no pierdas lo último';cuPinta();return}
+        for(const k of CKS)if(k!=='remate6x6')cuPon(k,null);cuPon('remate6x6','{}');cu=null;cuG();cuRe()}),b_('Borrar cuenta',()=>cuVe('bor'))];
+  C.replaceChildren(...h)}
+$('cueB').onclick=$('nuC').onclick=()=>{ver('cue');cuVe('')};$('cueX').onclick=()=>{cuV='';cuMsg='';ver('ini');pintaIni()};
+setInterval(()=>{if(cu&&!document.hidden)cuSube()},10000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sale');else if(cuHay&&Date.now()-cuL>60000&&cuQuieto()&&(!cuV||cu))cuMiraNube()});
+if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 if(quiere3)import('./tres.js').then(m=>{R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
