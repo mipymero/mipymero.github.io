@@ -20,7 +20,7 @@ export function arranca(){
   const guarda=()=>{try{localStorage.setItem(GU,JSON.stringify(cfg))}catch{}};
   function limpia(){olvida();js.forEach(q=>q.quita());js.clear();if(esc)esc.traverse(o=>{o.geometry&&!o.isSkinnedMesh&&o.geometry.dispose();const m=o.material;m&&[].concat(m).forEach(q=>{for(const k in q)q[k]&&q[k].isTexture&&k!=='gradientMap'&&q[k].dispose();q.dispose()});o.isLight&&o.shadow&&o.shadow.map&&o.shadow.map.dispose()});if(esc&&esc.background&&esc.background.isTexture)esc.background.dispose()}
   function monta(S,L,W,fo){
-    limpia();const est=fo?'anime':cfg.est;esc=new T.Scene();K=new Kit(esc,est,fo?2:cfg.cal,!fo&&cfg.noche);vi.style.display=est==='cine'?'':'none';const E=K.E;r.toneMapping=E.tono;r.toneMappingExposure=E.exp;aros=[];puntos=[];
+    limpia();const est=fo?'hibrido':cfg.est;esc=new T.Scene();K=new Kit(esc,est,fo?2:cfg.cal,!fo&&cfg.noche);vi.style.display=est==='cine'?'':'none';const E=K.E;r.toneMapping=E.tono;r.toneMappingExposure=E.exp;aros=[];puntos=[];
     mundo=ESC[S.gim?'gim':S.fmt](K,{L,W});
     // pelota de paneles
     const tx=K.tela(512,256,(g,w,h)=>{g.fillStyle='#ffd23c';g.fillRect(0,0,w,h);const co=['#1d49b8','#fffdf6'];for(let i=0;i<6;i++){g.fillStyle=co[i%2];g.beginPath();const x=i*w/6;g.moveTo(x,0);g.bezierCurveTo(x+60,h*.3,x-40,h*.6,x+30,h);g.lineTo(x+72,h);g.bezierCurveTo(x+4,h*.6,x+100,h*.3,x+42,0);g.fill()}g.strokeStyle='#12203f66';g.lineWidth=3;for(let i=0;i<6;i++)for(const d of[0,42]){const x=i*w/6+d;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+(d?58:60),h*.3,x-(d?38:40),h*.6,x+30,h);g.stroke()}});

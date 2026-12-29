@@ -49,12 +49,16 @@ export class Cuenta extends DurableObject{
   async alarm(){if(!await this.ctx.storage.get('c'))await this.ctx.storage.deleteAll()}
 }
 
+export const CASAS=['https://mipymero.github.io'];      // el mismo juego en otra dirección
 const CAB={'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'};
 const galleta=v=>`remate=${v}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${v?34560000:0}`;
 export async function cuentas(q,env,que){
-  const da=(o,s=200,g)=>new Response(JSON.stringify(o),{status:s,headers:g===undefined?CAB:{...CAB,'set-cookie':galleta(g)}});
+  // desde la otra casa no viajan galletas: la llave va en el cuerpo y vuelve en la cabecera authorization
+  const or=q.headers.get('Origin'),otra=CASAS.includes(or),CA=otra?{...CAB,'access-control-allow-origin':or,vary:'Origin'}:CAB;
+  if(q.method==='OPTIONS'&&otra)return new Response(null,{status:204,headers:{...CA,'access-control-allow-methods':'POST','access-control-allow-headers':'content-type, authorization','access-control-max-age':'86400'}});
+  const da=(o,s=200,g)=>new Response(JSON.stringify(otra&&g!==undefined?{...o,llave:g}:o),{status:s,headers:g===undefined||otra?CA:{...CA,'set-cookie':galleta(g)}});
   if(q.method!=='POST'||!/^application\/json/.test(q.headers.get('content-type')||''))return da({e:'No'},405);
-  let h='';try{h=new URL(q.headers.get('Origin')).host}catch{}if(h!==new URL(q.url).host)return da({e:'No'},403);
+  let h='';try{h=new URL(or).host}catch{}if(!otra&&h!==new URL(q.url).host)return da({e:'No'},403);
   if(+q.headers.get('content-length')>400000)return da({e:'Muy grande'},413);
   let m;try{const t=await q.text();if(t.length>300000)throw 0;m=JSON.parse(t)}catch{return da({e:'No'},400)}
   const de=n=>env.CUENTAS.get(env.CUENTAS.idFromName(n)),kv=k=>typeof k==='string'&&/^[0-9a-f]{64}$/.test(k),us=u=>typeof u==='string'&&/^[a-z0-9_]{3,16}$/.test(u);
@@ -68,7 +72,7 @@ export async function cuentas(q,env,que){
     else r=await c.recuperar(String(m.r||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,20),m.k);
     if(r.e)return da(r);const{t,...o}=r;return da({u:m.u,...o},200,m.u+'.'+t);
   }
-  const g=/(?:^|;\s*)remate=([a-z0-9_]{3,16})\.([0-9a-f]{64})/.exec(q.headers.get('Cookie')||'');if(!g)return da({no:1});
+  const g=otra?/^Bearer ([a-z0-9_]{3,16})\.([0-9a-f]{64})$/.exec(q.headers.get('Authorization')||''):/(?:^|;\s*)remate=([a-z0-9_]{3,16})\.([0-9a-f]{64})/.exec(q.headers.get('Cookie')||'');if(!g)return da({no:1});
   const[,u,t]=g,c=de('u:'+u);let r;
   if(que==='leer'){r=await c.leer(t);return r.no?da(r,200,''):da({u,...r},200,u+'.'+t)}
   if(que==='guardar'){const d=datos(m.d);if(!d||!Number.isInteger(m.v))return da({e:'No pude leer tus partidas'},400);if(m.u!==u)return da({no:1});r=await c.guardar(t,m.v,d);return da(r)}

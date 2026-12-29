@@ -5,13 +5,14 @@ const FRAG=`varying vec2 vU;uniform sampler2D tA,tC,tN,tD;uniform vec2 px,luz;un
 float prof(vec2 u){float z=texture2D(tD,u).x*2.-1.;return 2.*cerca*lejos/(lejos+cerca-z*(lejos-cerca));}
 void main(){
   vec3 f=vec3(0.),br=vec3(0.);float n=0.;for(int i=0;i<44;i++){float a=float(i)*2.39996,q=sqrt((float(i)+.5)/44.);vec2 d=vec2(cos(a),sin(a))*q;vec3 c=texture2D(tA,vU+d*px*des).rgb;f+=c;n+=1.;vec3 g=texture2D(tA,vU+d*px*34.).rgb;br+=g*smoothstep(.72,1.05,dot(g,vec3(.3,.59,.11)));}
-  f/=n;br/=44.;f=mix(f,tono*(.35+dot(f,vec3(.33))),.12);f=pow(f,vec3(.94))*osc;
-  vec4 N=texture2D(tN,vU);float m=N.a;vec3 c=texture2D(tC,vU).rgb;
+  f/=n;br/=44.;f=mix(f,tono*(.35+dot(f,vec3(.33))),.05);f=pow(f,vec3(.94))*osc;
+  vec4 N=texture2D(tN,vU);float m=N.a;vec3 c=texture2D(tC,vU).rgb;if(solo<.5){c*=.98;c=c*(1.+c*.12)/(1.+c*.5);f*=.7;f=f*(1.+f*.1)/(1.+f*.42);f=mix(vec3(dot(f,vec3(.3,.59,.11))),f,.9);}
   // línea: contorno, cambios bruscos de profundidad y pliegues marcados
   float z=prof(vU),e=0.,co=0.,ma=0.;for(int i=0;i<8;i++){float a=float(i)*.7854;vec2 d=vec2(cos(a),sin(a))*px*1.25;vec4 q=texture2D(tN,vU+d);co=max(co,abs(q.a-m));ma=max(ma,q.a);if(q.a>.5&&m>.5){e=max(e,smoothstep(.035,.09,(prof(vU+d)-z)/z*3.));e=max(e,smoothstep(.75,1.25,distance(q.rgb,N.rgb)*1.6)*.55);}}
   float l=max(smoothstep(.2,.8,co),e*m);
-  float rim=m*(1.-texture2D(tN,vU+luz*px*filo).a)*smoothstep(0.,.4,m);
-  vec3 lum=c*(1.06+.0*c)+vec3(.0);lum=mix(lum,lum*tono*1.25,.1);lum+=rim*(vec3(1.,.86,.62)*.5+lum*.35);
+  l*=.42;
+  float rim=m*(1.-texture2D(tN,vU+luz*px*filo*mix(.5,1.,solo)).a)*smoothstep(0.,.4,m);
+  vec3 lum=c*(1.06+.0*c)+vec3(.0);lum=mix(lum,lum*tono*1.25,.1);lum+=rim*(vec3(1.,.86,.62)*.5+lum*.35)*mix(.45,1.,min(solo,1.));
   vec3 o=mix(f,lum,m);o=mix(o,mix(vec3(.06,.025,.05),c*.16,.45*m),l*.9);
   o+=br*(1.-o)*mix(.3,.1,m);o=mix(vec3(dot(o,vec3(.3,.59,.11))),o,1.06);
   if(mas>.5){gl_FragColor=vec4(vec3(max(m,l*.9)),1.);return;}if(solo>.5&&m<.99)o=mix(vec3(.05,.03,.02),lum,m);

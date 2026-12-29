@@ -1420,15 +1420,18 @@ const corto=(t,n=12)=>String(t??'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().sli
 function cola(t,a){if(S.red==='host')red.ev.push([++red.seq,S.t,t,a])}
 const num=(v,d=2)=>+(+v).toFixed(d),fin_=v=>typeof v==='number'&&isFinite(v)?v:0;
 // Dos medios de transporte con la misma forma: el servidor propio (/sala/…) o la sala en vivo de la página en Claude.
+/* El juego también vive en GitHub, que abre en redes donde la dirección del servidor no abre. Desde ahí las salas y las cuentas se piden al servidor de siempre. */
+const LEJOS=/\.github\.io$/.test(location.hostname),SRV=LEJOS?'https://remate.ramonabrahamlabrada.workers.dev/':'';
+const pideSalas=()=>{const a=new AbortController(),t=setTimeout(()=>a.abort(),9000);return fetch(SRV+'salas',{signal:a.signal}).then(r=>r.ok&&r.json()).catch(()=>null).finally(()=>clearTimeout(t))};
 async function medio(){
   if(red.medio)return red.medio;
   if(window.claude&&claude.use){const c=await Promise.race([claude.use('room'),new Promise(r=>setTimeout(r,8000))]).catch(()=>null);return red.medio=c?medioClaude(c):null}
-  if(/^https?:$/.test(location.protocol)){const ok=await fetch('salas').then(r=>r.ok&&r.json()).catch(()=>null);if(Array.isArray(ok))return red.medio=medioWS()}
+  if(/^https?:$/.test(location.protocol)){const ok=await pideSalas();if(Array.isArray(ok))return red.medio=medioWS()}
   return null;
 }
 function medioWS(){
-  const base=new URL('.',location.href);
-  return{enlace:true,salas:()=>fetch('salas').then(r=>r.json()).catch(()=>[]),
+  const base=new URL(SRV||'.',location.href);
+  return{enlace:true,salas:()=>pideSalas().then(l=>l||[]),
    abre(cod,host,f){
     /* El servidor presenta a los teléfonos y queda de respaldo. En cuanto se puede, cada invitado abre un canal directo (WebRTC)
        con quien creó la sala: sin orden ni reenvíos, porque una foto vieja no sirve. Por el servidor: '#' = señales, '?' y '=' = ping. */
@@ -1865,7 +1868,8 @@ const ICH={esc:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v12
    Gente: [quién, x, y, giro, pose, gesto, más]. Los giros van contra la cámara: 0 la mira de frente. */
 Object.assign(POSE,{ruego:{h:[-.03,0,.92],c:[.07,0,1.42],i:[.34,-.095,1.34],d:[.34,.095,1.34]},abraza:{h:[0,0,.94],c:[.02,.03,1.46],i:[.12,-.62,1.36],d:[.3,.2,1.62]},agarra:{h:[-.05,0,.9],c:[.04,0,1.42],i:[.42,-.15,1.2],d:[.42,.15,1.2]},
  menu:{h:[0,0,.94],c:[.01,0,1.47],i:[.05,-.27,.78],d:[.05,.39,.97],pi:[.02,-.16,0],pd:[-.03,.16,0]},cintura:{h:[0,0,.94],c:[.01,0,1.46],i:[.04,-.27,.93],d:[.04,.27,.93]},quieto:{h:[0,0,.94],c:[.02,0,1.46],i:[.05,-.25,.76],d:[.05,.25,.76]},puno:{h:[-.02,0,.93],c:[.04,0,1.45],i:[.05,-.28,.9],d:[.36,.17,1.2]},apunta:{h:[0,0,.94],c:[.07,0,1.46],i:[.04,-.28,.88],d:[.6,.1,1.24]},salta:{h:[0,0,.98],c:[.03,0,1.5],i:[.05,-.42,2.02],d:[.1,.36,2.1],pi:[-.34,-.13,.3],pd:[-.12,.15,.18]},anda:{h:[0,0,.93],c:[.07,0,1.45],i:[.2,-.25,.86],d:[-.14,.25,.86],pi:[-.24,-.09,.06],pd:[.26,.09,0]}});
-const JF=n=>({pi:[0,-.17,0],pd:[0,.17,0],g:GIRO[n]?[...GIRO[n],0]:[0,0,0],...POSE[n]});
+const MAF={puno:[null,[[0,1,.2],1.5,1.5]],apunta:[null,[[.1,.6,-.8],1.45,.05]],cintura:[[[.3,-1,-.2],.75,.6],[[.3,1,-.2],.75,.6]],ruego:[[[0,-1,0],.12,.1],[[0,1,0],.12,.1]],agarra:[[[0,-1,-.3],.9,.8],[[0,1,-.3],.9,.8]],menu:[null,[[.2,1,.55],.55,.45]],brazos:[[[-1,0,0],.35,.3],[[-1,0,0],.35,.3]]};      // manos de cada pose: a dónde mira la palma y cuánto se cierra
+const JF=n=>({m:MAF[n],pi:[0,-.17,0],pd:[0,.17,0],g:GIRO[n]?[...GIRO[n],0]:[0,0,0],...POSE[n]});
 const enF=(x,y,d,az,al,mz,f,la)=>[x-d*Math.cos(az),y-d*Math.sin(az),al,x,y,mz,f,la||0];     // cámara a d metros, mirando hacia az
 // dos viñetas con corte inclinado
 const PA=[[[0,0],[1,0],[1,.3],[0,.365]],[[0,.375],[1,.31],[1,.72],[0,.72]]],PB=[[[0,0],[1,0],[1,.36],[0,.3]],[[0,.31],[1,.37],[1,.72],[0,.72]]];
@@ -1912,14 +1916,12 @@ function revelaFoto(E,l){           // dibuja las viñetas de una frase en un ca
 function efecto(c,v,w,h,y0,d){       // lo que va encima a mano: líneas de velocidad, trama de puntos, destellos, sombra
   let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647,cx=w*.5,cy=y0+h*(v.q?.5:.36),R_=Math.hypot(w,h),col=v.col||'#ffffff';
   const rayos=(n,r0,a,co)=>{c.fillStyle=co;c.globalAlpha=a;for(let i=0;i<n;i++){const t=i/n*6.283+r()*.07,b=(.004+r()*.017),q=r0*(.85+r()*.5),X=Math.max(w*.62,Math.min(w,h)*.6);c.beginPath();c.moveTo(cx+Math.cos(t)*X*q,cy+Math.sin(t)*X*q*1.25);c.lineTo(cx+Math.cos(t-b)*R_,cy+Math.sin(t-b)*R_);c.lineTo(cx+Math.cos(t+b)*R_,cy+Math.sin(t+b)*R_);c.fill()}c.globalAlpha=1};
-  const puntos=(co,a)=>{const p=7*d;c.fillStyle=co;c.globalAlpha=a;for(let j=0;j*p*.87<h*.5;j++)for(let i=-1;i*p<w+p;i++){const q=p*.46*(1-j*p*.87/(h*.5));if(q>.4){c.beginPath();c.arc(i*p+(j%2)*p/2,y0+j*p*.87,q,0,7);c.fill()}}c.globalAlpha=1};
-  const dest=(x,y,q,a)=>{c.globalAlpha=a;c.fillStyle='#fff';c.beginPath();for(let i=0;i<8;i++){const t=i*Math.PI/4,k=i%2?q*.13:q;c.lineTo(x+Math.cos(t)*k,y+Math.sin(t)*k)}c.fill();c.globalAlpha=1};
   const borde=(co,a)=>{const G_=c.createRadialGradient(cx,cy,Math.min(w,h)*.35,cx,cy,R_*.62);G_.addColorStop(0,co+'00');G_.addColorStop(1,co);c.globalAlpha=a;c.fillStyle=G_;c.fillRect(0,y0,w,h);c.globalAlpha=1};
-  if(v.fx==='rayos'){borde(col,.75);rayos(90,.98,.85,'#ffffff');rayos(40,1.12,.8,'#17101f')}
-  if(v.fx==='golpe'){if(v.col)borde(col,.8);rayos(64,1.05,.8,'#ffffff');rayos(26,1.2,.7,'#17101f')}
-  if(v.fx==='trama'){puntos('#17101f',.3)}
-  if(v.fx==='sombra'){borde('#14120f',.8);puntos('#100e0c',.35)}
-  if(v.fx==='brillo'||v.fx==='confeti'){const G_=c.createLinearGradient(w,y0,w*.2,y0+h*.6);G_.addColorStop(0,'#fff3c488');G_.addColorStop(1,'#fff3c400');c.globalCompositeOperation='screen';c.fillStyle=G_;c.fillRect(0,y0,w,h);for(let i=0;i<26;i++){c.globalAlpha=.1+r()*.22;c.fillStyle='#ffe9b0';c.beginPath();c.arc(r()*w,y0+r()*h*.75,(2+r()*13)*d,0,7);c.fill()}c.globalCompositeOperation='source-over';for(let i=0;i<9;i++)dest(r()*w,y0+r()*h*.55,(5+r()*13)*d,.9)}
+  if(v.fx==='rayos'){borde(col,.5);rayos(60,1.1,.3,'#ffffff')}      // sin tramas ni rayas negras: que parezca una foto, no una viñeta
+  if(v.fx==='golpe'){if(v.col)borde(col,.5);rayos(44,1.18,.28,'#ffffff')}
+  if(v.fx==='trama')borde('#0d0b09',.45);
+  if(v.fx==='sombra'){borde('#14120f',.8)}
+  if(v.fx==='brillo'||v.fx==='confeti'){const G_=c.createLinearGradient(w,y0,w*.2,y0+h*.6);G_.addColorStop(0,'#fff3c488');G_.addColorStop(1,'#fff3c400');c.globalCompositeOperation='screen';c.fillStyle=G_;c.fillRect(0,y0,w,h);for(let i=0;i<26;i++){c.globalAlpha=.1+r()*.22;c.fillStyle='#ffe9b0';c.beginPath();c.arc(r()*w,y0+r()*h*.75,(2+r()*13)*d,0,7);c.fill()}c.globalCompositeOperation='source-over';}
   if(v.fx==='confeti')for(let i=0;i<70;i++){c.save();c.translate(r()*w,y0+r()*h*.72);c.rotate(r()*6);c.scale(1,.35+r()*.65);c.fillStyle=['#ff6a1f','#ffd23c','#2f7be0','#fffdf6','#e2263c','#2ee07a'][r()*6|0];const q=(3+r()*5)*d;c.fillRect(-q,-q*.6,q*2,q*1.2);c.restore()}
 }
 function ponFoto(){                  // muestra la de esta frase y va revelando la siguiente mientras se lee
@@ -2582,8 +2584,11 @@ function cuMira(){let c=false,q=null;try{q=localStorage.getItem(CU)}catch{}
   for(const k of CKS){const h=resu(cuLee(k));if(!h&&(k===DN||k.startsWith('remate6x6')&&k!==PG))continue;if(cu.h[k]!==h){if(cu.h[k]===undefined&&!h)continue;cu.h[k]=h;cu.t[k]=Date.now();cu.s=c=true}}if(c)cuG()}   // lo que cambió desde la última vez
 const cuDoc=()=>Object.fromEntries(CKS.filter(k=>cu.t[k]).map(k=>[k,[cu.t[k],cuLee(k)]]));
 async function cuPide(que,m={},vivo){
-  try{const r=await fetch('cuenta/'+que,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(m),credentials:'same-origin',keepalive:!!vivo});
-    const o=await r.json();return o&&typeof o==='object'?o:null}catch{return null}}
+  try{let l=LEJOS&&localStorage.getItem(LLA);const r=await fetch(SRV+'cuenta/'+que,{method:'POST',headers:{'content-type':'application/json',...(l?{authorization:'Bearer '+l}:{})},body:JSON.stringify(m),credentials:'same-origin',keepalive:!!vivo});
+    const o=await r.json();if(!o||typeof o!=='object')return null;
+    if(LEJOS&&'llave'in o){if(o.llave)localStorage.setItem(LLA,o.llave);else localStorage.removeItem(LLA);delete o.llave}      // desde otra dirección no hay galleta: la llave de la sesión se guarda aquí
+    return o}catch{return null}}
+const LLA='remate-llave';
 async function cuClave(u,p){   // tarda a propósito: así no se puede adivinar probando millones
   const e=new TextEncoder(),k=await crypto.subtle.importKey('raw',e.encode(p.normalize('NFC')),'PBKDF2',false,['deriveBits']);
   return[...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:e.encode('remate|'+u),iterations:600000},k,256))].map(x=>x.toString(16).padStart(2,'0')).join('')}

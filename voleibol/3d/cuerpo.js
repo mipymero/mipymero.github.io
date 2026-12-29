@@ -1,6 +1,6 @@
 // Cuerpo de los jugadores: se esculpe al cargar con volúmenes suaves (nada de Blender) y se convierte en malla con huesos.
 import{BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute}from'three';
-import{huesos,REPOSO}from'./huesos.js';
+import{huesos,manos as huesosM,MANO,REPOSO}from'./huesos.js';
 const mez=(a,b,t)=>a+(b-a)*t,cl=v=>v<0?0:v>1?1:v;
 const punto=(a,b,t)=>[mez(a[0],b[0],t),mez(a[1],b[1],t),mez(a[2],b[2],t)];
 // tramo redondo que cambia de grueso
@@ -10,7 +10,7 @@ const une=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h
 // cono con las puntas cortadas en seco: así las mangas y el short terminan en un borde de tela
 const cono=(a,b,r1,r2)=>{const X=b[0]-a[0],Y=b[1]-a[1],Z=b[2]-a[2],l=Math.hypot(X,Y,Z),u=[X/l,Y/l,Z/l];return(x,y,z)=>{const q=(x-a[0])*u[0]+(y-a[1])*u[1]+(z-a[2])*u[2],d=Math.hypot(x-a[0]-u[0]*q,y-a[1]-u[1]*q,z-a[2]-u[2]*q)-mez(r1,r2,cl(q/l));return Math.max(d,q-l,-q)}};
 export const CORTE={manga:.33,short:.53,falda:.885,media:.6};   // dónde terminan la manga (del brazo entero), el short (del muslo), la camiseta (altura) y la media (de la pierna)
-export function cuerpo(arena,manos=1,cal=1,fem=0){
+export function cuerpo(arena,gm=1,cal=1,fem=0){
   const PASO=[.028,.0225,.0175][cal],H=huesos(REPOSO),o=H.map(h=>h[3]),[cad,pec,cab,hI,hD,cI,cD,mI,mD,kI,kD,pI,pD]=o,V=[],ex=[];   // V: [forma, suavidad]
   const eje=(i,l)=>[o[i][0]+H[i][1][0]*l,o[i][1]+H[i][1][1]*l,o[i][2]+H[i][1][2]*l],mu=fem?.84:1,s_=v=>Math.sign(v);
   // --- piel: cuello, trapecio y lo que asoma del pecho
@@ -25,10 +25,7 @@ export function cuerpo(arena,manos=1,cal=1,fem=0){
   // --- brazos
   for(const[h,c,b]of[[hI,cI,5],[hD,cD,6]]){const m=eje(b,.34),d=[(m[0]-c[0])/.34,(m[1]-c[1])/.34,(m[2]-c[2])/.34],q=(t,x=0,y=0)=>[m[0]+d[0]*t+x,m[1]+d[1]*t+y,m[2]+d[2]*t],P=(t,x=0,z=0)=>{const p=punto(h,c,t);return[p[0]+x,p[1],p[2]+z]};
     V.push([bola([h[0]-.002,h[1]+s_(h[1])*.012,h[2]-.012],[.074*mu,.07*mu,.076*mu]),.055],[tramo(h,c,.057*mu,.043*mu),.05],[tramo(P(.36,.016),P(.74,.012),.043*mu,.036*mu),.03],[tramo(P(.3,-.018),P(.62,-.014),.043*mu,.034*mu),.03]);
-    V.push([tramo(punto(c,m,.02),punto(c,m,.3),.043*mu,.049*mu),.03],[tramo(punto(c,m,.3),m,.049*mu,.0285*mu),.03]);
-    const g=manos;V.push([tramo(q(.02),q(.078*g),.029*g,.038*g),.03]);
-    if(cal<2)for(const e of[-.016,.016])V.push([tramo(q(.075*g,e*g),q(.15*g,e*1.1*g),.023*g,.018*g),.02]);else for(let i=0;i<4;i++){const l=[.15,.168,.162,.14][i]*g,e=(i-1.5)*.0215*g;V.push([tramo(q(.075*g,e),q(l,e*1.25),.0135*g,.0105*g),.011])}
-    V.push([tramo(q(.03,.02*g),q(.092*g,.06*g),(cal<2?.018:.0155)*g,(cal<2?.016:.012)*g),.02]);
+    V.push([tramo(punto(c,m,.02),punto(c,m,.3),.043*mu,.049*mu),.03],[tramo(punto(c,m,.3),m,.049*mu,.027*mu),.03]);
     if(!arena){const t=CORTE.manga*2;ex.push(cono(punto(h,c,-.02),P(t),.07*mu,(fem?.079:.092)))}
     if(!arena)ex.push(cono(punto(c,m,.86),punto(c,m,.97),.0365*mu,.0355*mu))}      // muñequera
   // --- piernas
@@ -67,5 +64,33 @@ export function cuerpo(arena,manos=1,cal=1,fem=0){
     zo[q*3]=bra?1:z<.87?-1:0;zo[q*3+1]=bra?la:z<.87?cl((mu[2]-z)/(mu[2]-pi[2])):0;
     let oc=0;for(const e of[.035,.1]){const v=f(x+a/l*e,y+b/l*e,z+c/l*e);oc+=Math.max(0,e-v)/e}zo[q*3+2]=1-Math.min(1,oc/1.5)}      // sombra propia: axilas, bajo la camiseta, entre las piernas
 
-  const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setAttribute('normal',new Float32BufferAttribute(nor,3));g.setAttribute('skinIndex',new Uint16BufferAttribute(si,4));g.setAttribute('skinWeight',new Float32BufferAttribute(sw,4));g.setAttribute('zona',new Float32BufferAttribute(zo,3));g.setIndex(tri);
+  // manos: palma, cuatro dedos y pulgar, cada uno con su forma, pegados a la muñeca
+  const MA=mano(cal),HM=huesosM(H,[[0,0,0],[0,0,0]],gm),P2=[],N2=[],S2=[],W2=[],Z2=[];
+  for(let l=0;l<2;l++){const h=HM[l*5],e=l?1:-1,b=n+P2.length/3,R=(x,y,z,t)=>[0,1,2].map(i=>h[0][i]*x+h[1][i]*y+h[2][i]*z+(t?h[3][i]:0));
+    for(const q of MA.v){P2.push(...R(q[0]*gm,q[1]*gm,q[2]*e*gm,1));N2.push(...R(q[3],q[4],q[5]*e));const B=13+l*5;S2.push(B+q[6],B+q[7],0,0);W2.push(1-q[8],q[8],0,0);Z2.push(1,1.1,q[9])}
+    for(let i=0;i<MA.t.length;i+=3)l?tri.push(b+MA.t[i],b+MA.t[i+1],b+MA.t[i+2]):tri.push(b+MA.t[i],b+MA.t[i+2],b+MA.t[i+1])}
+  const mas=(a,b,C)=>{const r=new C(a.length+b.length);r.set(a);r.set(b,a.length);return r};
+  const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(mas(pos,P2,Float32Array),3));g.setAttribute('normal',new Float32BufferAttribute(mas(nor,N2,Float32Array),3));g.setAttribute('skinIndex',new Uint16BufferAttribute(mas(si,S2,Uint16Array),4));g.setAttribute('skinWeight',new Float32BufferAttribute(mas(sw,W2,Float32Array),4));g.setAttribute('zona',new Float32BufferAttribute(mas(zo,Z2,Float32Array),3));g.setIndex(tri);
   return g}
+/* Una mano en su propio espacio: y hacia los dedos, z hacia el pulgar, la palma mira a -x. Devuelve puntos [x,y,z, normal, hueso, hueso, mezcla, sombra] y triángulos. */
+const MN={};
+function mano(cal){
+  if(MN[cal])return MN[cal];const v=[],t=[],LA=[7,10,14][cal];
+  // tubo: anillos [centro, medio ancho en z, medio grueso en x, huesos y mezcla], cerrado en la punta
+  const tubo=(an,lados,dir)=>{const b=v.length,n=lados;an.forEach(([c,w,h,hu,so=1,fo=2.2])=>{const d=dir(c);for(let i=0;i<n;i++){const a=i/n*6.2832,C=Math.cos(a),S=Math.sin(a),k=Math.pow(Math.abs(C)**fo+Math.abs(S)**fo,-1/fo),x=S*k*h,z=C*k*w;v.push([c[0]+x*d[1],c[1]-z*d[2]-x*d[0],c[2]+z*d[1],0,0,0,...hu,so])}});
+    const m=an.length;for(let j=0;j<m-1;j++)for(let i=0;i<n;i++){const p=b+j*n+i,q=b+j*n+(i+1)%n;t.push(p,q,p+n,q,q+n,p+n)}
+    const u=an[m-1],w=v.length;v.push([...u[0],0,0,0,...u[3],1]);for(let i=0;i<n;i++)t.push(b+(m-1)*n+i,b+(m-1)*n+(i+1)%n,w)
+    // normales
+    const N=v.slice(b).map(()=>[0,0,0]);for(let i=T0;i<t.length;i+=3){const[A,B,D]=[v[t[i]],v[t[i+1]],v[t[i+2]]],e=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],f=[D[0]-A[0],D[1]-A[1],D[2]-A[2]],r=[e[1]*f[2]-e[2]*f[1],e[2]*f[0]-e[0]*f[2],e[0]*f[1]-e[1]*f[0]];for(const q of[t[i],t[i+1],t[i+2]])r.forEach((x,k)=>N[q-b][k]+=x)}
+    N.forEach((q,i)=>{const l=Math.hypot(...q)||1;for(let k=0;k<3;k++)v[b+i][3+k]=q[k]/l});T0=t.length};let T0=0;
+  const rec=()=>[0,1,0],P=[0,0,0];
+  // palma: muñeca angosta, se abre hasta los nudillos; abultada del lado del pulgar
+  tubo([[-.022,.0265,.0225],[-.004,.0262,.0205],[.012,.029,.0195],[.03,.034,.0192],[.05,.0385,.018],[.068,.0408,.0162],[.083,.041,.0142],[.0945,.0395,.0118],[.101,.034,.0078]].map(([y,w,h],i)=>[[-.0015,y,.001],w,h,P,i>6?.86:1,2.7]),LA+4,rec);
+  // dedos: tres falanges con nudillos marcados y yema redonda
+  const {ny,fa}=MANO,dedo=(z0,l,r,ab,H1,H2,sb)=>{const d=[0,Math.cos(ab),Math.sin(ab)],p=k=>[-.001+.0012*Math.sin(k*3.1),ny-.012+sb+(l+.012)*d[1]*k,z0+(l+.012)*d[2]*k],an=[];
+    for(const[k,e]of[[0,.96],[.14,1.05],[.26,.97],[.4,.93],[.475,1.02],[.55,.95],[.64,.88],[.73,.93],[.82,.88],[.9,.84],[.955,.68],[.99,.36]]){const c=p(k),y=c[1],m1=cla((y-ny+.009)/.018),m2=cla((y-ny-fa+.008)/.016);an.push([c,r*e,r*e*.96,m2>0?[H1,H2,m2]:[0,H1,m1],.8+.2*Math.min(1,k*3)])}tubo(an,LA-2,()=>d)};
+  dedo(.0295,.071,.0094,.075,3,4,-.002);dedo(.0098,.079,.0097,.018,1,2,.002);dedo(-.0098,.073,.0092,-.035,1,2,-.001);dedo(-.0285,.057,.0081,-.1,1,2,-.008);
+  // pulgar: nace en la base de la palma y abre hacia un lado y hacia dentro
+  {const A=[-.005,.012,.015],B=[-.012,.047,.043],C=[-.016,.078,.058],D=[-.0175,.101,.0625],me=(a,b,k)=>a.map((q,i)=>q+(b[i]-q)*k),an=[[A,.0165,.015],[me(A,B,.5),.0168,.0155],[me(A,B,.85),.0142,.0132],[B,.0128,.012],[me(B,C,.45),.0112,.0105],[C,.0116,.0107],[me(C,D,.4),.0112,.0098],[me(C,D,.75),.0096,.0082],[D,.0052,.0045]].map(([c,w,h])=>[c,w,h,P,.95]);tubo(an,LA-1,()=>{const x=[C[0]-A[0],C[1]-A[1],C[2]-A[2]],l=Math.hypot(...x);return x.map(q=>q/l)})}
+  return MN[cal]={v,t}}
+const cla=x=>x<0?0:x>1?1:x;

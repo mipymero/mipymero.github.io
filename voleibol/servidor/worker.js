@@ -3,19 +3,19 @@
 import PAGINA from './pagina.txt';
 import JUEGO from './juego.txt';
 import TRES from './tres.txt';   // la versión en 3D (/3d)
-import{Cuenta,cuentas}from'./cuentas.js';
+import{Cuenta,cuentas,CASAS}from'./cuentas.js';
 export{Cuenta};
 const CAB={'cache-control':'no-cache','x-content-type-options':'nosniff'};
 const MAX_GENTE=14,MAX_MSG=8192,VIVE=25000;
 export default{
   async fetch(q,env){
     const u=new URL(q.url),p=u.pathname.replace(/^\/voleibol(?=\/)/,'');
-    if(p==='/salas')return env.SALAS.get(env.SALAS.idFromName('vestibulo')).fetch('https://x/lista');
+    if(p==='/salas')return env.SALAS.get(env.SALAS.idFromName('vestibulo')).fetch('https://x/lista').then(r=>{const o=q.headers.get('Origin');if(!CASAS.includes(o))return r;r=new Response(r.body,r);r.headers.set('access-control-allow-origin',o);r.headers.set('vary','Origin');return r});
     const cu=/^\/cuenta\/([a-z]+)$/.exec(p);if(cu)return cuentas(q,env,cu[1]);
     const m=/^\/sala\/([A-Z]{4})$/.exec(p);
     if(m){
       if(q.headers.get('Upgrade')!=='websocket')return new Response('Falta websocket',{status:426});
-      const o=q.headers.get('Origin');if(o&&new URL(o).host!==u.host)return new Response('Origen no permitido',{status:403});
+      const o=q.headers.get('Origin');if(o&&!CASAS.includes(o)&&new URL(o).host!==u.host)return new Response('Origen no permitido',{status:403});
       return env.SALAS.get(env.SALAS.idFromName('sala-'+m[1])).fetch(q);
     }
     if(p==='/'||p==='/index.html'||p==='/3d')return new Response(PAGINA,{headers:{...CAB,'content-type':'text/html; charset=utf-8'}});

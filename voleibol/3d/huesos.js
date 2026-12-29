@@ -4,7 +4,8 @@ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b,k=1)=>[a[0]+b[0]*k,a[1
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cruz=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const uni=a=>{const n=Math.hypot(...a)||1;return[a[0]/n,a[1]/n,a[2]/n]};
 export{sub,add,dot,cruz,uni};
-export const HUESO=['cadera','pecho','cabeza','brazoI','brazoD','anteI','anteD','musloI','musloD','piernaI','piernaD','pieI','pieD'];
+export const HUESO=['cadera','pecho','cabeza','brazoI','brazoD','anteI','anteD','musloI','musloD','piernaI','piernaD','pieI','pieD',
+  'manoI','dedoI','puntaI','indiceI','yemaI','manoD','dedoD','puntaD','indiceD','yemaD'];
 export const TOB=.075;                         // altura del tobillo sobre el piso
 // codo o rodilla: dos tramos iguales que llegan de a hasta q, doblados hacia `h`
 export function dobla(a,q,l,h){
@@ -32,3 +33,17 @@ export function huesos(J,mira=[0,0],punta=0){
   return o}
 const s=Math.SQRT1_2;
 export const REPOSO={h:[0,0,.95],c:[0,0,1.46],i:[.03,-.185-.67*s,1.43-.67*s],d:[.03,.185+.67*s,1.43-.67*s],pi:[0,-.1,.95-.932-TOB],pd:[0,.1,.95-.932-TOB]};
+/* Manos: cinco huesos cada una (palma, dedos, puntas, índice y su punta). ma = [[hacia dónde mira la palma, doblez, doblez del índice] izquierda, derecha].
+   El doblez va de 0 (abierta) a 1.6 (puño). */
+export const MANO={ny:.092,fa:.036};         // dónde empiezan los dedos y a qué distancia doblan
+const eje=(h,p)=>[0,1,2].map(i=>h[3][i]+h[0][i]*p[0]+h[1][i]*p[1]+h[2][i]*p[2]);
+const giraY=([X,Y,Z],a,O)=>{const c=Math.cos(a),s=Math.sin(a);return[add(add([0,0,0],X,c),Z,-s),Y,add(add([0,0,0],X,s),Z,c),O]};
+const giraZ=([X,Y,Z],a,O)=>{const c=Math.cos(a),s=Math.sin(a);return[add(add([0,0,0],X,c),Y,s),add(add([0,0,0],X,-s),Y,c),Z,O]};
+export function manos(H,ma,g=1){
+  const r=[];for(let l=0;l<2;l++){const[t,c,ci=c,mu=0]=ma[l],F=H[5+l],gi=t?Math.atan2(dot(t,F[2]),-dot(t,F[0])):0,m=giraZ(giraY(F,gi,eje(F,[0,.34,0])),mu,eje(F,[0,.34,0]));r.push(m);
+    for(const k of[c,ci]){const d=giraZ(m,k,eje(m,[0,MANO.ny*g,0]));r.push(d,giraZ(d,k*1.15,eje(d,[0,MANO.fa*g,0])))}}
+  return r}
+const sua=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+// cómo van las manos si la pose no lo dice: abiertas y de frente cuando están arriba, juntas al recibir, sueltas a los lados
+export function agarre(J){const j=sua(.24,.1,Math.hypot(J.i[0]-J.d[0],J.i[1]-J.d[1],J.i[2]-J.d[2]))*sua(1.5,1.2,J.i[2]);
+  return['i','d'].map((k,l)=>{if(J.m&&J.m[l])return J.m[l];const u=sua(J.c[2]-.1,J.c[2]+.22,J[k][2]);return[[u+.12,(l?1:-1)*(1-u*.75),-.1*u],.42-.3*u+.75*j,.3-.2*u+.85*j,0]})}
