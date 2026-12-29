@@ -7,14 +7,16 @@ const punto=(a,b,t)=>[mez(a[0],b[0],t),mez(a[1],b[1],t),mez(a[2],b[2],t)];
 const tramo=(a,b,r1,r2)=>{const X=b[0]-a[0],Y=b[1]-a[1],Z=b[2]-a[2],n=X*X+Y*Y+Z*Z||1e-6;return(x,y,z)=>{const t=cl(((x-a[0])*X+(y-a[1])*Y+(z-a[2])*Z)/n);return Math.hypot(x-a[0]-X*t,y-a[1]-Y*t,z-a[2]-Z*t)-mez(r1,r2,t)}};
 const bola=(c,r)=>(x,y,z)=>{const X=(x-c[0])/r[0],Y=(y-c[1])/r[1],Z=(z-c[2])/r[2],k=Math.hypot(X,Y,Z);return(k-1)*Math.min(r[0],r[1],r[2])*(k<1?1:1)};
 const une=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
-export function cuerpo(arena,manos=1,cal=1){
+export function cuerpo(arena,manos=1,cal=1,fem=0){
   const PASO=[.029,.0245,.0185][cal];
   const H=huesos(REPOSO),o=H.map(h=>h[3]),[cad,pec,cab,hI,hD,cI,cD,mI,mD,kI,kD,pI,pD]=o,V=[];   // V: [forma, suavidad]
   const eje=(i,l)=>[o[i][0]+H[i][1][0]*l,o[i][1]+H[i][1][1]*l,o[i][2]+H[i][1][2]*l];
-  V.push([bola([-.005,0,1.30],[.128,.182,.2]),.09],[bola([0,0,1.1],[.108,.142,.17]),.09],[bola([-.01,0,.93],[.124,.158,.115]),.08],[tramo([-.01,.15,1.42],[-.005,-.15,1.42],.068,.068),.06],[tramo([-.012,0,1.46],[.012,0,1.64],.056,.05),.05]);
+  if(fem)V.push([bola([.004,0,1.29],[.124,.156,.19]),.09],[bola([0,0,1.1],[.092,.118,.17]),.09],[bola([-.012,0,.93],[.128,.166,.118]),.08],[tramo([-.01,.15,1.42],[-.005,-.15,1.42],.056,.056),.06],[tramo([-.012,0,1.46],[.012,0,1.64],.046,.043),.05]);
+  else V.push([bola([-.005,0,1.30],[.128,.182,.2]),.09],[bola([0,0,1.1],[.108,.142,.17]),.09],[bola([-.01,0,.93],[.124,.158,.115]),.08],[tramo([-.01,.15,1.42],[-.005,-.15,1.42],.068,.068),.06],[tramo([-.012,0,1.46],[.012,0,1.64],.056,.05),.05]);
+  const br=fem?.84:1;
   const ex=[];
   for(const[h,c,s,b]of[[hI,cI,1,5],[hD,cD,-1,6]]){const m=eje(b,.34),d=[(m[0]-c[0])/.34,(m[1]-c[1])/.34,(m[2]-c[2])/.34],q=(t,x=0,y=0)=>[m[0]+d[0]*t+x,m[1]+d[1]*t+y,m[2]+d[2]*t];
-    V.push([tramo(h,c,.062,.043),.05],[tramo(c,punto(c,m,.35),.043,.046),.03],[tramo(punto(c,m,.35),m,.046,.027),.03]);
+    V.push([tramo(h,c,.062*br,.043*br),.05],[tramo(c,punto(c,m,.35),.043*br,.046*br),.03],[tramo(punto(c,m,.35),m,.046*br,.027),.03]);
     const g=manos;V.push([tramo(q(.02),q(.075*g),.028*g,.036*g),.03]);
     if(cal<2)for(const e of[-.016,.016])V.push([tramo(q(.075*g,e*g),q(.14*g,e*1.1*g),.023*g,.018*g),.02]);else for(let i=0;i<4;i++){const l=[.145,.16,.155,.135][i]*g,e=(i-1.5)*.0205*g;V.push([tramo(q(.075*g,e),q(l,e*1.25),.0125*g,.0095*g),.012])}
     V.push([tramo(q(.03,.02*g),q(.09*g,.058*g),(cal<2?.018:.014)*g,(cal<2?.016:.0105)*g),.02]);

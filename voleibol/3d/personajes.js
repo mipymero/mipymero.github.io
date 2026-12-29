@@ -32,7 +32,7 @@ function ropa(est,E,p,e,arena,num){
 export class Jugador3D{
   constructor(K,p,e,arena){
     const est=this.est=K.est,E=K.E,k=arena?'a':'s';this.g=new T.Group();this.p=p;this.usados=[];
-    const geo=CU[k+(est==='arcade')+K.cal]??=cuerpo(arena,est==='arcade'?1.22:1.08,K.cal),num=numero(p.num,p.rol==='LIB'&&e.id?'#1a1420':'#ffffff'),mr=ropa(est,E,p,e,arena,num);
+    const geo=CU[k+(est==='arcade')+K.cal+(p.fem?'f':'')]??=cuerpo(arena,(est==='arcade'?1.22:1.08)*(p.fem?.92:1),K.cal,p.fem),num=numero(p.num,p.rol==='LIB'&&e.id?'#1a1420':'#ffffff'),mr=ropa(est,E,p,e,arena,num);
     this.h=HUESO.map(()=>{const b=new T.Bone();b.matrixAutoUpdate=false;this.g.add(b);return b});
     const m=new T.SkinnedMesh(geo,mr);m.bind(new T.Skeleton(this.h,inv),new T.Matrix4());m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.g.add(m);this.m=m;
     const cm=cara(p,est),mc=tela(est,E,{map:cm}),mp=tela(est,E,{color:p.pc,side:T.DoubleSide});this.cab=new T.Group();this.cab.quaternion.setFromRotationMatrix(new T.Matrix4().set(0,1,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,1));this.cab.scale.setScalar(E.cab);
