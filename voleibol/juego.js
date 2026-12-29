@@ -318,9 +318,20 @@ const LY={4:3.6,3:.6,2:-3.4,6:.2};
 function aQuien(e,pl,x=0,y=0){
   const op=pl.op,k=Object.keys(op),ly=o=>lxy(e,op[o]).ly;if(!k.length)return;
   if(x<-.5&&-x>Math.abs(y)&&op[6])return'6';
+  if(x>.5&&x>Math.abs(y)&&op[3])return'3';
   if(Math.abs(y)>.35)return op[y>0?4:2]?y>0?'4':'2':k.sort((a,c)=>(ly(c)-ly(a))*Math.sign(y))[0];
   if(op[3])return'3';
   const d=o=>hyp(op[o].x-pl.p.x,op[o].y-pl.p.y)+(o==='6'?3:0);return k.sort((a,c)=>d(a)-d(c)||Math.abs(ly(a)-LY[a])-Math.abs(ly(c)-LY[c]))[0];
+}
+/* La palanca marca a un compañero y se queda marcado aunque la sueltes, hasta que marques otro.
+   Si ya venías corriendo con la palanca puesta, eso no cuenta como escoger hasta que la muevas o la dejes un momento. */
+const sel={k:'',t:-9,o:null,ini:null,libre:false};
+function marca(e,pl,x,y){
+  const k=[ra.golpes,S.eq[0].pts,S.eq[1].pts,S.set].join(),n=hyp(x,y)>.35,o=aQuien(e,pl,x,y);
+  if(sel.k!==k||S.t<sel.t||S.t-sel.t>.3)Object.assign(sel,{k,o:null,ini:n?o:null,libre:!n,t0:S.t});
+  sel.t=S.t;if(!n||o!==sel.ini||S.t-sel.t0>.4)sel.libre=true;
+  if(n&&sel.libre)sel.o=o;
+  return n?o:sel.o&&pl.op[sel.o]?sel.o:aQuien(e,pl);
 }
 const porDefecto=(e,pl)=>pl.p.u?aQuien(e,pl):lado(e,pl.op);
 const lado=(e,op)=>Object.keys(op).sort((a,c)=>Math.abs(lxy(e,op[a]).ly-LY[a])-Math.abs(lxy(e,op[c]).ly-LY[c]))[0];
@@ -637,7 +648,7 @@ function ejecuta(dt){
     if(falta<-tarde){replan();return}
   }else if(plan.tipo==='pase'){
     if(hu){
-      if(u===yo){const x=-e.s*inp.x,y=-e.s*inp.y;if(hyp(x,y)>.35)plan.man=false;if(!plan.man&&(u.ayuda||enSitio(p)))plan.eleg=aQuien(e,plan,x,y)}   // en línea, la elección del otro llega ya hecha
+      if(u===yo){const x=-e.s*inp.x,y=-e.s*inp.y;if(u.ayuda||enSitio(p))plan.eleg=marca(e,plan,x,y)}   // en línea, la elección del otro llega ya hecha
       if(inp.pb>ra.ult.p.tg&&plan.pul===undefined)plan.pul=plan.t-inp.pb;
       const h=plan.eleg==='3'&&plan.pul===undefined&&hayRayo(plan)&&plan.op[3];
       if(h&&!h.u&&!h.aire&&falta<.8&&delantero(e,h)){const a=lxy(e,plan).ly,c=lxy(e,h).ly,l=c>=a?1:-1;ir(e,h,2.3,a+l*clamp(Math.abs(c-a),1,2.4));if(falta<=.3&&falta>.05&&vaRayo(h)&&Math.abs(h.x)<3.4)saltaRayo(h)}
@@ -688,7 +699,7 @@ function apuntan(dt){
 function replan(){const e=plan.e,m=ra.toq[e.i]===1?buscaPase(e):buscaRecibidor(e);
   if(!m||m.c.t+pred.t0<S.t){plan=null;control();return}
   const v=plan;plan={tipo:ra.toq[e.i]===0?'recibe':ra.toq[e.i]===1?'pase':'manda',e,p:m.p,t:pred.t0+m.c.t,x:m.c.x,y:m.c.y,z:m.c.z,bajo:m.c.z<1.7,pul:v.pul,zam:v.p===m.p&&v.zam,tarde:true};
-  if(plan.tipo==='pase'){plan.op=opciones(e,plan);plan.eleg=plan.op[v.eleg]?v.eleg:porDefecto(e,plan);plan.man=v.man}
+  if(plan.tipo==='pase'){plan.op=opciones(e,plan);plan.eleg=plan.op[v.eleg]?v.eleg:porDefecto(e,plan);}
   control()}
 
 function mueve(e,p,dt){
@@ -1026,17 +1037,13 @@ function net(){
   for(const y of[-W,W]){lin([[0,y,NB],[0,y,NB+1.8]],'#e2263c',Math.max(2.5,k*.05));g.beginPath();for(let i=1;i<9;i+=2){va([0,y,NB+i*.2],0);va([0,y,NB+i*.2+.2],1)}g.strokeStyle='#fff';g.stroke()}
 }
 function etiqueta(x,y,t,bg,co,z=12){g.font=`800 ${z}px 'M PLUS Rounded 1c',sans-serif`;const w=g.measureText(t).width+8;g.fillStyle=bg;g.beginPath();g.roundRect(x-w/2,y-z*.7,w,z*1.4,4);g.fill();g.fillStyle=co;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+.5)}
-/* Las curvas de los pases posibles: la elegida, entera y con su nombre; las demás, punteadas. */
+/* Por dónde va el pase escogido. */
 function curvas(){
-  const e=plan.e,A={x:plan.x,y:plan.y,z:plan.z},ya={};
-  const una=(o,el)=>{const h=plan.op[o],q=destino(e,h,o,A),B={x:e.s*q.lx,y:-e.s*q.ly,z:q.ch},a=Math.sqrt(Math.max(.05,q.ap-A.z)),c=Math.sqrt(Math.max(.05,q.ap-B.z)),v=[];
-    for(let i=0;i<=20;i++){const t=i/20,u=t*(a+c)-a;v.push(P(lerp(A.x,B.x,t),lerp(A.y,B.y,t),q.ap-u*u))}
-    const tr=(w,col)=>{g.beginPath();v.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.lineWidth=w;g.strokeStyle=col;g.stroke()},f=v[20];
-    if(!el){g.setLineDash([2,8]);tr(3,'#fffc');g.setLineDash([]);return}
-    tr(9,'#0003');tr(5.5,'#ffd23c');g.fillStyle='#ffd23c';g.beginPath();g.arc(f.x,f.y,7,0,7);g.fill();
-    const n={4:'Izquierda',3:'Rápida',2:'Derecha',6:'Atrás'}[o];g.font="800 14px 'M PLUS Rounded 1c',sans-serif";const w=g.measureText(n).width+16,x=clamp(f.x,w/2+6,VW-w/2-6),y=f.y+24;
-    g.beginPath();g.roundRect(x-w/2,y-12,w,24,9);g.fill();g.fillStyle='#1a1420';g.textAlign='center';g.textBaseline='middle';g.fillText(n,x,y+.5)};
-  g.lineCap='round';g.lineJoin='round';for(const o in plan.op)if(o!==plan.eleg)una(o,false);una(plan.eleg,true);
+  const e=plan.e,h=plan.op[plan.eleg];if(!h)return;
+  const A={x:plan.x,y:plan.y,z:plan.z},q=destino(e,h,plan.eleg,A),B={x:e.s*q.lx,y:-e.s*q.ly,z:q.ch},a=Math.sqrt(Math.max(.05,q.ap-A.z)),c=Math.sqrt(Math.max(.05,q.ap-B.z));
+  g.lineCap='round';g.setLineDash([3,9]);g.beginPath();
+  for(let i=0;i<=20;i++){const t=i/20,u=t*(a+c)-a,p=P(lerp(A.x,B.x,t),lerp(A.y,B.y,t),q.ap-u*u);i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y)}
+  g.lineWidth=4;g.strokeStyle='#ffd400';g.stroke();g.setLineDash([]);
 }
 function dibuja(dt){
   g.setTransform(DPR,0,0,DPR,0,0);
@@ -1063,8 +1070,8 @@ function dibuja(dt){
   fueraDeVista();
   // el puesto se lee solo entre puntos, en letra suelta bajo los pies
   if(ju&&S.n===6&&(ra.fase==='pre'||ra.fase==='saque'))S.eq[0].zon.forEach(p=>{const q=P(p.x,p.y,0);g.font="800 12px 'M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fffc';g.fillText(p.rol,q.x,q.y+q.k*.2+9)});
-  const pico=(p,col,z)=>{if(!p.cz)return;const x=p.cz.x,y=p.cz.y-p.K*.36;g.fillStyle=col;g.beginPath();g.moveTo(x-z,y-z*1.3);g.lineTo(x+z,y-z*1.3);g.lineTo(x,y);g.closePath();g.fill()};
-  if(mia&&plan.tipo==='pase'){const h=plan.op[plan.eleg];for(const o in plan.op)if(plan.op[o]!==h)pico(plan.op[o],'#fff9',6);if(h)pico(h,'#ff6a1f',11);pico(ctl,'#ffd23c',8)}
+  const pico=(p,col,z)=>{if(!p.cz)return;const x=p.cz.x,y=p.cz.y-p.K*.36;if(z>10){g.fillStyle='#0004';g.beginPath();g.moveTo(x-z-2.5,y-z*1.3-2);g.lineTo(x+z+2.5,y-z*1.3-2);g.lineTo(x,y+3.5);g.closePath();g.fill()}g.fillStyle=col;g.beginPath();g.moveTo(x-z,y-z*1.3);g.lineTo(x+z,y-z*1.3);g.lineTo(x,y);g.closePath();g.fill()};
+  if(mia&&plan.tipo==='pase'){const h=plan.op[plan.eleg];for(const o in plan.op)if(plan.op[o]!==h)pico(plan.op[o],'#fff',11);if(h)pico(h,'#ffd400',16)}   // blancos; el escogido, amarillo
   else if(ju&&ctl)pico(ctl,'#ffd23c',8);
   if(ju&&S.red)S.eq.forEach(e=>e.j.forEach(p=>{if(p.nom&&p!==ctl&&p.cz){g.font="800 12px 'M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineWidth=3;g.strokeStyle='#1a1420aa';g.strokeText(p.nom,p.cz.x,p.cz.y-p.K*.3);g.fillStyle='#fff';g.fillText(p.nom,p.cz.x,p.cz.y-p.K*.3)}}));
   if(mia&&plan.tipo==='pase'&&plan.p===ctl&&plan.eleg)curvas();
@@ -1150,7 +1157,7 @@ function hudVivo(){
   const PI={
    saque:tq('Apunta con la palanca. Mantén un saque y suelta en la franja amarilla','Apunta y mantén: Z normal, C flotante, Espacio remate. Suelta en la franja amarilla'),
    recibe:tq('Pulsa Recibir cuando se cierre el aro. Tu jugador se acomoda solo; con la palanca lo ayudas','Pulsa Z cuando se cierre el aro. Tu jugador se acomoda solo; con las flechas lo ayudas'),
-   pase:tq('Palanca a un lado para escoger y toca Colocar. Si no la mueves, va rápida al más cercano','Flechas a un lado para escoger y pulsa X. Si no las tocas, va rápida al más cercano'),
+   pase:tq('Con la palanca pones en amarillo a quién se la pasas, y toca Colocar','Con las flechas pones en amarillo a quién se la pasas, y pulsa X'),
    ataque:tq('Toca Rematar para saltar y vuélvelo a tocar arriba para pegarle. Finta la deja caer','Espacio salta y Espacio otra vez remata. X la deja caer. Apunta con las flechas'),
    bloqueo:tq('Ponte frente al rematador. Mantén Bloquear y suelta para saltar','Ponte frente al rematador. Mantén Espacio y suelta para saltar')};
   if(k!==pisA){pisA=k;if(k)vistas[k]=(vistas[k]||0)+1;const v=k&&vistas[k]<=2;$('pista').hidden=!v;$('pista').className=k==='pase'?'alta':k==='saque'?'alta saq':'';if(v)$('pista').textContent=PI[k]}
@@ -1313,7 +1320,7 @@ function llegaFoto(o){
   ra.ult=o.u?{p:pj(o.u),e:E(o.u[0]),tipo:o.u[2]}:null;if(ra.ult)ra.ult.p.tg=ra.ult.p.tg||0;ra.carga=o.ca>=0?{f:o.ca}:null;if(ra.fase==='saque'&&fa!=='saque')ra.ts=S.t;
   const q=o.pl;plan=null;if(q){const e=E(q[1]);plan={tipo:q[0],e,p:e.j[q[2]],t:q[3],x:q[4]*s,y:q[5]*s,z:q[6],tj:q[7],eleg:q[8]?String(q[8]):null,op:q[9]?Object.fromEntries(Object.entries(q[9]).map(([k,i])=>[k,e.j[i]])):{},salto:!!q[10],fuera:!!q[11],bajo:!!q[12],rayo:!!q[15]};plan.p.ax=q[13]*s;plan.p.ay=q[14]*s;
     if(plan.tipo==='pase'&&red.eleg&&plan.op[red.eleg])plan.eleg=red.eleg}
-  if(!plan||plan.tipo!=='pase'){red.eleg=null;red.man=false}if(!plan||plan.tipo!=='ataque')red.pt0=S.t;
+  if(!plan||plan.tipo!=='pase'){red.eleg=null}if(!plan||plan.tipo!=='ataque')red.pt0=S.t;
   control();if(w&&ctl){ctl.gx=w[7]*s;ctl.gy=w[8]*s}
   // pelota: se adelanta con la misma física hasta el reloj local; el salto se reparte en unos cuadros
   const B=o.b,ax=b.x,ay=b.y,az=b.z,n={x:B[0]*s,y:B[1]*s,z:B[2],vx:B[3]*s,vy:B[4]*s,vz:B[5],wx:B[6]*s,wy:B[7]*s,flo:B[8],fa:B[9],t:B[10],sus:B[12]||0};
@@ -1396,14 +1403,14 @@ const KM={ArrowLeft:'l',KeyA:'l',ArrowRight:'r',KeyD:'r',ArrowUp:'u',KeyW:'u',Ar
 function leePalanca(){
   let x=(tec.r?1:0)-(tec.l?1:0)+pal.x,y=(tec.u?1:0)-(tec.d?1:0)-pal.y;const n=hyp(x,y);if(n>1){x/=n;y/=n}if(n<.18)x=y=0;
   inp.x=y;inp.y=-x;
-  if(S.red==='cli'&&suya(yo)&&plan.tipo==='pase'&&(pref.apoyo||enSitio(ctl))){if(n>.35)plan.man=red.man=false;if(!red.man){const o=aQuien(plan.e,plan,inp.x,inp.y);if(o)plan.eleg=red.eleg=o}}
+  if(S.red==='cli'&&suya(yo)&&plan.tipo==='pase'&&(pref.apoyo||enSitio(ctl))){const o=marca(plan.e,plan,inp.x,inp.y);if(o)plan.eleg=red.eleg=o}
 }
 const BI={a:0,b:1,c:2,d:3};
 const pulsa=k=>{if(pausa||tut&&tut.f==='lee'||S.modo!=='juego'||S.fin)return;if(S.red==='cli'){inp[k]=true;inp['p'+k]=S.t;cta[k]++;tPul[BI[k]]=num(S.t,3);mandaYo(true);if(k==='d'&&!red.js&&ctl&&!suya(yo)&&plan&&plan.t-S.t<=RY&&plan.t>S.t&&vaRayo(ctl))brinca(ctl,ctl.sal,'carga')}else baja(k)};
 const suelta=k=>{if(S.red==='cli'){if(inp[k]){inp[k]=false;tDur[BI[k]]=num(S.t-inp['p'+k],3);mandaYo(true);
   const p=ctl;if(k==='d'&&p&&!red.js&&ra.fase==='juego'&&rivalTiene(yo)&&yo.def==='blq'&&!p.aire&&!(p.caido>0)&&delantero(S.eq[0],p)&&Math.abs(p.x)<1.9)brinca(p,lerp(.34,.7,clamp((S.t-inp.pd)/.28,0,1)),'bloquea')}}else sube(k)};
 const KB={KeyZ:'a',KeyJ:'a',KeyX:'b',KeyK:'b',KeyC:'c',KeyL:'c',Space:'d'};
-const elige=o=>{if(suya(yo)&&plan.tipo==='pase'&&plan.op[o]){plan.eleg=o;plan.man=red.man=true;red.eleg=o}};
+const elige=o=>{if(suya(yo)&&plan.tipo==='pase'&&plan.op[o]){marca(plan.e,plan,0,0);sel.o=o;plan.eleg=red.eleg=o}};
 const enCampo=()=>S.modo==='juego'&&!S.fin;
 addEventListener('keydown',e=>{
   if(e.target.closest&&e.target.closest('.capa'))return;
@@ -1424,7 +1431,7 @@ for(const k of['a','b','c','d']){const n=$('b'+k);n.addEventListener('pointerdow
   bots.set(e.pointerId,q);pulsa(q)});for(const v of['pointerup','pointercancel','lostpointercapture'])n.addEventListener(v,e=>{const q=bots.get(e.pointerId);if(q){bots.delete(e.pointerId);suelta(q)}})}
 $('opc').addEventListener('pointerdown',e=>{const q=e.target.closest('button');if(q)elige(q.dataset.o)});
 { // palanca fija: el centro no se mueve; la zona que responde es más ancha que el dibujo
-  const z=$('palZ'),q=$('pal'),bo=q.firstElementChild;
+  const z=$('palZ'),q=$('pal'),bo=q.querySelector('i');
   const mv=e=>{const c=q.getBoundingClientRect(),m=c.width*.36;let x=(e.clientX-c.left-c.width/2)/m,y=(e.clientY-c.top-c.height/2)/m;const n=hyp(x,y);if(n>1){x/=n;y/=n}pal.x=x;pal.y=y;bo.style.transform=`translate(${x*m}px,${y*m}px)`};
   z.addEventListener('pointerdown',e=>{e.preventDefault();if(pal.id!==null)return;pal.id=e.pointerId;try{z.setPointerCapture(e.pointerId)}catch{}mv(e)});
   z.addEventListener('pointermove',e=>{if(e.pointerId===pal.id)mv(e)});
@@ -1484,7 +1491,7 @@ const TUT=[
   arma(){viene(-6+rnd(.6),tut.h?-1.3:1.2,4.5,.5)},va(){return mio('recibe')?1:tut.cae!==null?'Te faltó tocar Recibir a tiempo':0}},
  {t:'Tirarte al piso',x:'Si la pelota cae lejos, no hay otro botón: toca Recibir cuando vaya a caer y se tira solo.',xk:'Si la pelota cae lejos, no hay otra tecla: pulsa Z cuando vaya a caer y se tira solo.',c:'Toca Recibir justo antes de que caiga',v:'def',k:'a',n:1,
   arma(){yo.ayuda=0;pone(tut.me,-5.4,-1);viene(-5.2,1.15,3.7,.5)},va(){return mio('recibe')?1:tut.cae!==null?'Tócalo un poquito antes de que caiga':0}},
- {t:'Colocar',x:'Escoge con la palanca y toca Colocar cuando se cierre el aro. A un lado, va a ese lado. Sin moverla, va rápida al más cercano.',xk:'Escoge con las flechas y pulsa X cuando se cierre el aro. A un lado, va a ese lado. Sin tocarlas, va rápida al más cercano.',c:['Palanca a la derecha y toca Colocar','Palanca a la izquierda y toca Colocar','No muevas la palanca y toca Colocar'],v:'def',k:'b',n:3,
+ {t:'Colocar',x:'Con la palanca escoges a quién: el del triángulo amarillo la recibe. Toca Colocar cuando se cierre el aro. Sin moverla, va rápida al más cercano.',xk:'Con las flechas escoges a quién: el del triángulo amarillo la recibe. Pulsa X cuando se cierre el aro. Sin tocarlas, va rápida al más cercano.',c:['Palanca a la derecha y toca Colocar','Palanca a la izquierda y toca Colocar','No muevas la palanca y toca Colocar'],v:'def',k:'b',n:3,
   arma(){const{me,co,A}=tut;pone(me,-1.7,-.8);pone(co,-5.4,1.6,.4);b.en=null;Object.assign(b,{x:-5.1,y:1.5,z:1});ra.toq=[1,0];ra.ult={e:A,p:co,tipo:'recibe'};co.tg=S.t;lanza(globo(b,{x:-1.1,y:.2,z:2.1},4.4,.8));trasToque();if(plan)plan.ced=true},
   va(){return mio('pase')?!(Math.max(inp.pa,inp.pb)>tut.ini)?'La pasó sin fuerza: toca Colocar':plan&&plan.op===['2','4','3'][tut.h]?1:['Era a la derecha','Era a la izquierda','Esta vez suelta la palanca'][tut.h]:tut.cae!==null?'Toca Colocar cuando se cierre el aro':0}},
  {t:'Saltar y rematar',x:'Es el mismo botón. Un toque de Rematar salta. Arriba, otro toque y ¡puf!, le pegas duro.',xk:'Es la misma tecla. Espacio salta. Arriba, Espacio otra vez y ¡puf!, le pegas duro.',c:'Rematar para saltar y Rematar otra vez arriba',v:'atq',k:'d',n:2,
