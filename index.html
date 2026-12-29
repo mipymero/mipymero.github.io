@@ -2340,9 +2340,10 @@ function juega(k,fn){if(AUTO)return fn(null);const s=G.S,T=MINI_TXT[k],d=documen
 // ¿la decisión te hizo daño? Solo entonces se ofrece echar para atrás
 const bultos=s=>Object.keys(s.st).reduce((a,k)=>a+ST(s,k).q,0);
 function elige(o){const pr=o.ad?0:precio(o,G.S),q0=bultos(G.S),n0=G.n,suc=!n0.startsWith('l:')&&!PROPIA.includes(n0);G.hist.push({S:copia(G.S),n:G.n});if(G.hist.length>8)G.hist.shift();
- const a=total$(G.S),f0=G.S.fama,l0=G.S.lio,res=aplica(G.n,o,G.S),s1=x=>x>0?'+'+x:'−'+-x;G.paso='';G.camb=[G.S.fama!=f0&&'Fama '+s1(G.S.fama-f0),G.S.lio!=l0&&`Lío ${s1(G.S.lio-l0)}, vas por ${G.S.lio} de 10`].filter(Boolean).join(' · ');
+ diaV=G.S.dia;const a=total$(G.S),f0=G.S.fama,l0=G.S.lio,res=aplica(G.n,o,G.S),s1=x=>x>0?'+'+x:'−'+-x;G.paso='';G.camb=[G.S.fama!=f0&&'Fama '+s1(G.S.fama-f0),G.S.lio!=l0&&`Lío ${s1(G.S.lio-l0)}, vas por ${G.S.lio} de 10`].filter(Boolean).join(' · ');
  G.res=res;{const p=a-total$(G.S);G.mal=!o.ad&&(G.S.fama<f0||(suc?p>0||G.S.lio>l0||bultos(G.S)<q0:o.turno&&p>pr));G.dev=n0=='cuanto'&&!!G.S.f.dev}if(!res.r)return sigue();toque(total$(G.S)>a?'caja':G.mal?'mal':'hoja');G.vista='nota';ver()}
-function sigue(){const d=G.S.dia,n=llega(G.res,G.S);if(n.startsWith('fin:'))return fin(n.slice(4));
+let diaV=0; // el día en que se tomó la decisión: dormir lo cambia antes de llegar a sigue()
+function sigue(){const d=diaV||G.S.dia;diaV=0;const n=llega(G.res,G.S);if(n.startsWith('fin:'))return fin(n.slice(4));
  G.n=n;G.vista='escena';if(G.S.dia!=d){anota({d:G.S.dia});G.albas[G.S.dia]={S:copia(G.S),n};delete G.albas[G.S.dia-5]}ver();if(G.S.dia!=d){subeCta();exigeCta()}}
 function fin(k){G.nuevo=!G.vistos[k];G.vistos[k]=1;G.fin=k;G.vista='fin';anota({d:G.S.dia,f:1});FIN[k].bien?suena([392,494,587,784]):suena([330,294,262,196],'sawtooth',.16);ver();subeCta()}
 const cap=s=>!s.f.plan?['Llena la planilla en Trámites',0]:!s.f.lic?[['','Licencia: sácate la foto en el parque','Licencia: consigue los sellos','Licencia: entrega los papeles','Licencia: busca el cuño'][paso(s)],4+paso(s)*4]:!s.negs.some(b=>b.n>1)?[`Pon un puesto en Tu negocio: $${SUBE[0]}`,20]:!s.f.mip?s.f.mipe?[s.dia<s.f.mipe?`La MIPYME sale el día ${s.f.mipe}`:'Firma la MIPYME en Trámites',40]:['Registra la MIPYME en Trámites: $450',35]:s.negs.length<3?[`Abre otro negocio en Trámites: ${s.negs.length} de 3`,45+s.negs.length*10]:s.su?metaSu(s):logrado(s)?[s.dia<51?'¡Llegaste! Escoge tu sueño en Tu casa':'¡Lo lograste! Ve a Trámites',100]:[`Junta $${META}: tienes $${total$(s)}`,Math.min(99,100*total$(s)/META)];
