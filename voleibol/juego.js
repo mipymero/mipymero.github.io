@@ -633,7 +633,7 @@ function tick(dt){
   if(j==='pre'){
     const e=S.eq[S.saca],lis=S.eq.every(q=>q.zon.every(p=>hyp(p.tx-p.x,p.ty-p.y)<.25));
     const q=ra.saq,T=S.t-ra.t0;      // quien saca tiene que haber llegado a su sitio
-    if(!enEj()&&((lis&&T>.5)||(T>2.8&&hyp(q.tx-q.x,q.ty-q.y)<.4)||T>7)){ra.fase='saque';ra.ts=S.t;ra.carga=null;son('pito')}
+    if(!enEj()&&((lis&&T>.5)||(T>.9&&q.u&&(q.u.inp.a||q.u.inp.c||q.u.inp.d)&&hyp(q.tx-q.x,q.ty-q.y)<.25)||(T>2.8&&hyp(q.tx-q.x,q.ty-q.y)<.4)||T>7)){ra.fase='saque';ra.ts=S.t;ra.carga=null;son('pito')}
   }else if(j==='saque'){
     const e=S.eq[S.saca],T=S.t-ra.ts;
     const u=ra.saq.u,ni=u&&u.inp;if(!u){if(T>.9){const h=hab(e);ra.mira={x:-e.s*rnd(4.5,L-1),y:rnd(-W+1.1,W-1.1)};const p=ra.saq;const z=rnd();const pr=tac_(e).saq;sacar(p.saq>.68&&z<(pr==='salto'?.85:pr==='flota'?.25:.62)?'salto':z<.85?'flota':'normal',(q=>q<lerp(.1,.03,h)?.1:q<lerp(.9,.55,h)?.35:.5)(rnd()))}}
@@ -1316,7 +1316,7 @@ function hudMarca(){
 // dibujos de los botones, en una rejilla de 24
 const IC={sal:'M12 9a3 3 0 100 6 3 3 0 000-6M6 7l6-5 6 5M8 21l4-4 4 4',rec:'M4 13l8 5 8-5M12 4a3 3 0 100 6 3 3 0 000-6',col:'M12 4a3 3 0 100 6 3 3 0 000-6M5 19l4-6M19 19l-4-6',fin:'M7 4a3 3 0 100 6 3 3 0 000-6M12 8c5 0 6 4 6 10M14 15l4 4 4-4',rem:'M13 5a3 3 0 105 4M11 10l-6 9M5 13v6h6',blo:'M7 20V7M12 20V4M17 20V7M4 12h16',saq:'M12 8a4 4 0 100 8 4 4 0 000-8M12 2v3M4 6l2 2M20 6l-2 2'};
 let vistas={},pisA='',vista='def',vistaA='def',vistaT=0;
-const bots=new Map();         // dedo → acción que pulsó, para soltar la misma aunque el botón haya cambiado
+const bots=new Map();         // dedo → {q: acción que pulsó, k: botón}, para soltar la misma aunque el botón haya cambiado
 // Juegos de botones. Cada acción vive siempre en el mismo sitio dentro de su juego: [tecla, texto, dibujo]
 const BOT={
  def:{d:['a','Recibir','rec'],b:['b','Colocar','col'],c:['d','Bloquear','blo']},
@@ -1333,7 +1333,12 @@ function tocaVista(){
   return suya(yo)&&plan.tipo==='pase'?delantero(plan.e,ctl)||Math.abs(plan.x)>3?'pase':'pase2':'atq';
 }
 function pintaBots(){
-  const v=tocaVista();if(v!==vista&&!bots.size){vistaA=vista;vista=v;vistaT=performance.now()}
+  const v=tocaVista();
+  if(v!==vista&&(!bots.size||v==='saque')){
+    vistaA=vista;vista=v;vistaT=performance.now();
+    // al llegar tu saque, el dedo que ya estaba puesto pasa a pulsar lo que ahora dice ese botón
+    if(v==='saque')for(const[id,o]of[...bots]){suelta(o.q);const B=BOT.saque[o.k];if(B){bots.set(id,{q:B[0],k:o.k});pulsa(B[0])}else bots.delete(id)}
+  }
   const O=document.body;if(O.dataset.vista===vista)return;O.dataset.vista=vista;
   for(const q of'abcd'){const n=$('b'+q),v=BOT[vista][q];n.hidden=!v;if(v)n.innerHTML=`<svg viewBox="0 0 24 24"><path d="${IC[v[2]]}"/></svg>${v[1]}`}
 }
@@ -1356,7 +1361,7 @@ function hudVivo(){
   const hr=S.modo==='juego'&&ra.fase==='juego'&&hayRayo(plan)&&plan.e.i===0&&ctl&&plan.t>S.t,ay=hr&&(plan.p===ctl?plan.e.zon.some(p=>p!==ctl&&p.aire)?'rayoC':'':plan.t-S.t<=RY&&vaRayo(ctl)?'rayoR':'')||'';
   if(document.body.dataset.r!==ay){document.body.dataset.r=ay}
   if(ops&&!t){const m=Object.keys(plan.op).join()+plan.eleg;if(O.dataset.m!==m||O.hidden){O.dataset.m=m;O.hidden=false;O.innerHTML=(N6?['4','3','2','6']:['4','3','2']).map((o,i)=>{const p=plan.op[o];return`<button data-o="${o}" ${p?'':'disabled'} class="${o===plan.eleg?'on':''}">${t?'':(i+1)+'. '}${(N6?NOMOP:NOMOPC)[o]}<small>${p?p.n:'—'}</small></button>`}).join('')}}else if(!O.hidden)O.hidden=true;
-  $('rota').style.opacity=ju?.3:1;$('fz').hidden=!saco;if(saco){const f=ra.carga?ra.carga.f:0;$('fzA').setAttribute('transform',`rotate(${(f*180).toFixed(1)} 100 100)`);const z=ra.carga?String(zonaS(f)):'';if($('fz').dataset.z!==z)$('fz').dataset.z=z}
+  $('rota').style.opacity=ju?.3:1;const ya=saco||ra.fase==='pre'&&ra.saq===ctl&&!enEj();$('fz').hidden=!ya;$('fz').style.opacity=saco?1:.45;if(ya){const f=ra.carga?ra.carga.f:0;$('fzA').setAttribute('transform',`rotate(${(f*180).toFixed(1)} 100 100)`);const z=ra.carga?String(zonaS(f)):'';if($('fz').dataset.z!==z)$('fz').dataset.z=z}
   if(tut)$('pista').hidden=true;else if(enEj());else if(saco&&S.red!=='cli'&&!ra.carga){const q=Math.ceil(8-(S.t-ra.ts));if(q<=3)aviso(String(q));else if(q>7)aviso('')}else if(saco)aviso('');
 }
 
@@ -1625,8 +1630,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&enCampo()&
 for(const v of['touchmove','gesturestart','gesturechange'])document.addEventListener(v,e=>{if(!e.target.closest?.('.capa')&&e.cancelable)e.preventDefault()},{passive:false});
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!tac()){document.body.classList.add('tactil');camara();ctls()}},true);
 for(const k of['a','b','c','d']){const n=$('b'+k);n.addEventListener('pointerdown',e=>{e.preventDefault();try{n.setPointerCapture(e.pointerId)}catch{}
-  const B=BOT[!tut&&performance.now()-vistaT<130&&BOT[vistaA][k]?vistaA:vista][k],q=B&&B[0];if(!q)return;   // recién cambiado: vale lo que el dedo iba a pulsar
-  bots.set(e.pointerId,q);pulsa(q)});for(const v of['pointerup','pointercancel','lostpointercapture'])n.addEventListener(v,e=>{const q=bots.get(e.pointerId);if(q){bots.delete(e.pointerId);suelta(q)}})}
+  const B=BOT[!tut&&vista!=='saque'&&performance.now()-vistaT<130&&BOT[vistaA][k]?vistaA:vista][k],q=B&&B[0];if(!q)return;   // recién cambiado: vale lo que el dedo iba a pulsar
+  bots.set(e.pointerId,{q,k});pulsa(q)});for(const v of['pointerup','pointercancel','lostpointercapture'])n.addEventListener(v,e=>{const o=bots.get(e.pointerId);if(o){bots.delete(e.pointerId);suelta(o.q)}})}
 $('opc').addEventListener('pointerdown',e=>{const q=e.target.closest('button');if(q)elige(q.dataset.o)});
 { // palanca que nace donde pones el dedo; al soltar vuelve a su esquina
   const z=$('palZ'),q=$('pal'),bo=q.querySelector('i');
