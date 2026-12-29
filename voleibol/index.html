@@ -51,9 +51,9 @@ h1,h2,h3,p{margin:0}
 #pal .s4{left:8px;top:54px;border-right:16px solid #fff;border-left-width:0}#pal .s2{right:8px;top:54px;border-left:16px solid #fff;border-right-width:0}#pal .s6{left:54px;bottom:9px;border-top:13px solid #fff;border-bottom-width:0}
 #pal.e4 .s4{border-right-color:var(--am)}#pal.e2 .s2{border-left-color:var(--am)}#pal.e6 .s6{border-top-color:var(--am)}#pal.col.e3 i{background:var(--am)}
 body.coloca #bb{background:var(--am)}@keyframes ray{50%{box-shadow:0 0 0 9px #fff,0 0 26px 14px #ffd23c}}body[data-r=rayoC] #bb,body[data-r=rayoR] #ba{animation:ray .22s infinite}
-body.tres{background:none}#torP{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#torP span{border-radius:10px;background:#ffffff1f;color:#ffffffb0;font-size:13px;font-weight:800;text-align:center;padding:7px 2px}#torP .ya{background:#0f8a55;color:#fff}#torP .on{background:var(--am);color:#0a333a}#torP .no{background:#e2263c;color:#fff}
-#torT{color:#fff;font-weight:700}#torT.copa{display:grid;justify-items:center;text-align:center}#torT svg{width:96px}#torT b{font:400 24px/1.2 var(--tit)}#torF{display:flex;gap:8px}#torF[hidden]{display:none}#torF button{flex:1}#tor [aria-pressed=true]{background:var(--am);color:#0a333a}
-#torL{display:grid;gap:6px}.par{display:grid;grid-template-columns:1fr 1fr;gap:18px;background:#ffffff14;border-radius:10px;padding:7px 10px;color:#fff;font-size:14px;font-weight:700}.par.yo{background:#ffffff2e;box-shadow:inset 0 0 0 2px var(--am)}.par span{display:flex;align-items:center;gap:7px;min-width:0;opacity:.85}.par .g{opacity:1;font-weight:800;color:var(--am)}.par i{width:14px;height:14px;border-radius:5px;flex:none;box-shadow:0 0 0 1px #fff6}.par b{margin-left:auto;font-variant-numeric:tabular-nums}
+body.tres{background:none}.pasos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pasos span{border-radius:10px;background:#ffffff1f;color:#ffffffb0;font-size:13px;font-weight:800;text-align:center;padding:7px 2px}.pasos .ya{background:#0f8a55;color:#fff}.pasos .on{background:var(--am);color:#0a333a}.pasos .no{background:#e2263c;color:#fff}
+.finT{color:#fff;font-weight:700}.finT.copa{display:grid;justify-items:center;text-align:center}.finT svg{width:96px}.finT b{font:400 24px/1.2 var(--tit)}#torF{display:flex;gap:8px}#torF[hidden]{display:none}#torF button{flex:1}#tor [aria-pressed=true]{background:var(--am);color:#0a333a}
+#torL,.cuadro{display:grid;gap:6px}#lados .cuadro{grid-template-columns:1fr 1fr}.cuadro>.pasos,.cuadro>.finT,.cuadro>.yo{grid-column:1/-1}.cuadro .par:not(.yo){grid-template-columns:1fr;gap:1px;padding:4px 9px;font-size:12px}#sala .pie{position:sticky;bottom:0;z-index:2;background:#12444c;border-radius:16px;box-shadow:0 0 0 8px #12444c}#lados.deT{grid-template-columns:minmax(0,1fr);align-content:start}#lados.deT .lado{grid-template-columns:1fr 1fr}.par{display:grid;grid-template-columns:1fr 1fr;gap:18px;background:#ffffff14;border-radius:10px;padding:7px 10px;color:#fff;font-size:14px;font-weight:700}.par.yo{background:#ffffff2e;box-shadow:inset 0 0 0 2px var(--am)}.par span{display:flex;align-items:center;gap:7px;min-width:0;opacity:.85}.par .g{opacity:1;font-weight:800;color:var(--am)}.par i{width:14px;height:14px;border-radius:5px;flex:none;box-shadow:0 0 0 1px #fff6}.par b{margin-left:auto;font-variant-numeric:tabular-nums}
 #sel3{margin:8px 0;font-weight:700}#sel3 p{margin:6px 0 4px}#sel3 div{display:flex;gap:6px}#sel3 button{flex:1;min-height:42px;border-radius:12px;background:#0a333a14;font-weight:800;font-size:14px}#sel3 .on{background:var(--am);color:#0a333a}
 body:not(.tactil) .acc,body:not(.tactil) #palZ{display:none}
 #fz{position:absolute;left:50%;transform:translateX(-50%);top:14px;width:min(300px,34vw);height:28px;border-radius:14px;background:var(--te2);overflow:hidden;box-shadow:inset 0 0 0 3px var(--te2)}
@@ -166,8 +166,8 @@ body.entreno #aviso{font-size:clamp(24px,4.6vw,40px)}body.entreno #ms{top:76px}
 </div></div>
 <div class="capa pant" id="tor" hidden><div class="hoja">
  <div class="cab"><h1>Torneo</h1><button class="sec" id="torX">Volver</button></div>
- <div id="torP"></div><div id="torT"></div><div id="torF"></div><div id="torL"></div>
- <button class="gr" id="torJ"></button><button class="sec" id="torR" hidden>Abandonar torneo</button>
+ <div id="torP" class="pasos"></div><div id="torT" class="finT"></div><div id="torF"></div><div id="torL"></div>
+ <button class="gr" id="torJ"></button><button class="gr am" id="torO">Con amigos en línea</button><button class="sec" id="torR" hidden>Abandonar torneo</button>
 </div></div>
 <div class="capa pant" id="entr" hidden><div class="hoja">
  <div class="cab"><h2>Entrenamiento</h2><button class="sec" id="entrX">Volver</button></div>
