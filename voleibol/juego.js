@@ -1648,7 +1648,7 @@ ctls();pintaIni();nuevo(true);camara();if(document.fonts)document.fonts.ready.th
 {const q=corto(new URLSearchParams(location.search).get('sala')||'',4).toUpperCase();if(q.length===4){ver('onl');$('cod').value=q;entraSala(q)}else if(!pref.tuto)ver('tut')}
 if(quiere3)import('./tres.js').then(m=>{R3=m.arranca();if(!R3)return;window.__r3=R3;document.body.classList.add('tres');
   const c=el('div',{id:'sel3'}),bo=(k,v,t)=>{const q=el('button',{textContent:t});q.dataset.k=k;q.dataset.v=v;q.onclick=()=>{R3.pon(k,v);pinta()};return q};
-  c.append(el('p',{textContent:'Prueba en 3D. Escoge el estilo:'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{textContent:'Gráficos:'}),el('div',{},bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
+  c.append(el('p',{textContent:'Prueba en 3D. Escoge el estilo:'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{className:'cal3',textContent:'Gráficos 3D:'}),el('div',{className:'cal3'},bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>c.querySelectorAll('button').forEach(q=>q.classList.toggle('on',String(R3.cfg[q.dataset.k])===q.dataset.v));pinta();$('ini').querySelector('.modos').before(c);
   const f=el('div',{id:'fps3'});document.body.append(f);setInterval(()=>{f.textContent=R3.info.fps+' fps';if(!$('pau').hidden){if(c.parentNode!==$('pau').firstElementChild)$('pau').firstElementChild.append(c)}else if(c.parentNode!==$('ini')&&!$('ini').hidden)$('ini').querySelector('.modos').before(c);pinta()},700);
 }).catch(e=>console.warn('Sin 3D:',e));

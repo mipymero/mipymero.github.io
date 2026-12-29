@@ -159,9 +159,9 @@ export function crea(K,{L,W}){
   ob.caja(.34,3.7,.1,v('#ff7a3d','#ff3fa8','#b9603a'),XF+.12,0,bM+hM+.06,{deg:0});
   const cM=document.createElement('canvas');cM.width=640;cM.height=232;const gM=cM.getContext('2d'),tM=new T.CanvasTexture(cM);tM.colorSpace=T.SRGBColorSpace;tM.anisotropy=8;
   const dig=(n,x,y,a,b,c)=>{const q=SEG[n],l=13,s=(on,X,Y,A,B)=>{gM.fillStyle=on?c:'rgba(255,255,255,.055)';gM.beginPath();gM.roundRect(X,Y,A,B,5);gM.fill()},m=b/2;s(q[0],x+l*.6,y,a-l*1.2,l);s(q[3],x+l*.6,y+m-l/2,a-l*1.2,l);s(q[6],x+l*.6,y+b-l,a-l*1.2,l);s(q[1],x,y+l*.6,l,m-l*1.1);s(q[2],x+a-l,y+l*.6,l,m-l*1.1);s(q[4],x,y+m+l*.4,l,m-l*1.1);s(q[5],x+a-l,y+m+l*.4,l,m-l*1.1)};
-  const pintaM=(p,s)=>{const g=gM;g.fillStyle='#090b16';g.fillRect(0,0,640,232);g.fillStyle='#161a30';g.fillRect(8,8,624,216);g.textAlign='center';g.textBaseline='middle';g.font=F(27);
+  const pintaM=(p,s,num=1)=>{const g=gM;g.fillStyle='#090b16';g.fillRect(0,0,640,232);g.fillStyle='#161a30';g.fillRect(8,8,624,216);g.textAlign='center';g.textBaseline='middle';g.font=F(27);
     for(const[i,c,n,x]of[[0,'#ffb52e','LOCAL',160],[1,'#4ff0c8','VISITA',480]]){g.fillStyle=c;g.fillText(n,x,31);const q=cl(p[i]|0,0,99);dig(q/10|0,x-86,54,76,126,c);dig(q%10,x+10,54,76,126,c);for(let j=0;j<3;j++){g.fillStyle=j<(s[i]|0)?'#ff4f7b':'rgba(255,255,255,.1)';g.beginPath();g.arc(x-26+j*26,204,8,0,7);g.fill()}}
-    g.fillStyle='#fff';g.font=F(20);g.fillText('SET',320,64);g.font=F(46);g.fillText(String((s[0]|0)+(s[1]|0)+1),320,104);g.fillStyle='#ff4f7b';g.fillRect(312,146,16,16);g.fillRect(312,178,16,16);tM.needsUpdate=true};
+    g.fillStyle='#fff';g.font=F(20);g.fillText('SET',320,64);g.font=F(46);g.fillText(String(num||1),320,104);g.fillStyle='#ff4f7b';g.fillRect(312,146,16,16);g.fillRect(312,178,16,16);tM.needsUpdate=true};
   const pan=new Lote(1);pan.cuadro(3.36,hM,'#ffffff',XF-.02,0,bM+hM/2,PI,[0,0,1,1]);pan.malla(new T.MeshBasicMaterial({map:tM,toneMapped:false}),E,{recibe:false});let clave='';
 
   /* MURO con mural */
@@ -295,7 +295,7 @@ export function crea(K,{L,W}){
   const cN=new T.Color();let fie=0;
   return{tick(t,dt,info){
     const f=info.fiesta||0;fie+=(f-fie)*.1;pu.tick(t,f);
-    const k=info.pts[0]+'-'+info.pts[1]+'-'+info.sets[0]+'-'+info.sets[1];if(k!==clave){clave=k;pintaM(info.pts,info.sets)}
+    const k=info.pts[0]+'-'+info.pts[1]+'-'+info.sets[0]+'-'+info.sets[1]+'-'+info.set;if(k!==clave){clave=k;pintaM(info.pts,info.sets,info.set)}
     for(let i=0;i<guir.length;i++)guir[i].rotation.x=Math.sin(t*1.1+i*1.7)*.13+Math.sin(t*2.3+i)*.03;
     const b=(Math.sin(t*3)>-.55||Math.sin(t*23)>.5?1:.35)+fie*.25*Math.sin(t*18);mN.color.copy(cN.setScalar(b));
     if(mG)mG.color.setScalar(1+fie*.45*Math.sin(t*14)+.05*Math.sin(t*2.1));if(mH)mH.opacity=.55+fie*.3*Math.sin(t*16);
