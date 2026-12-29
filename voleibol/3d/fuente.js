@@ -26,8 +26,8 @@ export function arranca(){
     pel=new T.Mesh(new T.SphereGeometry(.17,28,20),tela(cfg.est,E,{map:tx}));pel.castShadow=true;esc.add(pel);pel.userData.q=new T.Quaternion();
     // net, postes y varillas
     const ar=S.arena,PO=W+.75,M=W+.25,mt=K.tela(128,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle=cfg.est==='arcade'?'#eaf6ff':'#1a1420';g.lineWidth=5;g.strokeRect(0,0,w/2,h);g.strokeRect(w/2,0,w/2,h)},[M*5,10]);
-    const ng=new T.PlaneGeometry(2*M,NET-NB,28,7);ng.rotateX(Math.PI/2);ng.rotateZ(Math.PI/2);net=new T.Mesh(ng,new T.MeshBasicMaterial({map:mt,transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}));net.position.z=(NET+NB)/2;esc.add(net);net.userData.b=ng.attributes.position.array.slice();
-    const ci=ar?'#ffd23c':'#ffffff',bg=new T.BoxGeometry(.03,2*M,.075,1,28,1);net.userData.c=[NET-.035,NB+.03].map(z=>{const m=new T.Mesh(bg.clone(),K.mat(ci,cfg.est==='arcade'?{emi:ci,fza:.35}:{}));m.position.z=z;m.castShadow=true;esc.add(m);m.userData.b=m.geometry.attributes.position.array.slice();return m});
+    const ng=new T.PlaneGeometry(2*M,NET-NB,28,7);ng.rotateX(Math.PI/2);ng.rotateZ(Math.PI/2);net=new T.Mesh(ng,new T.MeshBasicMaterial({map:mt,transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}));net.position.z=(NET+NB)/2;net.frustumCulled=false;esc.add(net);net.userData.b=ng.attributes.position.array.slice();
+    const ci=ar?'#ffd23c':'#ffffff',bg=new T.BoxGeometry(.03,2*M,.075,1,28,1);net.userData.c=[NET-.035,NB+.03].map(z=>{const m=new T.Mesh(bg.clone(),K.mat(ci,cfg.est==='arcade'?{emi:ci,fza:.35}:{}));m.position.z=z;m.castShadow=true;m.frustumCulled=false;esc.add(m);m.userData.b=m.geometry.attributes.position.array.slice();return m});
     for(const y of[-PO,PO]){K.cil(.055,.05,2.55,'#e8efe9',0,y,0,{sombra:true});K.cil(.13,.13,1.75,ar?'#1f9bb0':'#ff6a1f',0,y,0,{sombra:true});K.cil(.32,.28,.09,'#2a2430',0,y,0);for(const z of[NB+.04,NET-.04])K.caja(.02,.52,.02,'#e8efe9',0,y-Math.sign(y)*.26,z)}
     for(const y of[-W,W])for(let i=0;i<9;i++)K.cil(.017,.017,.2,i%2?'#ffffff':'#e2263c',0,y,NB+i*.2,{n:6});
     // huellas en la arena
@@ -46,7 +46,7 @@ export function arranca(){
     aro(x,y,rad,col,w=3,alfa=1){let a=aros[nA];if(!a){a=aros[nA]=new T.Mesh(new T.RingGeometry(.86,1,40),new T.MeshBasicMaterial({transparent:true,depthWrite:false}));a.renderOrder=2;esc.add(a)}nA++;a.visible=true;a.position.set(x,y,.03);const g=1-Math.min(.6,w*.024/rad);if(Math.abs((a.userData.g||0)-g)>.03){a.geometry.dispose();a.geometry=new T.RingGeometry(g,1,40);a.userData.g=g}a.scale.set(rad,rad,1);a.material.color.set(col);a.material.opacity=alfa},
     termina(S,c,onda,ra,VW,VH,DPR,dt,sx,sy){
       js.forEach((q,p)=>{if(!q.visto){q.quita();js.delete(p)}q.visto=false});for(let i=nA;i<aros.length;i++)aros[i].visible=false;
-      const a=onda.a*Math.exp(-(S.t-onda.t)*4)*Math.cos((S.t-onda.t)*13),bx=(y,z)=>a*Math.exp(-((y-onda.y)**2)/1.6)*Math.sin(Math.max(0,Math.min(1,(z-NB)/(NET-NB)))*2.4+.35)+Math.sin(S.t*1.3+y*1.4)*.008;
+      const to=S.t-onda.t,a=to>=0&&to<4?onda.a*Math.exp(-to*4)*Math.cos(to*13):0,bx=(y,z)=>a*Math.exp(-((y-onda.y)**2)/1.6)*Math.sin(Math.max(0,Math.min(1,(z-NB)/(NET-NB)))*2.4+.35)+Math.sin(S.t*1.3+y*1.4)*.008;
       if(Math.abs(a)>.002||net.userData.mov!==0)for(const m of[net,...net.userData.c]){const q=m.geometry.attributes.position,o=m.userData.b;for(let i=0;i<q.count;i++)q.array[i*3]=o[i*3]+bx(o[i*3+1],o[i*3+2]+m.position.z);q.needsUpdate=true}net.userData.mov=Math.abs(a)>.002?1:0;
       fiesta=ra&&ra.fase==='muerta'?1:0;mundo.tick(S.t,dt,{fiesta,nom:S.eq.map(e=>e.nom),col:S.eq.map(e=>e.cam),tit:S.tor?['OCTAVOS','CUARTOS','SEMIFINAL','FINAL'][S.tor.r]:'',pts:S.eq.map(e=>e.pts),sets:S.eq.map(e=>e.sets),set:S.eq[0].sets+S.eq[1].sets+(S.fin?0:1)});
       const d=Math.min(DPR,[1,1.5,2][cfg.cal]);if(VW!==w||VH!==h||d!==dpr){w=VW;h=VH;dpr=d;r.setPixelRatio(d);r.setSize(VW,VH,false)}
@@ -58,5 +58,6 @@ export function arranca(){
       const a_=performance.now(),d_=a_-tU;tU=a_;if(S.modo!=='juego'||d_>900||document.hidden){nC=tC=0;return}
       nC++;tC+=d_;if(tC<1000)return;fps=nC*1000/tC;nC=tC=0;if(!cfg.auto)return;
       lento=fps<27?lento+(fps<18?2:1):0;if(lento<3)return;lento=0;if(cfg.cal>0){cfg.cal--;clave=''}else if(fps<14){cfg.off=true;cv.style.display='none';marca(false)}guarda()},
+    get malla(){const a=net.geometry.attributes.position.array;let m=0,n=0;for(let i=0;i<a.length;i+=3){if(!isFinite(a[i]))n++;else m=Math.max(m,Math.abs(a[i]))}return[m,n]},   // para las pruebas
     T};
   return R}

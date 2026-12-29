@@ -26,7 +26,7 @@ function paso(b,h){           // devuelve 'net' | 'cinta' | 'antena' | 'piso' | 
     if(Math.abs(b.y)<W+.25&&b.z>NB&&b.z<NET+R){
       if(b.z<NET){             // malla: frena casi todo y cae
         b.x=sx*(R+.002);
-        if(b.vx*sx<0){const g=Math.abs(b.vx);b.vx*=-.13;b.vy*=.55;b.vz*=.6;b.wx=b.wy=0;b.flo=b.sus=0;ev='net';b.golpe=g}
+        if(b.vx*sx<0){const g=Math.abs(b.vx);b.vx*=-.13;b.vy*=g>4?.22:.5;b.vz*=.6;b.wx=b.wy=0;b.flo=b.sus=0;ev='net';b.golpe=g}
       }else{                   // cinta: rebote sobre el borde
         const d=hyp(b.x,b.z-NET)||1e-4;
         if(d<R){const nx=b.x/d,nz=(b.z-NET)/d,vn=b.vx*nx+b.vz*nz;
@@ -145,7 +145,7 @@ function elenco(F,q){const v=[];for(const k of[...(q||[]).slice(0,F.n),...F.js,0
 function nuevo(demo,cf={}){
   if(!cf.tuto)cierraTuto();cierraEnt();
   for(const u of us){for(const k of'abcd'){u.inp[k]=false;u.inp['p'+k]=-9}u.pide=-9;u.def=null}   // el reloj vuelve a cero: los toques del partido anterior no cuentan
-  S.modo=demo?'demo':'juego';S.t=0;S.set=1;S.hist=[];S.cnt=S.cnt||{};S.fin=false;S.red=cf.red||null;S.tor=cf.tor||null;
+  S.modo=demo?'demo':'juego';S.t=0;onda.a=0;onda.t=0;S.set=1;S.hist=[];S.cnt=S.cnt||{};S.fin=false;S.red=cf.red||null;S.tor=cf.tor||null;
   S.fmt=cf.fmt||pref.fmt;const F=FMT[S.fmt];S.n=F.n;L=F.L;W=F.W;S.arena=!!F.arena;
   const lista=cf.tor?[EQ[0],equipoT(cf.tor.rv)]:cf.inv?[EQ[1],EQ[0]]:EQ;
   S.eq=lista.map((e,i)=>{
@@ -606,7 +606,7 @@ function tick(dt){
   }else{
     for(let i=0;i<2;i++){
       const x0=b.x,ev=paso(b,dt/2);
-      if(ev==='net'||ev==='cinta'){onda.y=b.y;onda.z=b.z;onda.a=Math.min(.45,b.golpe*.03)*Math.sign(b.x)*-1;onda.t=S.t;son('net',clamp(b.golpe/10,.2,1))}
+      if(ev==='net'||ev==='cinta'){if(b.golpe>1.2||S.t-onda.t>.5||S.t<onda.t)sacudeRed();son('net',clamp(b.golpe/10,.2,1))}
       if(j==='juego'){
         const u=ra.ult.e;
         if(ev==='antena'){punto(otro(u),'Tocó la antena');break}
@@ -1035,7 +1035,7 @@ function fueraDeVista(){ // pelota por encima de la pantalla: señala su columna
   const q=P(b.x,b.y,b.z);if(q.y>4)return;const x=clamp(q.x,20,VW-20);g.fillStyle='#ffd23c';g.beginPath();g.moveTo(x,4);g.lineTo(x-11,20);g.lineTo(x+11,20);g.closePath();g.fill();}
 function aroPiso(x,y,r,col,w=3){if(en3()){R3.aro(x,y,r,col,w,g.globalAlpha);return}g.beginPath();for(let i=0;i<=28;i++){const a=i/28*6.283,q=P(x+Math.cos(a)*r,y+Math.sin(a)*r,.01);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)}g.strokeStyle='#0003';g.lineWidth=w+1.5;g.stroke();g.strokeStyle=col;g.lineWidth=w;g.stroke()}
 function net(){
-  const a=onda.a*Math.exp(-(S.t-onda.t)*4)*Math.cos((S.t-onda.t)*13),M=W+.25,PO=W+.75;
+  const to=S.t-onda.t,a=to>=0&&to<4?onda.a*Math.exp(-to*4)*Math.cos(to*13):0,M=W+.25,PO=W+.75;
   const bx=(y,z)=>a*Math.exp(-((y-onda.y)**2)/1.6)*Math.sin(clamp((z-NB)/(NET-NB),0,1)*2.4+.35);
   const lin=(p,col,w)=>{g.beginPath();p.forEach((q,i)=>{const s=P(...q);i?g.lineTo(s.x,s.y):g.moveTo(s.x,s.y)});g.strokeStyle=col;g.lineWidth=w;g.stroke()};
   g.lineCap='butt';const k=P(0,0,2).k;
@@ -1369,7 +1369,7 @@ function saltoYa(p,Z,real,dt){
 }
 function brinca(p,h,pose){p.pose=pose;p.pt=S.t;return red.js={v:Math.sqrt(2*G*h),h:0,pose}}
 function avanzaCli(dt){       // entre foto y foto: cada quien sigue su inercia y tu jugador obedece al instante
-  S.t+=dt;if(b.en){const p=b.en;b.x=p.x+Math.cos(p.cara)*.32;b.y=p.y+Math.sin(p.cara)*.32;b.z=1.12}else{for(let h=dt;h>1e-5;h-=H)paso(b,Math.min(H,h))}
+  S.t+=dt;if(b.en){const p=b.en;b.x=p.x+Math.cos(p.cara)*.32;b.y=p.y+Math.sin(p.cara)*.32;b.z=1.12}else{for(let h=dt;h>1e-5;h-=H){const ev=paso(b,Math.min(H,h));if((ev==='net'||ev==='cinta')&&b.golpe>1.2)sacudeRed()}}
   const k=Math.exp(-dt*14);if(red.of){red.of.x*=k;red.of.y*=k;red.of.z*=k}
   S.eq.forEach(e=>e.j.forEach(p=>{const n=p.n_;if(!n)return;const h=clamp(S.t-n.t,0,.22),X=n.x+n.vx*h,Y=n.y+n.vy*h,Z=Math.max(0,n.z>0?n.z+n.vz*h-G/2*h*h:0),d=hyp(X-p.x,Y-p.y),mio=p===ctl&&ra.fase==='juego'&&!p.aire&&!(p.caido>0)&&!(plan&&plan.p===p&&plan.tipo!=='recibe'&&(d<.5||plan.tipo==='pase'&&pref.apoyo));
     if(d>3){p.x=X;p.y=Y}else if(mio&&hyp(inp.x,inp.y)>.2){p.x+=inp.x*p.vel*1.08*dt;p.y+=inp.y*p.vel*1.08*dt;if(p.x*e.s<.3)p.x=e.s*.3;const q=Math.min(1,dt*(d>1.3?9:2.5));p.x+=(X-p.x)*q;p.y+=(Y-p.y)*q}
@@ -1384,6 +1384,7 @@ function pintaMs(){           // cada quien ve su retraso con quien lleva el par
   $('pauR').hidden=false;$('pauR').textContent=(dir?'Conexión directa':'Conexión por el servidor')+', '+nom+v[1]+' ms';
 }
 let msT=0;
+function sacudeRed(){onda.y=b.y;onda.z=b.z;onda.a=Math.min(.45,b.golpe*.03)*Math.sign(b.x)*-1;onda.t=S.t}
 function pasoRed(){
   const n=performance.now();if(n-msT>500){msT=n;pintaMs()}if(!red.t)return;
   if(red.host){if(n-red.pub>8000)publica();if(S.red){if(n-red.idas>(red.t.todos&&red.t.todos()?31:48)){red.idas=n;red.t.manda(foto())}for(const u of us)if(u!==yo&&n-u.vis>9000){seFue(u.id);break}}else if(n-red.idas>2500){red.idas=n;mandaSala();pintaSala()}}
@@ -1452,12 +1453,14 @@ for(const k of['a','b','c','d']){const n=$('b'+k);n.addEventListener('pointerdow
   const B=BOT[!tut&&performance.now()-vistaT<130&&BOT[vistaA][k]?vistaA:vista][k],q=B&&B[0];if(!q)return;   // recién cambiado: vale lo que el dedo iba a pulsar
   bots.set(e.pointerId,q);pulsa(q)});for(const v of['pointerup','pointercancel','lostpointercapture'])n.addEventListener(v,e=>{const q=bots.get(e.pointerId);if(q){bots.delete(e.pointerId);suelta(q)}})}
 $('opc').addEventListener('pointerdown',e=>{const q=e.target.closest('button');if(q)elige(q.dataset.o)});
-{ // palanca fija: el centro no se mueve; la zona que responde es más ancha que el dibujo
+{ // palanca que nace donde pones el dedo; al soltar vuelve a su esquina
   const z=$('palZ'),q=$('pal'),bo=q.querySelector('i');
-  const mv=e=>{const c=q.getBoundingClientRect(),m=c.width*.36;let x=(e.clientX-c.left-c.width/2)/m,y=(e.clientY-c.top-c.height/2)/m;const n=hyp(x,y);if(n>1){x/=n;y/=n}pal.x=x;pal.y=y;bo.style.transform=`translate(${x*m}px,${y*m}px)`};
-  z.addEventListener('pointerdown',e=>{e.preventDefault();if(pal.id!==null)return;pal.id=e.pointerId;try{z.setPointerCapture(e.pointerId)}catch{}mv(e)});
+  const mv=e=>{const c=q.getBoundingClientRect(),m=c.width*.36;let x=(e.clientX-pal.ox)/m,y=(e.clientY-pal.oy)/m;const n=hyp(x,y);if(n>1){x/=n;y/=n}pal.x=x;pal.y=y;bo.style.transform=`translate(${x*m}px,${y*m}px)`};
+  z.addEventListener('pointerdown',e=>{e.preventDefault();if(pal.id!==null)return;pal.id=e.pointerId;pal.ox=e.clientX;pal.oy=e.clientY;try{z.setPointerCapture(e.pointerId)}catch{}
+    q.style.transform='';const c=q.getBoundingClientRect(),k=c.width/q.offsetWidth||1,b_=36;   // no se pega al borde de la pantalla
+    q.style.transform=`translate(${(Math.max(b_,e.clientX)-c.left-c.width/2)/k}px,${(Math.min(innerHeight-b_,e.clientY)-c.top-c.height/2)/k}px)`;q.classList.add('uso');mv(e)});
   z.addEventListener('pointermove',e=>{if(e.pointerId===pal.id)mv(e)});
-  for(const v of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(v,e=>{if(e.pointerId!==pal.id)return;pal.id=null;pal.x=pal.y=0;bo.style.transform=''});
+  for(const v of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(v,e=>{if(e.pointerId!==pal.id)return;pal.id=null;pal.x=pal.y=0;bo.style.transform='';q.style.transform='';q.classList.remove('uso')});
 }
 addEventListener('contextmenu',e=>e.preventDefault());
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{camara();gira()},80)});
