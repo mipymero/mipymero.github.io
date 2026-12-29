@@ -7,7 +7,7 @@ const ESC={playa,tres:urbana,seis:estadio},NET=2.43,NB=1.43,GU='remate3d';
 export{ESTILOS};
 export function arranca(){
   let r;try{r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch{return null}
-  let cfg={est:'anime',cal:1,auto:true};try{Object.assign(cfg,JSON.parse(localStorage.getItem(GU)||'{}'))}catch{}if(!ESTILOS[cfg.est])cfg.est='anime';
+  let cfg={est:'hibrido',cal:2,auto:true};try{Object.assign(cfg,JSON.parse(localStorage.getItem(GU)||'{}'))}catch{}if(!ESTILOS[cfg.est])cfg.est='hibrido';
   const cv=r.domElement;cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1';document.body.prepend(cv);
   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;const cam=new T.Camera();cam.matrixAutoUpdate=false;
   let esc=null,K=null,mundo=null,clave='',js=new Map(),pel=null,net=null,aros=[],nA=0,hue=null,roto=false,fps=60,lento=0,w=0,h=0,dpr=0,fiesta=0,libre=null,puntos=[];
