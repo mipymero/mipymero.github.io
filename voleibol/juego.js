@@ -145,7 +145,7 @@ const b={x:0,y:0,z:1,vx:0,vy:0,vz:0,wx:0,wy:0,flo:0,fa:0,t:0,rot:0,en:null};
 //   a: Recibir (saque normal) · b: Colocar / Finta · c: Saltar (saque flotante) · d: Bloquear / Rematar (saque remate)
 // p* = momento en que se pulsó
 let pref={fmt:'playa',dif:1,largo:0,pj:1,nom:'',mudo:false,ligero:false};try{Object.assign(pref,JSON.parse(localStorage.getItem('remate6x6')||'{}'))}catch{}pref.largo=pref.largo?1:0;delete pref.apoyo;delete pref.v2;
-const AYUDA=1;                // ayuda al moverse: poca, igual para todos y no se cambia
+const AYUDA=1;                // ayuda al moverse: muy leve, igual para todos y no se cambia
 /* Uniforme de tu equipo: [nombre, camiseta, pantalón, líbero]. En línea manda el de quien crea la sala. */
 const UNI=[['Azul','#1f5fd0','#ffffff','#e2263c'],['Rojo','#c4182c','#ffffff','#1f5fd0'],['Verde','#0c7d49','#ffffff','#e06b1c'],['Naranja','#dd5a0b','#1a1420','#1f5fd0'],['Morado','#6a2bb5','#ffffff','#ff8a1f'],
  ['Negro','#1d1b24','#1d1b24','#e2263c'],['Rosa','#cf2f86','#ffffff','#1a1420'],['Turquesa','#0a8390','#ffffff','#e2263c'],['Vino','#7a1530','#f2dfb8','#0f8a55'],['Militar','#56662a','#2a2f18','#c65a00']];
@@ -816,10 +816,10 @@ function mueve(e,p,dt){
     const falta=plan?plan.t-S.t:9,ata=act&&plan.tipo==='ataque',ox=ata?p.ax:tx,oy=ata?p.ay:ty,cer=act?hyp(ox-p.x,oy-p.y):9;
     const A=enEj()&&ent.d!=='recibir'?2:u.ayuda,pon=act&&clavado(p,A),X=p.tx-p.x,Y=p.ty-p.y,D=hyp(X,Y);
     let gx=0,gy=0;            // hacia dónde lo lleva la ayuda
-    if(act&&!plan.fuera&&!plan.zam&&(A>1||pon||cer<(ata?1.1:A?.7:.4))){const v=Math.min(p.vel*(pon?1.08:[.8,.86,1][A]),cer*9);if(cer>.04&&!(ata&&A<2&&plan.tj-S.t>.5)){gx=(ox-p.x)/cer*v;gy=(oy-p.y)/cer*v}}
+    if(act&&!plan.fuera&&!plan.zam&&(A>1||pon||cer<(ata?1:A?.5:.4))){const v=Math.min(p.vel*(pon?1.08:[.8,.86,1][A]),cer*9);if(cer>.04&&!(ata&&A<2&&plan.tj-S.t>.5)){gx=(ox-p.x)/cer*v;gy=(oy-p.y)/cer*v}}
     if(pal>.2&&!pon){
       vx=inp.x*p.vel*1.08;vy=inp.y*p.vel*1.08;
-      const va=hyp(vx,vy),vg=hyp(gx,gy);if(A&&vg>.3&&(vx*gx+vy*gy)/(va*vg)>.1){const k=A>1?.7:.22;vx=lerp(vx,gx,k);vy=lerp(vy,gy,k)}   // si vas más o menos bien, la ayuda te endereza
+      const va=hyp(vx,vy),vg=hyp(gx,gy);if(A&&vg>.3&&(vx*gx+vy*gy)/(va*vg)>.1){const k=A>1?.7:.1;vx=lerp(vx,gx,k);vy=lerp(vy,gy,k)}   // si vas más o menos bien, la ayuda te endereza
       p.mx=S.t;if(!act||!A){p.tx=p.x;p.ty=p.y}}
     else if(act){vx=gx;vy=gy}
     else if(A>1&&!(p.esp>0)&&D>.1&&S.t-(p.mx||-9)>.25){const v=Math.min(p.vel*.85,D*6);vx=X/D*v;vy=Y/D*v}   // sin pelota: vuelve a su sitio
