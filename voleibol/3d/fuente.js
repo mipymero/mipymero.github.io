@@ -47,7 +47,7 @@ export function arranca(){
       fiesta=ra&&ra.fase==='muerta'?1:0;mundo.tick(S.t,dt,{fiesta,pts:S.eq.map(e=>e.pts),sets:S.eq.map(e=>e.sets)});
       const d=Math.min(DPR,[1,1.5,2][cfg.cal]);if(VW!==w||VH!==h||d!==dpr){w=VW;h=VH;dpr=d;r.setPixelRatio(d);r.setSize(VW,VH,false)}
       // la misma cámara que usa el juego para apuntar y dibujar guías
-      if(libre)c=libre(VW,VH);const n=c.n||1.5,f=c.lejos||220,F=c.F,m=cam.matrixWorld;m.set(c.r[0],c.u[0],-c.f[0],c.C[0],c.r[1],c.u[1],-c.f[1],c.C[1],c.r[2],c.u[2],-c.f[2],c.C[2],0,0,0,1);cam.matrix.copy(m);cam.matrixWorldInverse.copy(m).invert();
+      if(libre)c=libre(VW,VH);const n=c.n||1.5,f=c.lejos||420,F=c.F,m=cam.matrixWorld;m.set(c.r[0],c.u[0],-c.f[0],c.C[0],c.r[1],c.u[1],-c.f[1],c.C[1],c.r[2],c.u[2],-c.f[2],c.C[2],0,0,0,1);cam.matrix.copy(m);cam.matrixWorldInverse.copy(m).invert();
       cam.projectionMatrix.set(2*F/VW,0,1-2*(c.cx+sx)/VW,0,0,2*F/VH,2*(c.cy+sy)/VH-1,0,0,0,-(f+n)/(f-n),-2*f*n/(f-n),0,0,-1,0);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
       r.render(esc,cam);
       if(dt>0){fps+=(1/dt-fps)*.05;if(cfg.auto&&document.visibilityState==='visible'){lento=fps<42?lento+dt:Math.max(0,lento-dt);if(lento>4&&cfg.cal>0){cfg.cal--;lento=0;fps=60;guarda();clave=''}}}},

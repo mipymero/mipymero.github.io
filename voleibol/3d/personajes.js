@@ -4,10 +4,10 @@ import{cuerpo}from'./cuerpo.js';import{cabeza,pelo,cinta,cara}from'./cabeza.js';
 const CU={},inv=huesos(REPOSO).map(h=>pasa(new T.Matrix4(),h).invert());
 function pasa(m,[X,Y,Z,O]){return m.set(X[0],Y[0],Z[0],O[0],X[1],Y[1],Z[1],O[1],X[2],Y[2],Z[2],O[2],0,0,0,1)}
 function numero(n,col){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font="400 84px 'Dela Gothic One','M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineWidth=9;g.lineJoin='round';g.strokeStyle='#0000003a';g.strokeText(n,64,70);g.fillStyle=col;g.fillText(n,64,70);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
-const BORDE=`float bo_=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);outgoingLight+=uBorde*bo_*vec3(.55,.68,.9)*(.35+diffuseColor.rgb);\n#include <opaque_fragment>`;
+const BORDE=`float bo_=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.);outgoingLight+=diffuseColor.rgb*uMin+uBorde*bo_*vec3(.55,.68,.9)*(.35+diffuseColor.rgb);\n#include <opaque_fragment>`;
 export function tela(est,E,o={}){
   const m=est==='hibrido'?new T.MeshToonMaterial({gradientMap:GRADS,...o}):est==='arcade'?new T.MeshStandardMaterial({roughness:.42,...o}):new T.MeshToonMaterial({gradientMap:GRAD,...o});
-  const u=m.userData.u={uBorde:{value:E.borde}};m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.fragmentShader='uniform float uBorde;\n'+s.fragmentShader.replace('#include <opaque_fragment>',BORDE)};return m}
+  const u=m.userData.u={uBorde:{value:E.borde},uMin:{value:est==='arcade'?.34:.04}};m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);s.fragmentShader='uniform float uBorde,uMin;\n'+s.fragmentShader.replace('#include <opaque_fragment>',BORDE)};return m}
 function ropa(est,E,p,e,arena,num){
   const m=tela(est,E),b=m.onBeforeCompile,C=c=>({value:new T.Color(c)}),lib=p.rol==='LIB',u={uCam:C(lib?e.lib:e.cam),uSho:C(e.sho),uPiel:C(p.piel),uZap:C(e.id?'#ffd23c':'#e2263c'),uRaya:C(lib?e.cam:e.id?'#ffd23c':'#ffffff'),uNum:{value:num},uArena:{value:arena?1:0}};
   m.onBeforeCompile=s=>{b(s);Object.assign(s.uniforms,u);
