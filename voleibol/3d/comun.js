@@ -2,12 +2,12 @@
 import*as T from'three';
 /* ESTILOS: el mismo juego con tres acabados. K.est dice cuál. */
 export const ESTILOS={
- anime:{nom:'Anime',luz:2.5,amb:1.75,sat:1.06,borde:.35,cab:1.12,tono:T.NoToneMapping,exp:1},
+ anime:{nom:'Anime',luz:2.5,amb:1.75,sat:1.06,borde:.3,cab:1,tono:T.NoToneMapping,exp:1},
  arcade:{nom:'Arcade',luz:2.5,amb:1.25,sat:1.25,borde:.9,cab:1.3,tono:T.NoToneMapping,exp:1},          // brillante, contrastado, de noche con focos y neón
- hibrido:{nom:'Realista',luz:3.4,amb:1.1,sat:.95,borde:.25,cab:1.04,tono:T.ACESFilmicToneMapping,exp:1.05},
- cine:{nom:'Cine',base:'hibrido',luz:4.3,amb:.8,sat:1,borde:.5,cab:1.04,tono:T.ACESFilmicToneMapping,exp:1.02}}; // personajes anime, escenario más real
+ hibrido:{nom:'Realista',luz:3.4,amb:1.1,sat:.95,borde:.22,cab:.93,tono:T.ACESFilmicToneMapping,exp:1.05},
+ cine:{nom:'Cine',base:'hibrido',luz:4.3,amb:.8,sat:1,borde:.45,cab:.93,tono:T.ACESFilmicToneMapping,exp:1.02}}; // personajes anime, escenario más real
 const rampa=v=>{const t=new T.DataTexture(new Uint8Array(v.flatMap(q=>[q,q,q,255])),v.length,1);t.minFilter=t.magFilter=T.NearestFilter;t.needsUpdate=true;return t};
-export const GRAD=rampa([120,120,195,255,255]),GRADS=rampa([95,130,170,205,230,255]);
+export const GRAD=rampa([120,120,195,255,255]),GRADS=rampa(Array.from({length:32},(_,i)=>95+160*Math.pow(i/31,.8)|0));
 export function semilla(s){return()=>(s=(s*16807)%2147483647)/2147483647}
 export class Kit{
   constructor(escena,est,calidad,noche){this.escena=escena;const q=ESTILOS[est];this.est=q.base||est;this.cine=est==='cine';this.noche=est==='arcade'||!!noche;this.E={...q,min:this.noche?.34:.04};if(this.noche&&est!=='arcade')Object.assign(this.E,{luz:2.1,amb:.9,exp:q.tono===T.NoToneMapping?.9:.72});this.cal=calidad;this.mats=new Map();this.r=semilla(7)}   // calidad: 0 baja, 1 media, 2 alta

@@ -14,7 +14,7 @@ export function tela(est,E,o={},x={}){       // x: {tinte, vert, frag} para lo p
     s.fragmentShader='uniform float uBorde,uMin;\n'+(x.vert?'varying vec3 vL;\n':'')+s.fragmentShader.replace('#include <opaque_fragment>',(x.frag||'')+BORDE.replace('TINTE',x.tinte||'vec3(1.)'))};return m}
 const TIPIEL='vec3(1.12,.9,.88)',TIPELO='vec3(.86,.88,1.15)';
 // brillo del pelo en aro, quebrado como en los dibujos
-const HALO=`{float an_=atan(vL.y,vL.x),zz_=.092+.012*sin(an_*13.)+.006*sin(an_*31.);float h_=smoothstep(.017,.004,abs(vL.z-zz_))*smoothstep(.0,.45,normal.y+.35);outgoingLight+=(diffuseColor.rgb*1.5+vec3(.075,.08,.11))*h_*.5;}\n`;
+const HALO=`{float an_=atan(vL.y,vL.x),zz_=.092+.012*sin(an_*13.)+.006*sin(an_*31.);float h_=smoothstep(.017,.004,abs(vL.z-zz_))*smoothstep(.0,.45,normal.y+.35);outgoingLight+=(diffuseColor.rgb*1.5+vec3(.075,.08,.11))*h_*.16;}\n`;
 const C_=c=>({value:new T.Color(c)});
 function ropa(est,E,p,e,arena,num,fem){
   const m=tela(est,E,{},{tinte:'mix(vec3(.82,.86,1.16),vec3(1.12,.9,.88),pi_)',k:'ropa'}),b=m.onBeforeCompile,lib=p.rol==='LIB',ac=lib?e.cam:e.id?e.lib||'#ffd23c':e.cam===e.sho&&e.lib||'#ffffff',u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uZap:C_(e.id?'#f2f2f5':'#f6f6fa'),uZa2:C_(lib?e.lib:e.cam),uRaya:C_(ac),uNum:{value:num},uArena:{value:arena?1:0}};
@@ -29,7 +29,7 @@ function ropa(est,E,p,e,arena,num,fem){
       float ra=length(vec2(vR.y,vR.x*1.02+.012)),zc=1.497-vR.x*.42;
       if(z>.884){
         TELA(uCam)
-        float la=abs(atan(vR.x+.01,ay));if(la<.42-.5*(z-.9)&&z<1.2)c=uRaya;if(la<.3-.5*(z-.9)&&z<1.16)c=uSho*.94;       // panel del costado
+        float la=abs(atan(vR.x+.01,ay));if(la<.17-.2*(z-.9)&&z<1.27)c=uRaya;       // panel del costado
         if(z<.905)c=uRaya;
         if(uArena>.5){if((ay>.125+.05*smoothstep(1.3,1.18,z)&&z>1.2)||ra<.1&&z>1.42-vR.x*.7){c=uPiel;pi_=1.;}}
         else{if(ra<.1&&z>zc+.008){c=uPiel;pi_=1.;}else if(ra<.112&&z>zc-.021)c=uRaya;}
@@ -40,7 +40,7 @@ function ropa(est,E,p,e,arena,num,fem){
       if(t>.925&&t<.99&&uArena<.5)TELA(uRaya)
     }else{
       float ts=uArena>.5?.225:.268;
-      if(t<ts){TELA(uSho)float la=abs(atan(vR.x-.0,(ay-.09)));if(la<.5)c=uCam;if(la<.5&&la>.4)c=uRaya;if(t>ts-.012)c=uCam;}
+      if(t<ts){TELA(uSho)float la=abs(atan(vR.x-.0,(ay-.09)));if(la<.2)c=uRaya;if(t>ts-.012)c=uCam;}
       if(uArena<.5){if(t>.433&&t<.572)TELA(vec3(.045,.04,.06))if(t>.8){TELA(vec3(.95))if(t<.815)c=uCam;}
         if(z<.13&&t>.8){c=uZap;if(vR.x<-.03||(vR.x>.12&&z<.075))c=uZa2;if(vR.x>.02&&vR.x<.1&&z>.075&&abs(fract(vR.x*42.)-.5)<.2)c=vec3(.25);if(abs(z-.06-vR.x*.35)<.009&&vR.x>-.03&&vR.x<.1)c=uZa2;if(z<.042)c=vec3(.97);}}
     }
@@ -53,7 +53,7 @@ export class Jugador3D{
     this.h=HUESO.map(()=>{const b=new T.Bone();b.matrixAutoUpdate=false;this.g.add(b);return b});
     const m=new T.SkinnedMesh(geo,mr);m.bind(new T.Skeleton(this.h,inv(mg)),new T.Matrix4());m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.g.add(m);this.m=m;
     const cm=cara(p,est),mc=tela(est,E,{map:cm},{tinte:TIPIEL,k:'cara'}),mp=tela(est,E,{color:p.pc,side:T.DoubleSide,vertexColors:true},{tinte:TIPELO,k:'pelo',vert:1,frag:HALO});mp.userData.u.uMov=this.mov={value:new T.Vector3()};this.cab=new T.Group();this.cab.quaternion.setFromRotationMatrix(new T.Matrix4().set(0,1,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,1));this.cab.scale.setScalar(E.cab*(p.fem?1.0:1.03));
-    for(const[g,x]of[[cabeza(),mc],[pelo(p.est),mp],...(p.est===5?[[cinta(),tela(est,E,{color:p.rol==='LIB'?e.lib:e.cam,side:T.DoubleSide})]]:[])]){const q=new T.Mesh(g,x);q.castShadow=true;q.receiveShadow=x===mc;q.frustumCulled=false;this.cab.add(q);this.usados.push(x)}
+    for(const[g,x]of[[cabeza(p.fem?0:1),mc],[pelo(p.est),mp],...(p.est===5?[[cinta(),tela(est,E,{color:p.rol==='LIB'?e.lib:e.cam,side:T.DoubleSide})]]:[])]){const q=new T.Mesh(g,x);q.castShadow=true;q.receiveShadow=x===mc;q.frustumCulled=false;this.cab.add(q);this.usados.push(x)}
     this.h[2].add(this.cab);this.usados.push(mr,num,cm);this.caras={0:cm};this.ge=0;this.v=[0,0,0];this.an=1+Math.max(-.04,Math.min(.06,((p.h||1.86)-1.86)*.4));this.ojo=[0,0];this.g.matrixAutoUpdate=false;K.escena.add(this.g)}
   gesto(n,T_=256){if(n===this.ge)return;this.ge=n;this.cab.children[0].material.map=this.caras[n]??=cara(this.p,this.est,n,T_)}
   pon(J,x,y,z,cara_,k,bx,by,bz,dt){
@@ -62,7 +62,7 @@ export class Jugador3D{
       t.forEach((q,i)=>{const h=Math.min(dt,.03);this.v[i]+=((q-M.getComponent(i))*170-this.v[i]*15)*h;M.setComponent(i,M.getComponent(i)+this.v[i]*h)})}
     // la cabeza sigue a la pelota
     const d=Math.hypot(bx-x,by-y),a=((Math.atan2(by-y,bx-x)-cara_+Math.PI*3)%(Math.PI*2))-Math.PI,g=Math.max(-1.05,Math.min(1.05,a)),v=Math.max(-.35,Math.min(.95,(bz-z-1.7*k)/Math.max(d,.5))),f=Math.min(1,dt*9);this.ojo[0]+=(g-this.ojo[0])*f;this.ojo[1]+=(v-this.ojo[1])*f;
-    const H=huesos(J,this.ojo,J.pi[2]>.12&&J.pd[2]>.12?.8:0);H.push(...manos(H,agarre(J),this.mg));H.forEach((h,i)=>{pasa(this.h[i].matrix,h);this.h[i].matrixWorldNeedsUpdate=true});
+    const H=huesos(J,this.ojo,J.pi[2]>.12&&J.pd[2]>.12&&!(J.pu&&(J.pu[0]||J.pu[1]))?.8:0);H.push(...manos(H,agarre(J),this.mg));H.forEach((h,i)=>{pasa(this.h[i].matrix,h);this.h[i].matrixWorldNeedsUpdate=true});
     const c=Math.cos(cara_)*k,s=Math.sin(cara_)*k;this.g.matrix.set(c,-s*this.an,0,x, s,c*this.an,0,y, 0,0,k,z, 0,0,0,1);this.g.matrixWorldNeedsUpdate=true}
   // retrato para la viñeta: de frente, con otro gesto y sin sombras; devuelve cómo deshacerlo
   posa(J,x,y,ang,k,cx,cy,cz,ge){

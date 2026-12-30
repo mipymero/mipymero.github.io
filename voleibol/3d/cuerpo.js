@@ -1,6 +1,6 @@
 // Cuerpo de los jugadores: se esculpe al cargar con volúmenes suaves (nada de Blender) y se convierte en malla con huesos.
 import{BufferGeometry,Float32BufferAttribute,Uint16BufferAttribute}from'three';
-import{huesos,manos as huesosM,MANO,REPOSO}from'./huesos.js';
+import{huesos,manos as huesosM,MANO,AB,REPOSO}from'./huesos.js';
 const mez=(a,b,t)=>a+(b-a)*t,cl=v=>v<0?0:v>1?1:v;
 const punto=(a,b,t)=>[mez(a[0],b[0],t),mez(a[1],b[1],t),mez(a[2],b[2],t)];
 // tramo redondo que cambia de grueso
@@ -14,7 +14,7 @@ export function cuerpo(arena,gm=1,cal=1,fem=0){
   const PASO=[.028,.0225,.0175][cal],H=huesos(REPOSO),o=H.map(h=>h[3]),[cad,pec,cab,hI,hD,cI,cD,mI,mD,kI,kD,pI,pD]=o,V=[],ex=[];   // V: [forma, suavidad]
   const eje=(i,l)=>[o[i][0]+H[i][1][0]*l,o[i][1]+H[i][1][1]*l,o[i][2]+H[i][1][2]*l],mu=fem?.84:1,s_=v=>Math.sign(v);
   // --- piel: cuello, trapecio y lo que asoma del pecho
-  V.push([tramo([-.018,0,1.42],[.008,0,1.63],.058*(fem?.8:1.04),.05*(fem?.82:1.04)),.05]);
+  V.push([tramo([-.018,0,1.42],[.008,0,1.63],.057*(fem?.8:1),.047*(fem?.8:1)),.05]);
   for(const y of[-1,1])V.push([tramo([-.025,y*.13,1.455],[-.016,y*.035,1.535],.04*mu,.036*mu),.06]);
   // --- camiseta: pecho ancho, cintura y falda suelta que cae por fuera del short
   if(fem)V.push([bola([.006,0,1.31],[.12,.158,.165]),.08],[bola([.03,0,1.285],[.108,.128,.085]),.08],[bola([0,0,1.13],[.098,.124,.16]),.09]);
@@ -23,7 +23,7 @@ export function cuerpo(arena,gm=1,cal=1,fem=0){
   V.push([(x,y,z)=>{const t=cl((1.2-z)/.31),a=Math.atan2(y,x),k=1+t*(.12+.028*Math.sin(a*7+z*9)),d=(Math.hypot((x+.006*t)/(fx*k),y/(fy*k))-1)*fx*k;return Math.max(d,F-z,z-1.24)},.07]);
   if(!arena)ex.push((x,y,z)=>{const c=1.497-x*.42,d=Math.hypot(x*1.02+.012,y)-(fem?.066:.077);return Math.hypot(d,(z-c)*.8)-.0135});      // cuello de la camiseta
   // --- brazos
-  for(const[h,c,b]of[[hI,cI,5],[hD,cD,6]]){const m=eje(b,.34),d=[(m[0]-c[0])/.34,(m[1]-c[1])/.34,(m[2]-c[2])/.34],q=(t,x=0,y=0)=>[m[0]+d[0]*t+x,m[1]+d[1]*t+y,m[2]+d[2]*t],P=(t,x=0,z=0)=>{const p=punto(h,c,t);return[p[0]+x,p[1],p[2]+z]};
+  for(const[h,c,b]of[[hI,cI,5],[hD,cD,6]]){const m=eje(b,AB),d=[(m[0]-c[0])/AB,(m[1]-c[1])/AB,(m[2]-c[2])/AB],q=(t,x=0,y=0)=>[m[0]+d[0]*t+x,m[1]+d[1]*t+y,m[2]+d[2]*t],P=(t,x=0,z=0)=>{const p=punto(h,c,t);return[p[0]+x,p[1],p[2]+z]};
     V.push([bola([h[0]-.002,h[1]+s_(h[1])*.012,h[2]-.012],[.074*mu,.07*mu,.076*mu]),.055],[tramo(h,c,.057*mu,.043*mu),.05],[tramo(P(.36,.016),P(.74,.012),.043*mu,.036*mu),.03],[tramo(P(.3,-.018),P(.62,-.014),.043*mu,.034*mu),.03]);
     V.push([tramo(punto(c,m,.02),punto(c,m,.3),.043*mu,.049*mu),.03],[tramo(punto(c,m,.3),m,.049*mu,.027*mu),.03]);
     if(!arena){const t=CORTE.manga*2;ex.push(cono(punto(h,c,-.02),P(t),.07*mu,(fem?.079:.092)))}
@@ -60,7 +60,7 @@ export function cuerpo(arena,gm=1,cal=1,fem=0){
   for(let q=0;q<n;q++){const x=pos[q*3],y=pos[q*3+1],z=pos[q*3+2],li=cer.get(lla((x-A[0])/s|0,(y-A[1])/s|0,(z-A[2])/s|0))||TO,f=(x,y,z)=>suma(li,x,y,z);let a=f(x+h,y,z)-f(x-h,y,z),b=f(x,y+h,z)-f(x,y-h,z),c=f(x,y,z+h)-f(x,y,z-h);const l=Math.hypot(a,b,c)||1;nor[q*3]=a/l;nor[q*3+1]=b/l;nor[q*3+2]=c/l;
     const I=y>0,w=seg.map((v,i)=>{if(i>2&&(i%2===1)!==I&&Math.abs(y)>.02)return[0,i];return[Math.exp(-Math.max(-.02,v(x,y,z))/.022),i]}).sort((u,v)=>v[0]-u[0]).slice(0,4),t=w.reduce((u,v)=>u+v[0],0)||1;
     w.forEach((v,i)=>{si[q*4+i]=v[1];sw[q*4+i]=v[0]/t});
-    const hb=I?hI:hD,co=I?cI:cD,la=largo(hb,I?eje(5,.34):eje(6,.34),x,y,z),bra=la>.02&&Math.abs(y)>.2&&z>1.43-(Math.abs(y)-.185)-.2,mu=I?mI:mD,pi=I?pI:pD;
+    const hb=I?hI:hD,co=I?cI:cD,la=largo(hb,I?eje(5,AB):eje(6,AB),x,y,z),bra=la>.02&&Math.abs(y)>.2&&z>1.43-(Math.abs(y)-.185)-.2,mu=I?mI:mD,pi=I?pI:pD;
     zo[q*3]=bra?1:z<.87?-1:0;zo[q*3+1]=bra?la:z<.87?cl((mu[2]-z)/(mu[2]-pi[2])):0;
     let oc=0;for(const e of[.035,.1]){const v=f(x+a/l*e,y+b/l*e,z+c/l*e);oc+=Math.max(0,e-v)/e}zo[q*3+2]=1-Math.min(1,oc/1.5)}      // sombra propia: axilas, bajo la camiseta, entre las piernas
 
