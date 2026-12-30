@@ -277,6 +277,10 @@ function acomoda(e){if(S.n<6)e.red=quienRed(e);e.zon.forEach(p=>{if(!p.aire)p.fi
 
 function trasToque(){pred=predecir(b);pred.t0=S.t;planear()}
 
+/* Un equipo sin personas no persigue la pelota hasta las vallas: si cae más allá de esto, la deja ir. */
+const FUE=1.5,lejana=(e,c)=>!gente(e)&&(Math.abs(c.x)>L+FUE+.4||Math.abs(c.y)>W+FUE+.4);
+// tope al salirse: quien ya estaba más afuera (al sacar) puede volver, pero no alejarse más
+const topaF=(e,p,x0,y0)=>{const X=gente(e)?L+3.5:Math.max(L+FUE,Math.abs(x0)),Y=gente(e)?W+3.2:Math.max(W+FUE,Math.abs(y0));if(Math.abs(p.x)>X)p.x=e.s*X;if(Math.abs(p.y)>Y)p.y=Math.sign(p.y)*Y};
 function buscaRecibidor(e,opt={}){
   let mejor=null;const now=S.t-pred.t0,saque=ra.ult.tipo==='saque';
   for(const p of e.zon){
@@ -285,7 +289,7 @@ function buscaRecibidor(e,opt={}){
     const w=Math.max(p.esp,p.caido)+(p.aire?.35:0);
     let cand=null;
     for(let i=0;i<pred.c.length;i+=3){
-      const c=pred.c[i],dt=c.t-now;if(dt<0||c.x*e.s<.02||c.z>1.15||c.z<.22)continue;
+      const c=pred.c[i],dt=c.t-now;if(dt<0||c.x*e.s<.02||c.z>1.15||c.z<.22||lejana(e,c))continue;
       if(c.vz>0)continue;
       const d=hyp(c.x-p.x,c.y-p.y),hol=dt-w-Math.max(0,d-.55)/p.vel;
       const val=Math.min(hol,.15)*6-Math.abs(c.z-.85)*.5;
@@ -306,7 +310,7 @@ function buscaPase(e,opt={}){        // segundo toque: el colocador si llega; si
     if(opt.no===p)continue;
     const w=Math.max(p.esp,p.caido)+(p.aire?.3:0),za=p.h*1.17;let cand=null;
     for(let i=0;i<pred.c.length;i+=3){
-      const c=pred.c[i],dt=c.t-now;if(dt<0||c.vz>0||c.x*e.s<.05||c.z>za||c.z<.3)continue;
+      const c=pred.c[i],dt=c.t-now;if(dt<0||c.vz>0||c.x*e.s<.05||c.z>za||c.z<.3||lejana(e,c))continue;
       const hol=dt-w-Math.max(0,hyp(c.x-p.x,c.y-p.y)-.45)/p.vel;
       const val=Math.min(hol,.08)*8-Math.abs(c.z-za)*.6;
       if(!cand||val>cand.val)cand={val,c,hol};
@@ -575,6 +579,14 @@ function rematar(p,finta){
   const cu=(k,si)=>{e[k]=si?(e[k]||0)+1:Math.max(0,(e[k]||0)-1)};cu('fi',finta);cu('sg',plan.seg);if(!plan.rayo)cu('ray',false);ra.seg=!!plan.seg;
   trasToque();
 }
+/* El bloqueo de una persona casi siempre es punto: de cada 10 que vuelven al campo contrario, los bots solo salvan unos 2.
+   En los demás la pelota baja al hueco más libre y nadie llega. */
+const SALVA=.32;
+function seco(e){
+  let m=null;for(let i=0;i<14;i++){const v=i?{vx:b.vx*rnd(.8,1.5),vy:b.vy+gauss()*2.2,vz:Math.min(b.vz,1)-rnd(1.5)}:{vx:b.vx,vy:b.vy,vz:b.vz},c=predecir({...b,...v,t:0,sus:0}).cae;
+    if(c.x*e.s<.3||Math.abs(c.x)>L-.3||Math.abs(c.y)>W-.25)continue;const d=Math.min(...e.zon.map(k=>hyp(k.x-c.x,k.y-c.y)));if(!m||d>m.d)m={d,v,t:c.t}}
+  if(!m)return;Object.assign(b,m.v);ra.seca=ra.golpes;e.zon.forEach(k=>{k.esp=Math.max(k.esp,m.t*rnd(.55,.9))});
+}
 const ANM=.36;                // cuánto se corren las manos, en metros
 function bloquea(){           // manos contra pelota, al cruzar la net
   const u=ra.ult;if(!u||!['remate','finta','manda','recibe'].includes(u.tipo)||ra.blqHecho===ra.golpes)return;
@@ -589,6 +601,7 @@ function bloquea(){           // manos contra pelota, al cruzar la net
     if(al<.12){b.vx=vx*.28;b.vy=b.vy*.4+gauss();b.vz=rnd(3.6,5.6);voz(p,'¡Toque!')}
     else if(bo>.74){b.vx=vx*rnd(-.15,.35);b.vy=Math.sign(dy)*rnd(3,6);b.vz=rnd(.5,3)}
     else{b.x=D.s*-.12*1;b.vx=-vx*rnd(.12,.36);b.vy=b.vy*.3+dy*3;b.vz=-rnd(2,6);impacto(b,.9);onoma(b,'¡TOC!');u.e.zon.forEach(k=>{k.esp=Math.max(k.esp,rnd(.2,.55))})}
+    if(p.u&&!tut&&!ent&&al>=.12&&b.vx*D.s<0&&!gente(u.e)&&rnd()>SALVA)seco(u.e);
     b.t=0;b.sus=al<.12?.7:0;D.zon.concat(u.e.zon).forEach(k=>{k.esp=Math.max(k.esp,.1)});
     trasToque();return;
   }
@@ -711,6 +724,7 @@ function ejecuta(dt){
   if(hu&&u.puesto!==null&&!plan.ced&&plan.tipo!=='ataque'&&!plan.zam&&falta>.2){const q=hyp(plan.x-p.x,plan.y-p.y);
     if(q>p.vel*falta+1){const m=ra.toq[e.i]===1?buscaPase(e,{no:p}):buscaRecibidor(e,{no:p});plan.ced=true;
       if(m&&m.hol>-.02){const n=ra.toq[e.i];plan={tipo:n===0?'recibe':n===1?'pase':'manda',e,p:m.p,t:pred.t0+m.c.t,x:m.c.x,y:m.c.y,z:m.c.z,bajo:m.c.z<1.7,ced:true};if(n===1){plan.op=opciones(e,plan);plan.eleg=porDefecto(e,plan)}voz(m.p,'¡Voy!');return}}}
+  if(ra.seca===ra.golpes&&!hu)return;      // bloqueo seco: corren, pero ya no llegan
   if(plan.tipo==='recibe'||plan.tipo==='manda'){
     const libreMano=!hu||(S.dif===0&&!tut&&!S.red&&!plan.fuera)||plan.zam,listo=hu&&inp.a&&inp.pa<=ra.ult.p.tg,pul=hu&&(listo||(S.t-inp.pa<(u.ayuda?.95:.5)&&inp.pa>ra.ult.p.tg));   // listo: ya tenía Recibir apretado antes del golpe
     if(pul&&plan.pul===undefined&&(!listo||falta<.03))plan.pul=listo?.2:plan.t-inp.pa;
@@ -843,7 +857,7 @@ function mueve(e,p,dt){
     if(p.z<=0){p.z=0;p.aire=false;p.vx=p.vy=0;p.esp=Math.max(p.esp,.14);if(p.pose==='bloquea'||p.pose==='carga')p.pose='listo';if(plan&&ra.fase==='juego'&&plan.e!==e&&!(e.blq&&plan.tipo==='ataque'))ir(e,p,...base(e,p))}
     return;
   }
-  if(p.caido>0){p.caido-=dt*(S.n<6&&p.caido<.55?1.5:1);const k=Math.max(0,p.caido-.55)/.4;p.x+=(p.dvx||0)*(k>0?1:0)*dt;p.y+=(p.dvy||0)*(k>0?1:0)*dt;if(p.x*e.s<.3)p.x=e.s*.3;p.vx=p.vy=0;if(p.caido<=0){p.caido=0;p.pose='listo'}return}
+  if(p.caido>0){p.caido-=dt*(S.n<6&&p.caido<.55?1.5:1);const k=Math.max(0,p.caido-.55)/.4;const x0=p.x,y0=p.y;p.x+=(p.dvx||0)*(k>0?1:0)*dt;p.y+=(p.dvy||0)*(k>0?1:0)*dt;topaF(e,p,x0,y0);if(p.x*e.s<.3)p.x=e.s*.3;p.vx=p.vy=0;if(p.caido<=0){p.caido=0;p.pose='listo'}return}
   let tx=p.tx,ty=p.ty,vm=p.vel;const u=p.u,mio=!!u,solo=mio&&u.puesto!==null,inp=mio?u.inp:null,act=plan&&plan.p===p&&plan.e===e;
   if(ra.fase==='juego'){
     if(act){
@@ -888,7 +902,7 @@ function mueve(e,p,dt){
   const ac=Math.min(1,dt*16);p.vx+=(vx-p.vx)*ac;p.vy+=(vy-p.vy)*ac;
   const x0=p.x,y0=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;
   if(p.x*e.s<.3)p.x=e.s*.3;
-  if(Math.abs(p.x)>L+3.5)p.x=e.s*(L+3.5);if(Math.abs(p.y)>W+3.2)p.y=Math.sign(p.y)*(W+3.2);      // hasta ahí se puede salir a buscar una pelota
+  if(ra.fase==='juego')topaF(e,p,x0,y0);      // hasta ahí se puede salir a buscar una pelota
   if(dt>0){if(Math.abs(p.x-x0)<Math.abs(p.vx*dt)*.5)p.vx=(p.x-x0)/dt;if(Math.abs(p.y-y0)<Math.abs(p.vy*dt)*.5)p.vy=(p.y-y0)/dt}      // contra el borde se para: no corre en el sitio
   // orientación
   const v=hyp(p.vx,p.vy);let c=Math.atan2(b.y-p.y,b.x-p.x);
