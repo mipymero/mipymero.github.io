@@ -3,7 +3,9 @@ import*as T from'three';import{linea}from'./cabeza.js';
 import BIN from'./modelo/cuerpo.bin';import LEJ from'./modelo/lejos.bin';import PIES from'./modelo/pies.bin';import COL from'./modelo/color.webp';import REL from'./modelo/relieve.webp';import ZON from'./modelo/zonas.webp';
 // cabezas con cara propia (fabrica/cabeza.py): malla, color, relieve y zonas de cada una
 import CUE from'./modelo/cuello.bin';import VIC from'./modelo/cab-victor.bin';import VIC1 from'./modelo/cab-victor-c.webp';import VIC2 from'./modelo/cab-victor-r.webp';import VIC3 from'./modelo/cab-victor-z.webp';
-const CABS={victor:[VIC,VIC1,VIC2,VIC3]};
+import DAM from'./modelo/cab-damian.bin';import DAM1 from'./modelo/cab-damian-c.webp';import DAM2 from'./modelo/cab-damian-r.webp';import DAM3 from'./modelo/cab-damian-z.webp';
+const CENO={damian:1.25};      // cuánto frunce el ceño cada cara estando tranquila
+const CABS={victor:[VIC,VIC1,VIC2,VIC3],damian:[DAM,DAM1,DAM2,DAM3]};
 const L=new DataView(BIN.buffer,BIN.byteOffset),nj=L.getUint32(0,true),INF=JSON.parse(new TextDecoder().decode(BIN.subarray(4,4+nj))),{n,t:nt,tenis,gi:GI}=INF,cop=(C,a,l)=>new C(BIN.slice(a,a+l*C.BYTES_PER_ELEMENT).buffer);
 const cop2=(B,a,l)=>new Uint16Array(B.slice(a,a+l*2).buffer);let q=4+nj;const inv=cop(Float32Array,q,25*12);q+=25*48;const pos=Float32Array.from(cop(Int16Array,q,n*3),v=>v/16000);q+=n*6;q+=(4-q%4)%4;
 const uv=cop(Uint16Array,q,n*2);q+=n*4;const idx=cop(Uint16Array,q,nt*3);q+=nt*6;const nor=cop(Int8Array,q,n*4);q+=n*4;const si=cop(Uint8Array,q,n*4);q+=n*4;const sw=cop(Uint8Array,q,n*4);
@@ -46,12 +48,12 @@ const C_=c=>({value:new T.Color(c)});
 const ceja=p=>{const l=c=>c.r*.3+c.g*.59+c.b*.11,c=new T.Color(p.pc).multiplyScalar(.32),m=l(new T.Color(p.piel))*.22;return l(c)>m?c.multiplyScalar(m/l(c)):c};
 export function piel(tela,est,E,p,e,arena,num,ge,fino,cab=''){ge.value.set(...GES[0]);
   const lib=p.rol==='LIB',ac=lib?e.cam:e.id?e.lib||'#ffd23c':e.cam===e.sho&&e.lib||'#ffffff',m=tela(est,E,{map:TX[cab+'c'],...(fino&&TX[cab+'r']?{normalMap:TX[cab+'r'],normalScale:new T.Vector2(.9,.9)}:{})},{tinte:'mix(vec3(.86,.89,1.1),vec3(1.1,.92,.89),pi_)',k:'modelo'+(fino?1:0)+(cab?'c':'')}),b=m.onBeforeCompile,
-    u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uRaya:C_(ac),uNum:{value:num},uZon:{value:TX[cab+'z']},uArena:{value:arena?1:0},uDib:{value:p.dib&&!arena?1:0},uTen:{value:new T.Vector4(...new T.Color(p.ten||e.sho).toArray(),p.ten?1:0)},uGe:ge,uCej:{value:ceja(p)}};
+    u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uRaya:C_(ac),uNum:{value:num},uZon:{value:TX[cab+'z']},uArena:{value:arena?1:0},uDib:{value:p.dib&&!arena?1:0},uTen:{value:new T.Vector4(...new T.Color(p.ten||e.sho).toArray(),p.ten?1:0)},uGe:ge,uCej:{value:ceja(p)},uCe:{value:CENO[cab]||0}};
   if('roughness'in m)m.roughness=.72;
   m.onBeforeCompile=s=>{b(s);Object.assign(s.uniforms,u);
-    s.vertexShader='uniform vec4 uGe;varying vec3 vR;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    s.vertexShader='uniform vec4 uGe;uniform float uCe;varying vec3 vR;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vR=position;if(position.z>1.6&&position.x>.03){float ay=abs(position.y),z=position.z,sy=sign(position.y);      // gestos: cejas, comisuras y mandíbula
-  transformed.z-=uGe.x*.017*max(0.,1.-ay/.042)*smoothstep(.0,.012,ay)*exp(-pow((z-1.752)/.014,2.));
+  transformed.z-=(uGe.x+uCe)*.017*max(0.,1.-ay/.042)*smoothstep(.0,.012,ay)*exp(-pow((z-1.752)/.014,2.));
   float bo=exp(-pow((ay-.027)/.013,2.)-pow((z-1.655)/.014,2.));transformed.z+=uGe.y*.0075*bo;transformed.y+=sy*abs(uGe.y)*.004*bo;
   transformed.z+=max(uGe.y,0.)*.004*exp(-pow((ay-.042)/.016,2.)-pow((z-1.69)/.016,2.));
   transformed.z-=uGe.z*.0125*smoothstep(1.657,1.641,z);transformed.z+=uGe.w*.004*exp(-pow((z-1.724)/.006,2.)-pow((ay-.031)/.02,2.));}`);

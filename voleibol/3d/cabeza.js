@@ -49,8 +49,8 @@ const enCraneo=(v,k)=>forma(Math.atan2(v.y,v.x),Math.atan2(Math.hypot(v.x/.126,v
 const PEL={};
 /* Peinado dibujado mechón a mechón: todos salen de un remolino arriba de la frente y acaban en punta, por capas.
    mechón: [giro donde acaba, altura donde acaba, ancho, volumen, cuánto se levanta la punta, dónde empieza (0 remolino), capa, curva] */
-function mechones(g,r,oscu){
-  const V=(...a)=>new Vector3(...a),W=V(Math.cos(1.12),0,Math.sin(1.12)),CP=[1.05,1.13,1.2,1.24],
+function mechones(g,r,oscu,raya){
+  let W;const V=(...a)=>new Vector3(...a),nace=(a,e)=>W=V(Math.cos(a)*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),CP=raya?[1.04,1.09,1.13,1.17]:[1.05,1.13,1.2,1.24],
   mechon=(a,e,w,vo,pu,t0,ca,cu=0,k=1)=>{const F=V(Math.cos(a)*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),om=Math.acos(Math.max(-1,Math.min(1,W.dot(F)))),so=Math.sin(om)||1,m=7,q=[];
     for(let j=0;j<=m;j++){const t=t0+(1-t0)*j/m,u=j/m,d=W.clone().multiplyScalar(Math.sin((1-t)*om)/so).addScaledVector(F,Math.sin(t*om)/so),l=V().crossVectors(W,F).normalize();d.addScaledVector(l,cu*Math.sin(u*Math.PI*.5)*Math.sin(u*Math.PI*.5)).normalize();
       const A=Math.atan2(d.y,d.x),E=Math.asin(Math.max(-1,Math.min(1,d.z))),h=CP[ca]+vo*Math.sin(Math.min(1,.12+u*.95)*Math.PI)-(ca>1?.05*u:0)+pu*1.75*u*u*u*u*u;q.push([V(...forma(A,Math.PI/2-E,h)),d])}
@@ -61,7 +61,17 @@ function mechones(g,r,oscu){
         const z=k*[.66,.84,1,1.08][ca]*(i===0||i===n-1?.4:i===2?1.16:.95)*(.72+.42*Math.sin(Math.min(1,u*1.15+.1)*Math.PI*.62))*(u>.75?.86:1);c.push(z,z,z*(1+.05*(1.1-z)))}}
     for(let j=0;j<m;j++)for(let i=0;i<n-1;i++){const a=j*n+i;ix.push(a,a+n,a+1,a+1,a+n,a+n+1)}
     const e_=new BufferGeometry();e_.setAttribute('position',new Float32BufferAttribute(p,3));e_.setAttribute('color',new Float32BufferAttribute(c,3));e_.setIndex(ix);e_.computeVertexNormals();g.push(e_)};
-  g.push(oscu(casco(1.03),.5));{const q=forma(0,Math.PI/2-1.12,1.17);g.push(oscu(bolita(q[0],0,q[2],.02,.02,.012,8),.95))}const o=x=>(r()-.5)*x;
+  nace(0,1.12);g.push(oscu(casco(1.03),.5));
+  if(raya){           // corto, con la raya casi al centro: los mechones salen de la frente hacia los lados y hacia atrás
+    const o=x=>(r()-.5)*x;
+    for(const s of[-1,1])for(const[a,e,w]of[[1.1,-.2,.017],[1.32,-.02,.021],[1.62,.0,.023],[1.92,-.16,.024],[2.22,-.34,.025],[2.52,-.48,.025],[2.84,-.56,.025]])mechon(s*a+o(.05),e+o(.06),w,.02,.03,.45,0,s*o(.1));mechon(Math.PI,-.58,.025,.02,.03,.45,0,0);
+    for(const s of[-1,1])for(const[a,e,w,p]of[[1.2,.06,.023,.1],[1.55,.14,.026,.17],[1.95,.04,.028,.13],[2.3,-.04,.029,.08],[2.65,-.14,.029,.07],[3.0,-.18,.029,.07]])mechon(s*a+o(.08),e+o(.06),w,.035,p,.3,1,s*(.05+o(.08)));
+    // de arriba hacia atrás
+    nace(-.12,.62);for(const[a,e,w,p,c]of[[2.9,.22,.034,.1,.1],[-2.75,.24,.034,.12,-.1],[2.35,.34,.034,.13,.16],[-2.2,.36,.034,.13,-.16],[1.8,.4,.033,.16,.2],[-1.7,.42,.033,.15,-.2]])mechon(a+o(.1),e+o(.06),w,.07,p,.0,2,c);
+    // los de la frente: suben, se abren y caen en la sien
+    for(const[a,e,w,p,c,k]of[[1.38,.3,.031,.17,.3,2],[-1.3,.32,.031,.16,-.3,2],[1.1,.16,.028,.1,.42,2],[-1.05,.18,.028,.1,-.42,2],[.86,.06,.021,.05,.5,3],[-.84,.1,.02,.06,-.5,3]])mechon(a,e,w,.13,p,.0,k,c);
+    nace(-.05,.8);for(const[a,e,w,p,c]of[[2.6,.95,.02,.12,.3],[-2.4,.9,.02,.12,-.25],[1.5,.75,.019,.14,.3],[-1.5,.8,.017,.1,-.3]])mechon(a,e,w,.08,p,.0,3,c);return}
+  {const q=forma(0,Math.PI/2-1.12,1.17);g.push(oscu(bolita(q[0],0,q[2],.02,.02,.012,8),.95))}const o=x=>(r()-.5)*x;
   // de abajo: patillas, encima de las orejas y nuca
   for(const s of[-1,1]){for(const[a,e,w]of[[1.12,-.2,.017],[1.36,.02,.022],[1.66,.0,.024],[1.95,-.16,.025],[2.25,-.34,.026],[2.55,-.5,.026],[2.86,-.6,.026]])mechon(s*a+o(.05),e+o(.07),w,.03,.05,.42,0,s*o(.14))}mechon(Math.PI,-.62,.026,.03,.05,.42,0,0);
   // de en medio, con las puntas que se abren
@@ -80,7 +90,7 @@ export function pelo(est){
     for(let j=0;j<m;j++)for(let i=0;i<n-1;i++){const a=j*n+i;ix.push(a,a+n,a+1,a+1,a+n,a+n+1)}
     const e=new BufferGeometry();e.setAttribute('position',new Float32BufferAttribute(p,3));e.setAttribute('color',new Float32BufferAttribute(c,3));e.setIndex(ix);e.computeVertexNormals();g.push(e)};
   if(est===10)g.push(oscu(casco(1.034),.9));
-  else if(est===11)mechones(g,r,oscu);
+  else if(est===11||est===12)mechones(g,r,oscu,est===12);
   else if(est===2){                 // rizos: resortes cortos, apretados a los lados y con volumen arriba
     g.push(oscu(casco(1.05),.5));
     for(let i=0;i<104;i++){const e=Math.asin(1-(i+.5)/104*1.34),a=i*2.39996,ca=Math.cos(a);if(e<linea(ca)+.02)continue;const al=suav(.15,.9,e),n=V(ca*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),o=V(...forma(a,Math.PI/2-e,1.03+.05*al)),u=V(r()-.5,r()-.5,r()-.5).cross(n).normalize(),v=n.clone().cross(u),

@@ -14,7 +14,18 @@ b=open(glb,'rb').read();n=struct.unpack('<I',b[12:16])[0];J=json.loads(b[20:20+n
 def acc(i):
     a=J['accessors'][i];v=bv[a['bufferView']];t={5126:np.float32,5125:np.uint32,5123:np.uint16}[a['componentType']];c={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}[a['type']]
     return np.frombuffer(B,t,a['count']*c,v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,c)
-p=J['meshes'][0]['primitives'][0];V=acc(p['attributes']['POSITION']).astype(np.float64);F=acc(p['indices']).reshape(-1,3).astype(np.int64);T=acc(p['attributes']['TEXCOORD_0']);NN=acc(p['attributes']['NORMAL']).astype(np.float64)
+p=J['meshes'][0]['primitives'][0];V=acc(p['attributes']['POSITION']).astype(np.float64);F=acc(p['indices']).reshape(-1,3).astype(np.int64);T=acc(p['attributes']['TEXCOORD_0']);PT=json.load(open(op['puntos'])) if 'puntos' in op else {}
+def gira(V,y,p):
+    for a,M in((y,lambda c,s:[[c,0,s],[0,1,0],[-s,0,c]]),(p,lambda c,s:[[1,0,0],[0,c,-s],[0,s,c]])):a=np.radians(a);V=V@np.array(M(np.cos(a),np.sin(a))).T
+    return V
+if PT:V=gira(V,PT['giro'],PT['cabeceo']);V[:,0]-=PT.get('centro',0)
+if 'NORMAL' in p['attributes']:NN=acc(p['attributes']['NORMAL']).astype(np.float64)
+else:      # sin normales: se sacan de la forma, uniendo los puntos repetidos
+    _,iv=np.unique(np.round(V*1e5).astype(int),axis=0,return_inverse=True);iv=iv.ravel();fn=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);NN=np.zeros((iv.max()+1,3))
+    for i in range(3):np.add.at(NN,iv[F[:,i]],fn)
+    NN=NN[iv]
+    if (NN*(V-V.mean(0))).sum()<0:NN=-NN;F=F[:,::-1]
+V0=V[:,:2].copy()
 tx=J['textures'][J['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']];im=J['images'][tx.get('source',tx.get('extensions',{}).get('EXT_texture_webp',{}).get('source'))];v=bv[im['bufferView']];TEX=np.asarray(Image.open(io.BytesIO(B[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']])).convert('RGB'))
 gi=lambda a:np.stack([a[:,2],a[:,0],a[:,1]],1)
 V=gi(V);NN=no(gi(NN));V[:,2]-=OJ;V*=ESC;V[:,2]+=1.733
@@ -23,6 +34,8 @@ C=open(AQ+'/../modelo/cuerpo.bin','rb').read();nj=struct.unpack('<I',C[:4])[0];I
 def corte(P,z):q=P[abs(P[:,2]-z)<.02];return q[:,0].min(),q[:,0].max(),q[:,1].min(),q[:,1].max()
 print('escala',ESC);[print(z,'juego',np.round(corte(PO,z),3),'nuevo',np.round(corte(V,z),3)) for z in(1.8,1.77,1.6)]
 V[:,1]-=sum(corte(V,1.79)[2:])/2;V[:,0]+=sum(corte(PO,1.79)[:2])/2-sum(corte(V,1.79)[:2])/2
+if 'orejas' in op:      # orejas grandes: se acercan a la cabeza y se achican
+    k_=float(op['orejas']);w0=corte(V,1.79)[3]*float(op.get('sien',.97));ay=abs(V[:,1]);q=(ay>w0)&(V[:,2]>1.62)&(V[:,2]<1.775);print('orejas',q.sum(),'sien',w0,'hasta',ay[q].max());f_=su(0,.012,ay-w0)*q;V[:,2]+=(1.705-V[:,2])*(1-k_)*.7*f_;V[q,1]=np.sign(V[q,1])*(w0+(ay[q]-w0)*k_)
 # el cuello de abajo se amolda al del cuerpo, para que entre justo en la camiseta
 g=np.random.default_rng(1);te=PO[FO];ce=te.mean(1);k=(ce[:,2]>1.5)&(ce[:,2]<1.64)&(abs(ce[:,1])<.13);te=te[k];w=g.random((60000,2));w[w.sum(1)>1]=1-w[w.sum(1)>1];tt=te[g.integers(0,len(te),60000)];S=tt[:,0]+(tt[:,1]-tt[:,0])*w[:,:1]+(tt[:,2]-tt[:,0])*w[:,1:]
 EJ=lambda z:np.stack([np.interp(z,[1.5,1.6],[-.045,-.03]),np.zeros_like(z)],1);cil=lambda P:(lambda d:(np.arctan2(d[:,1],d[:,0]),np.hypot(*d.T)))(P[:,:2]-EJ(P[:,2]))
@@ -71,6 +84,18 @@ for t,(a,b_,c) in enumerate(f):
 yy,xx=np.where(tri>=0);t=tri[yy,xx];l=bA[yy,xx].astype(np.float64);mz=lambda A:(A[f[t]]*l[:,:,None]).sum(1);Pp=mz(P);Np=no(mz(N))
 r=np.random.default_rng(3);ar=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1);M=2500000;k=r.choice(len(F),M,p=ar/ar.sum());a,b_=r.random(M),r.random(M);mk=a+b_>1;a[mk],b_[mk]=1-a[mk],1-b_[mk];w=np.stack([1-a-b_,a,b_],1)[:,:,None]
 D=(V[F[k]]*w).sum(1);DN=no((NN[F[k]]*w).sum(1));tu=(T[F[k]]*w).sum(1);h_,w_=TEX.shape[:2];DC=TEX[(tu[:,1]%1*h_).astype(int).clip(0,h_-1),(tu[:,0]%1*w_).astype(int).clip(0,w_-1)].astype(np.float64)
+if PT:      # la cara de la foto, puesta encima siguiendo los puntos de referencia; lo demás, piel limpia con solo las sombras chicas del original
+    from scipy.interpolate import RBFInterpolator
+    from scipy.ndimage import gaussian_filter as gf
+    FO_=np.asarray(Image.open(op['foto']).convert('RGB')).astype(float);hf,wf=FO_.shape[:2];lu=FO_@[.3,.59,.11];mm=np.median(FO_[(lu>150)&(FO_[:,:,0]-FO_[:,:,2]>50)],0);lm=mm@[.3,.59,.11];pb=(FO_[:,:,0]-FO_[:,:,2]>45)&(lu>lm*.72)
+    B_=gf(pb*1.,38)+1e-3;lo=np.stack([gf(FO_[:,:,i]*pb,38)/B_ for i in range(3)],-1);FL=FO_*(mm/np.maximum(lo,30))**.9
+    a_=np.array(PT['modelo'],float);b_2=np.array(PT['foto'],float);U0=(V0[F[k]]*w).sum(1);uf=RBFInterpolator(a_,b_2,kernel='thin_plate_spline',smoothing=1e-9)(U0);ux,uy=uf[:,0].clip(0,wf-1.01),uf[:,1].clip(0,hf-1.01);i_,j_=ux.astype(int),uy.astype(int);fx,fy=(ux-i_)[:,None],(uy-j_)[:,None]
+    cf=(FL[j_,i_]*(1-fx)+FL[j_,i_+1]*fx)*(1-fy)+(FL[j_+1,i_]*(1-fx)+FL[j_+1,i_+1]*fx)*fy
+    cx_=np.array(PT['ovalo'],float);e_=np.hypot((U0[:,0]-cx_[0])/cx_[2],(U0[:,1]-cx_[1])/np.where(U0[:,1]>cx_[1],cx_[3],cx_[4]));pes=(su(1.,.84,e_)*su(.05,.3,DN[:,0]))[:,None]
+    j=np.random.default_rng(5).choice(M,60000);_,iq=cKDTree(D[j]).query(D[j],k=160,workers=-1);lj=DC[j]@[.3,.59,.11];me=np.median(lj[iq],1);_,iq=cKDTree(D[j]).query(D,k=3,workers=-1);ra=np.clip(DC@[.3,.59,.11]/me[iq].mean(1),.8,1.03)[:,None]
+    ra=1+(ra-1)*.75*((abs(D[:,1])>.08)&(D[:,2]>1.63)&(D[:,2]<1.77))[:,None]
+    pes=pes*(1-su(-.1,-.45,DN[:,2])*su(1.638,1.628,D[:,2]))[:,None];ra=ra*(1-.2*su(.0,-.6,DN[:,2])*su(1.585,1.6,D[:,2])*su(1.655,1.64,D[:,2]))[:,None]      # sombra debajo de la mandíbula
+    DC=mm*ra*(1-pes)+cf*pes
 di,ix=cKDTree(D).query(Pp,k=10,workers=-1);pe=1/(di+3e-4)**2*(np.einsum('ijk,ik->ij',DN[ix],Np)>.15);ma=pe.sum(1)==0;pe[ma,0]=1;pe/=pe.sum(1,keepdims=True)
 CO=(DC[ix]*pe[:,:,None]).sum(1);NO=no((DN[ix]*pe[:,:,None]).sum(1));NO[ma]=Np[ma];NO=no(NO+(Np-NO)*su(1.6,1.57,Pp[:,2])[:,None])
 A,Bb,Cc=[P[f[:,i]] for i in range(3)];q1,q2=uv[f[:,1]]-uv[f[:,0]],uv[f[:,2]]-uv[f[:,0]];de=q1[:,0]*q2[:,1]-q2[:,0]*q1[:,1];de=np.where(abs(de)<1e-12,1e-12,de);Tt=((Bb-A)*q2[:,1:2]-(Cc-A)*q1[:,1:2])/de[:,None];Bt=((Cc-A)*q1[:,:1]-(Bb-A)*q2[:,:1])/de[:,None]
@@ -79,6 +104,8 @@ tt,bt=Tt[t],Bt[t];tt=no(tt-Np*(tt*Np).sum(1,keepdims=True));bt=no(bt-Np*(bt*Np).
 X,Y,z=Pp.T;ay=abs(Y);li=lambda c:np.where(c<=10.3,c/255/12.92,((np.maximum(c,0)/255+.055)/1.055)**2.4);sr=lambda c:np.where(c<.0031,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)*255
 fr=(X>.03);sat=(CO.max(1)-CO.min(1))/np.maximum(CO.max(1),1);med=np.median(CO[(z>1.77)|((X<0)&(z>1.62))],0);print('piel',med)
 osc=su(.74,.6,CO@[.3,.59,.11]/(med@[.3,.59,.11]));ojo=fr&(abs(z-1.733)<.0135)&(ay>.008)&(ay<.062);cej=fr&(z>1.735)&(z<1.772)&(ay<.072)
+if PT:osc=su(.5,.32,CO@[.3,.59,.11]/(med@[.3,.59,.11]))      # la foto ya viene limpia: ceja es solo lo muy oscuro
+
 bl=su(.3,.2,sat)*su(75,105,CO.max(1));pi_=np.ones(len(z));pi_[ojo]=(1-np.maximum(bl,osc))[ojo];pi_[cej]=np.minimum(pi_,1-osc)[cej]
 abajo=su(1.6,1.56,z)[:,None];CO=CO*(1-abajo)+med*abajo;pi_=np.maximum(pi_,abajo[:,0])
 K=li(CO)*(np.array([.577,.356,.258])/li(med))
