@@ -2267,7 +2267,7 @@ function pintaUni(){
 /* Tu jugador, de espaldas y con la pelota, en la pantalla de inicio. Se dibuja una vez y se guarda; si creaste uno en la historia, sale ese. */
 let heK='';
 function verHeroe(p){
-  const n=$('heroV');if(!en3()){n.replaceChildren();heK='';return}const e=EQ[0],k=[p.n,p.num,p.est,p.pc,p.piel,p.fem,p.h,p.cab,p.gr,e.cam,e.sho,e.lib,R3.cfg.est].join();if(k===heK&&n.firstChild)return;
+  const n=$('heroV');if(!en3()){n.replaceChildren();heK='';return}const e=EQ[0],k=[p.n,p.num,p.est,p.pc,p.piel,p.fem,p.h,p.cab,p.gr,e.cam,e.sho,e.lib,R3.cfg.est].join();if(k===heK&&n.firstChild)return;n.replaceChildren();      // que no se quede a la vista el de antes
   clearTimeout(verHeroe.t);verHeroe.t=setTimeout(()=>{if($('ini').hidden||!en3()||S.modo!=='demo')return;try{
     const a={...p,menu:1,i:0,s:-1,x:0,y:0,z:0,vx:0,vy:0,vz:0,fase:0,aire:false,caido:0,esp:0,pose:'listo',pt:-9,man:0,mano:null,cara:0,J:null,JV:null,vo:0},w=520,h=900,al=p.h;
     const f=R3.figura({w,h,ac:[{p:a,e:{...e},J:JF('menu'),x:0,y:0,z:0,g:.38,k:al/1.85,ge:0,mi:[6,-3,2.4]}],c:enF(0,-.06,2.75,0,al*.86,al*.655,34),pel:[-.02,-.3*al/1.85,.98*al/1.85],luz:[.8,.7],tono:'#ffc46b',filo:9});

@@ -23,7 +23,7 @@ function ropa(est,E,p,e,arena,num,fem){
     s.fragmentShader='uniform vec3 uCam,uSho,uPiel,uZap,uZa2,uRaya;uniform sampler2D uNum;uniform float uArena;varying vec3 vR,vZ;float pi_=0.;\n'+s.fragmentShader.replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
     if(pi_<.5){float w_=0.;if(abs(vZ.x)<.5)w_=vR.z>.9?.5*smoothstep(1.3,1.,vR.z)+.12:.3;else if(vZ.x>0.)w_=.22;else w_=.35;       // pliegues de la tela
       float q_=vR.z*46.+abs(vR.y)*34.+vR.x*22.+sin(vR.z*21.+vR.y*17.)*1.6;normal=normalize(normal+w_*.3*vec3(cos(q_)*.5,cos(q_),0.));}`).replace('#include <color_fragment>',`
-    vec3 c=uPiel;pi_=1.;float z=vR.z,t=vZ.y,ay=abs(vR.y),tm=${CORTE.manga.toFixed(3)};
+    vec3 c=uPiel;pi_=1.;vec2 dx_=dFdx(vR.yz),dy_=dFdy(vR.yz);float z=vR.z,t=vZ.y,ay=abs(vR.y),tm=${CORTE.manga.toFixed(3)};
     #define TELA(k) {c=k;pi_=0.;}
     if(abs(vZ.x)<.5){
       float ra=length(vec2(vR.y,vR.x*1.02+.012)),zc=1.497-vR.x*.42;
@@ -33,7 +33,7 @@ function ropa(est,E,p,e,arena,num,fem){
         if(z<.905)c=uRaya;
         if(uArena>.5){if((ay>.125+.05*smoothstep(1.3,1.18,z)&&z>1.2)||ra<.1&&z>1.42-vR.x*.7){c=uPiel;pi_=1.;}}
         else{if(ra<.1&&z>zc+.008){c=uPiel;pi_=1.;}else if(ra<.112&&z>zc-.021)c=uRaya;}
-        vec2 q=vR.x<0.?vec2(.5-vR.y/.3,(z-1.09)/.3):vec2(.5+vR.y/.17,(z-1.2)/.17);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&pi_<.5){vec4 n=texture2D(uNum,q);c=mix(c,n.rgb/max(n.a,.001),n.a);}
+        vec2 q=vR.x<0.?vec2(.5-vR.y/.3,(z-1.09)/.3):vec2(.5+vR.y/.17,(z-1.2)/.17);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&pi_<.5){vec4 n=textureGrad(uNum,q,dx_*(vR.x<0.?vec2(-3.33,3.33):vec2(5.88)),dy_*(vR.x<0.?vec2(-3.33,3.33):vec2(5.88)));c=mix(c,n.rgb/max(n.a,.001),n.a);}
       }else TELA(uSho)
     }else if(vZ.x>0.){
       if(uArena<.5){if(t<tm+.006){TELA(uCam)if(t>.13+.09*sin(atan(vR.x,z-1.3)*1.)+0.&&t<tm-.05)c=mix(uCam,uCam*.72,.0);if(t>tm-.042)c=uRaya;if(t>tm-.018)c=uCam*.8;}}else if(t<.0){TELA(uCam)}
@@ -50,7 +50,7 @@ function ropa(est,E,p,e,arena,num,fem){
 function muneca([X,Y,Z,O],m,g0){const d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],g=Math.atan2(-d(m[0],Z),d(m[0],X)),e=((g-g0+Math.PI*3)%(Math.PI*2))-Math.PI,a=g0+e/2,c=Math.cos(a),s=Math.sin(a);return[X.map((v,i)=>v*c-Z[i]*s),Y,X.map((v,i)=>v*s+Z[i]*c),O]}
 export class Jugador3D{
   constructor(K,p,e,arena){
-    const est=this.est=K.est,E=K.E,k=arena?'a':'s';this.g=new T.Group();this.p=p;this.usados=[];if(est==='hibrido'&&MO.hay()){this.deModelo(K,p,e,arena);return}
+    const est=this.est=K.est,E=K.E,k=arena?'a':'s';this.g=new T.Group();this.p=p;this.usados=[];if(MO.hay()){this.deModelo(K,p,e,arena);return}
     const mg=this.mg=(est==='arcade'?1.25:1.1)*(p.fem?.9:1),geo=CU[k+(est==='arcade')+K.cal+(p.fem?'f':'')]??=cuerpo(arena,mg,K.cal,p.fem),num=numero(p.num,p.rol==='LIB'&&e.id?'#1a1420':'#ffffff'),mr=ropa(est,E,p,e,arena,num);
     this.h=HUESO.map(()=>{const b=new T.Bone();b.matrixAutoUpdate=false;this.g.add(b);return b});
     const m=new T.SkinnedMesh(geo,mr);m.bind(new T.Skeleton(this.h,inv(mg)),new T.Matrix4());m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.g.add(m);this.m=m;
@@ -58,7 +58,7 @@ export class Jugador3D{
     for(const[g,x]of[[cabeza(p.fem?0:1),mc],[pelo(p.est),mp],...(p.est===5?[[cinta(),tela(est,E,{color:p.rol==='LIB'?e.lib:e.cam,side:T.DoubleSide})]]:[])]){const q=new T.Mesh(g,x);q.castShadow=true;q.receiveShadow=x===mc;q.frustumCulled=false;this.cab.add(q);this.usados.push(x)}
     this.h[2].add(this.cab);this.usados.push(mr,num,cm);this.caras={0:cm};this.fin(K,p)}
   fin(K,p){this.ge=0;this.v=[0,0,0];this.an=1+Math.max(-.04,Math.min(p.rol==='CEN'?.05:0,((p.h||1.86)-1.86)*.4));this.ojo=[0,0];this.g.matrixAutoUpdate=false;K.escena.add(this.g)}
-  // el jugador hecho del modelo de verdad (estilos Realista y Cine)
+  // el jugador hecho del modelo de verdad (en todos los estilos)
   deModelo(K,p,e,arena){
     const est=this.est,E=K.E,num=numero(p.num,p.rol==='LIB'&&e.id?'#1a1420':'#ffffff');this.mo=true;this.mg=1.1;this.uGe={value:new T.Vector4()};this.caras={};const cb=MO.tieneCab(p.cab),gr=p.gr??(p.rol==='CEN'?.4:0);
     this.h=Array.from({length:25},()=>{const b=new T.Bone();b.matrixAutoUpdate=false;this.g.add(b);return b});const mr=MO.piel(tela,est,E,p,e,arena,num,this.uGe,K.cal>0);

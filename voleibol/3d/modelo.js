@@ -11,6 +11,8 @@ export const GIRO0=GI,G=1.1;
 const TX={};const carga=(k,u,s)=>new Promise(ok=>{const i=new Image();i.onload=()=>{const x=new T.Texture(i);x.flipY=false;if(s)x.colorSpace=T.SRGBColorSpace;x.anisotropy=4;x.needsUpdate=true;TX[k]=x;ok()};i.onerror=()=>ok();i.src=u});
 export const listo=Promise.all([carga('c',COL,1),carga('r',REL),carga('z',ZON),...Object.entries(CABS).flatMap(([k,v])=>[carga(k+'c',v[1],1),carga(k+'r',v[2]),carga(k+'z',v[3])])]);
 export const tieneCab=k=>!!(k&&Object.hasOwn(CABS,k)&&TX[k+'c']&&TX[k+'z']);
+// la sombra que la cabeza se echa a sí misma y al cuello sale sucia (a puntos): en la piel de la cara y el cuello casi no cuenta
+const LUCES=T.ShaderChunk.lights_fragment_begin.replace(/(directionalLightShadow[\s\S]*?\? )(getShadow\([^;]*?\)) : 1\.0;/,'$1mix($2,1.,ss_) : 1.0;');
 export const hay=()=>!!(TX.c&&TX.z);
 const su=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)},GE={};
 /* La malla; arena: sin tenis y con los pies descalzos; fem: hombros, cintura y mandíbula más finos */
@@ -40,9 +42,12 @@ export const reposo=(fem,gr=0)=>Array.from({length:25},(_,i)=>{const m=mat(i);if
   else{const f=v=>v+(1.03-v)*gr;if(i===2)m.premultiply(new T.Matrix4().makeScale(CABE,CABE,CABE));else m.premultiply(new T.Matrix4().makeScale(f(i<2?.93:i<5?.83:i<7||i>22?.84:i<9?.85:i<11?.84:i<13?.93:.93),1,f(i<2?.92:i<5?.83:i<7||i>22?.84:i<9?.87:i<11?.86:i<13?1:.93)))}return m});
 const C_=c=>({value:new T.Color(c)});
 /* tela(est,E,o,x) es el acabado común de los personajes */
+// cejas: el color del pelo, más oscuro, y siempre más oscuras que la piel
+const ceja=p=>{const l=c=>c.r*.3+c.g*.59+c.b*.11,c=new T.Color(p.pc).multiplyScalar(.32),m=l(new T.Color(p.piel))*.22;return l(c)>m?c.multiplyScalar(m/l(c)):c};
 export function piel(tela,est,E,p,e,arena,num,ge,fino,cab=''){ge.value.set(...GES[0]);
   const lib=p.rol==='LIB',ac=lib?e.cam:e.id?e.lib||'#ffd23c':e.cam===e.sho&&e.lib||'#ffffff',m=tela(est,E,{map:TX[cab+'c'],...(fino&&TX[cab+'r']?{normalMap:TX[cab+'r'],normalScale:new T.Vector2(.9,.9)}:{})},{tinte:'mix(vec3(.86,.89,1.1),vec3(1.1,.92,.89),pi_)',k:'modelo'+(fino?1:0)+(cab?'c':'')}),b=m.onBeforeCompile,
-    u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uRaya:C_(ac),uNum:{value:num},uZon:{value:TX[cab+'z']},uArena:{value:arena?1:0},uDib:{value:p.dib&&!arena?1:0},uTen:{value:new T.Vector4(...new T.Color(p.ten||e.sho).toArray(),p.ten?1:0)},uGe:ge};
+    u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uRaya:C_(ac),uNum:{value:num},uZon:{value:TX[cab+'z']},uArena:{value:arena?1:0},uDib:{value:p.dib&&!arena?1:0},uTen:{value:new T.Vector4(...new T.Color(p.ten||e.sho).toArray(),p.ten?1:0)},uGe:ge,uCej:{value:ceja(p)}};
+  if('roughness'in m)m.roughness=.72;
   m.onBeforeCompile=s=>{b(s);Object.assign(s.uniforms,u);
     s.vertexShader='uniform vec4 uGe;varying vec3 vR;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vR=position;if(position.z>1.6&&position.x>.03){float ay=abs(position.y),z=position.z,sy=sign(position.y);      // gestos: cejas, comisuras y mandíbula
@@ -50,8 +55,9 @@ vR=position;if(position.z>1.6&&position.x>.03){float ay=abs(position.y),z=positi
   float bo=exp(-pow((ay-.027)/.013,2.)-pow((z-1.655)/.014,2.));transformed.z+=uGe.y*.0075*bo;transformed.y+=sy*abs(uGe.y)*.004*bo;
   transformed.z+=max(uGe.y,0.)*.004*exp(-pow((ay-.042)/.016,2.)-pow((z-1.69)/.016,2.));
   transformed.z-=uGe.z*.0125*smoothstep(1.657,1.641,z);transformed.z+=uGe.w*.004*exp(-pow((z-1.724)/.006,2.)-pow((ay-.031)/.02,2.));}`);
-    s.fragmentShader='uniform vec3 uCam,uSho,uPiel,uRaya;uniform sampler2D uNum,uZon;uniform float uArena,uDib;uniform vec4 uTen;uniform vec4 uGe;varying vec3 vR;float pi_=0.;\n'+s.fragmentShader.replace('#include <color_fragment>',`
-    vec3 tx=diffuseColor.rgb,c=tx,zo=smoothstep(.36,.64,texture2D(uZon,vMapUv).rgb),pl=uPiel*.8/vec3(.577,.356,.258);float z=vR.z,d_=tx.g/.2158;if(z>1.606){zo.b=texture2D(uZon,vMapUv).b;${cab?'zo.r=zo.g=0.;':`zo.b=max(zo.b,smoothstep(.05,.15,tx.r-tx.b)*smoothstep(.06,.2,tx.r)*max(smoothstep(1.7375,1.7415,z),smoothstep(.013,.009,abs(vR.y))));`}}
+    s.fragmentShader='uniform vec3 uCam,uSho,uPiel,uRaya;uniform sampler2D uNum,uZon;uniform float uArena,uDib;uniform vec4 uTen;uniform vec3 uCej;uniform vec4 uGe;varying vec3 vR;float pi_=0.,ss_=0.;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    vec3 tx=diffuseColor.rgb,c=tx,zz_=texture2D(uZon,vMapUv).rgb,zo=smoothstep(.36,.64,zz_),pl=uPiel*.8/vec3(.577,.356,.258);float z=vR.z,d_=tx.g/.2158,pb_=tx.g/mix(.2158,.356,zo.b);vec2 dx_=dFdx(vR.yz),dy_=dFdy(vR.yz),fw_=abs(dx_)+abs(dy_);      // las derivadas van siempre fuera de los if: dentro, el iPhone pinta una raya en la orilla
+    if(z>1.606){zo.b=zz_.b;${cab?'zo.r=zo.g=0.;':`zo.b=max(zo.b,smoothstep(.05,.15,tx.r-tx.b)*smoothstep(.06,.2,tx.r)*max(smoothstep(1.7375,1.7415,z),smoothstep(.013,.009,abs(vR.y))));`}}
     ${cab?'if(z<=1.606){zo=vec3(0.,0.,1.);}':''}
     if(vMapUv.x<-.5){c=uPiel*.8;pi_=1.;}else{
       vec3 te=z>1.017||abs(vR.y)>.3?uCam:z>.72?uSho:uCam;
@@ -62,15 +68,15 @@ vR=position;if(position.z>1.6&&position.x>.03){float ay=abs(position.y),z=positi
         else if(z>.95&&z<1.09&&ay<.25)zo.g=0.,zo.r=max(zo.r,1.-zo.b);
       }
       // cuello en V: una sola línea desde el pecho hasta donde nace el cuello, y de ahí hacia atrás el ribete de siempre
-      if(vR.x>-.012&&z>1.44&&z<1.625&&abs(vR.y)<.115){float ay=abs(vR.y),v=(z-1.492-sqrt(ay*ay+.00001)*1.17)*.65,f=fwidth(v)*.7+.0003,en=smoothstep(-f,f,v+.0125),de=smoothstep(-f,f,v),q=smoothstep(-.012,.004,vR.x);vec3 n=vec3(1.-en,en*(1.-de),de);
-        tx=mix(tx,vec3(.577,.356,.258)*mix(1.,d_,.35),de*q);zo=mix(zo,n,q);}`}
-      if(z>1.03&&abs(vR.y)<.19){vec2 q=vR.x<0.?vec2(.5-vR.y/.31,(z-1.225)/.31):vec2(.5+vR.y/.19,(z-1.27)/.19);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 n=texture2D(uNum,q);te=mix(te,n.rgb/max(n.a,.001),n.a);}}
-      d_=mix(1.,d_,.55);c=mix(c,tx*pl,zo.b);c=mix(c,max(te,vec3(.018,.019,.025))*d_,zo.r);c=mix(c,uRaya*d_,zo.g);pi_=zo.b;
+      if(vR.x>-.012&&z>1.44&&z<1.625&&abs(vR.y)<.115){float ay=abs(vR.y),v=(z-1.492-sqrt(ay*ay+.00001)*1.17)*.65,f=(fw_.y+fw_.x*1.17)*.45+.0003,en=smoothstep(-f,f,v+.0125),de=smoothstep(-f,f,v),q=smoothstep(-.012,.004,vR.x);vec3 n=vec3(1.-en,en*(1.-de),de);
+        tx=mix(tx,vec3(.577,.356,.258)*mix(1.,pb_,.35)*.96,de*q);zo=mix(zo,n,q);}`}
+      if(z>1.03&&abs(vR.y)<.19){vec2 q=vR.x<0.?vec2(.5-vR.y/.31,(z-1.225)/.31):vec2(.5+vR.y/.19,(z-1.27)/.19);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){float e_=vR.x<0.?1./.31:1./.19;vec2 sg=vec2(vR.x<0.?-e_:e_,e_);vec4 n=textureGrad(uNum,q,dx_*sg,dy_*sg);te=mix(te,n.rgb/max(n.a,.001),n.a);}}
+      d_=mix(1.,d_,.55);c=mix(c,tx*pl,zo.b);c=mix(c,max(te,vec3(.018,.019,.025))*d_,zo.r);c=mix(c,uRaya*d_,zo.g);pi_=zo.b;${cab?'if(z>1.7&&z<1.75)c*=mix(1.,.72+.28*min(1.,dot(uPiel,vec3(.3,.59,.11))*1.7),1.-zo.b);c=mix(c,uCej,smoothstep(1.7335,1.7375,z)*(1.-zo.b)*step(.02,vR.x));':''}
       if(z<.125){float r_=smoothstep(.03,.12,tx.r-max(tx.g,tx.b));c=mix(c,uCam*(.55+tx.r*1.6),r_);if(uTen.a>.5){float l=dot(tx,vec3(.3,.59,.11));r_=smoothstep(.075,.13,tx.r-max(tx.g,tx.b))*smoothstep(.03,.05,z);c=mix(mix(uTen.rgb*(.35+l*1.1),uRaya*(.6+l),r_),vec3(.75)*l*1.2,smoothstep(.026,.022,z));}}
       if(uGe.z>.05&&vR.x>.05&&z<1.67&&z>1.63){      // boca abierta: nace en la línea de los labios; el labio de abajo baja con la mandíbula
-        float u=vR.y/.0225,a=max(0.,1.-u*u),zt=1.6566+.0016*a,zb=1.6560-.0118*min(1.,uGe.z+.15)*sqrt(a),f=.0007+fwidth(z),en=smoothstep(-f,f,zt-z)*smoothstep(-f,f,z-zb)*step(abs(u),1.);
+        float u=vR.y/.0225,a=max(0.,1.-u*u),zt=1.6566+.0016*a,zb=1.6560-.0118*min(1.,uGe.z+.15)*sqrt(a),f=.0007+fw_.y,en=smoothstep(-f,f,zt-z)*smoothstep(-f,f,z-zb)*step(abs(u),1.);
         vec3 in_=mix(vec3(.05,.008,.008),vec3(.17,.04,.035),smoothstep(zb+.005,zb+.0008,z)*.8);in_=mix(in_,vec3(.44,.4,.35)*(.45+.55*a),smoothstep(-f*.6,f*.6,z-(zt-.0036*sqrt(a)))*smoothstep(.0,.35,a));c=mix(c,in_,en);}
     }
-    diffuseColor.rgb=c;`)};return m}
+    ss_=pi_*smoothstep(1.44,1.47,z)*.88;diffuseColor.rgb=c;`).replace('#include <lights_fragment_begin>',LUCES)};return m}
 // gestos: [cejas (+ enojo, - pena), sonrisa, boca abierta, ojos entrecerrados]
 export const GES=[[-.85,.2,0,0],[.35,.45,1,.4],[.5,.8,0,.4],[-.3,.8,0,.2],[-1.1,1.1,.6,.6],[-1.4,-.8,0,.2],[.7,-.3,.3,.5]];

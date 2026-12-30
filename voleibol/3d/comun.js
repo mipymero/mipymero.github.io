@@ -47,6 +47,6 @@ export class Kit{
   cielo(arriba,abajo,mas){this.escena.background=this.tela(16,512,(g,w,h)=>{const d=g.createLinearGradient(0,0,0,h);d.addColorStop(0,arriba);d.addColorStop(1,abajo);g.fillStyle=d;g.fillRect(0,0,w,h);mas&&mas(g,w,h)})}
   // sol o foco principal, con sombra que cubre la cancha
   sol(x,y,z,color='#ffffff',k=1){if(this.cine&&!this.noche){x*=1.3;y*=1.25;z*=.62;color='#'+new T.Color(color).lerp(new T.Color('#ff9a4a'),.45).getHexString()}   // luz baja y cálida, sombras largas
-    const l=new T.DirectionalLight(color,this.E.luz*k);l.position.set(x,y,z);l.castShadow=true;const s=l.shadow,c=s.camera;c.left=c.bottom=-13;c.right=c.top=13;c.near=1;c.far=60;s.mapSize.set(...[[1024,1024],[1536,1536],[2048,2048]][this.cal]);s.bias=-.0006;s.normalBias=.03;s.radius=this.est==='anime'?1.5:4;this.escena.add(l,l.target);return l}
+    const l=new T.DirectionalLight(color,this.E.luz*k);l.position.set(x,y,z);l.castShadow=true;const s=l.shadow,c=s.camera;c.left=c.bottom=-13;c.right=c.top=13;c.near=1;c.far=60;s.mapSize.set(...[[1024,1024],[1536,1536],[2048,2048]][this.cal]);s.bias=-.0006;s.normalBias=.045;s.radius=this.est==='anime'?1.5:4;this.escena.add(l,l.target);return l}
   ambiente(cielo,suelo,k=1){const l=new T.HemisphereLight(cielo,suelo,this.E.amb*k);l.position.set(0,0,1);this.escena.add(l);return l}
 }
