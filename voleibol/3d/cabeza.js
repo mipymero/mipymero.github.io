@@ -44,6 +44,7 @@ const PEI={
  6:{n:124,l:.15,la:.085,w:.0179,v:.15,vl:.080,on:.003,de:.07,copete:.08,va:(x,y,z)=>[-1,y*1.5,-.05]},                                       // hacia atrás
  7:{n:124,l:.16,la:.13,w:.0190,v:.075,vl:.075,on:.002,de:.04,copete:.03,nudo:[-.125,0,.075]},
  8:{n:124,l:.17,la:.16,w:.0213,v:.11,vl:.085,on:.005,de:.07,copete:.06,va:(x,y,z)=>[-.45,(y>.012?1:-1)*1,-.5]},
+ 11:{n:190,rad:1,fle:1,l:.1,la:.09,w:.0135,v:.15,vl:.15,on:.004,de:.34,copete:0},      // revuelto con flequillo de puntas sobre la frente
  9:{n:124,l:.16,la:.13,w:.0190,v:.08,vl:.075,on:.002,de:.04,copete:.04,nudo:[-.07,0,.13]}};
 const enCraneo=(v,k)=>forma(Math.atan2(v.y,v.x),Math.atan2(Math.hypot(v.x/.126,v.y/.109),v.z/.143),k);
 const PEL={};
@@ -64,7 +65,7 @@ export function pelo(est){
     const E=PEI[est],nu=E.nudo&&V(...E.nudo);g.push(oscu(casco(1.03,est===8?.2:0),.58));
     for(let i=0;i<E.n;i++){
       const e=Math.asin(1-(i+.5)/E.n*1.4),a=i*2.39996+r()*.2,ca=Math.cos(a);if(e<linea(ca)+(ca>.12?.05:0))continue;
-      const al=E.rad?1:suav(.28,.95,e),fr=suav(.3,.9,ca)*suav(1.25,.7,e)*suav(.25,.5,e),P_=V(...forma(a,Math.PI/2-e,1.01)),L=E.rad?(ca>.2?.068+.05*suav(.5,1.2,e):.075+.03*suav(.3,1.2,e))*(.8+r()*.45):(E.la+(E.l-E.la)*al)*(.8+r()*.4),m=5,vo=(E.vl+(E.v-E.vl)*al)*(.75+r()*.5)+E.copete*fr,q=[],de=[(r()-.5)*E.de,(r()-.5)*E.de,(r()-.5)*E.de],fa=r()*6.28;
+      const al=E.rad?1:suav(.28,.95,e),fr=suav(.3,.9,ca)*suav(1.25,.7,e)*suav(.25,.5,e),P_=V(...forma(a,Math.PI/2-e,1.01)),L=E.rad?(ca>.2?.068+.05*suav(.5,1.2,e)+(E.fle?.018*suav(.75,.45,e)*(.4+r()):0):.075+.03*suav(.3,1.2,e))*(.8+r()*.45):(E.la+(E.l-E.la)*al)*(.8+r()*.4),m=5,vo=(E.vl+(E.v-E.vl)*al)*(.75+r()*.5)+E.copete*fr,q=[],de=[(r()-.5)*E.de,(r()-.5)*E.de,(r()-.5)*E.de],fa=r()*6.28;
       const c=P_.clone(),D=V(),a_=Math.sin(a*5.1+1);for(let j=0;j<=m;j++){const t=j/m,N=c.clone().normalize();
         if(nu)D.copy(nu).sub(c);else if(E.rad)D.set(c.x*2.2+.035,c.y*2.6+(c.x>.04?.05*Math.sign(a_):0),-.16);else{const lado=1-al,w=E.va(c.x,c.y,c.z);const de_=suav(-.35,.35,ca);D.set(w[0]*al-(.35+.9*de_)*lado,w[1]*al,w[2]*al-lado*(1.05-.8*de_))}
         D.normalize();D.x+=de[0];D.y+=de[1];D.z+=de[2];D.addScaledVector(N,-D.dot(N)).normalize();
