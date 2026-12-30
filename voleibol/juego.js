@@ -145,7 +145,7 @@ const b={x:0,y:0,z:1,vx:0,vy:0,vz:0,wx:0,wy:0,flo:0,fa:0,t:0,rot:0,en:null};
 // Solo cambian juntos, cuando la pelota pasa a ser del equipo o deja de serlo. El sacador ve los tres saques.
 //   a: Recibir (saque normal) · b: Colocar / Finta · c: Saltar (saque flotante) · d: Bloquear / Rematar (saque remate)
 // p* = momento en que se pulsó
-let pref={fmt:'playa',dif:1,largo:0,pj:1,nom:'',mudo:false,ligero:false};try{Object.assign(pref,JSON.parse(localStorage.getItem('remate6x6')||'{}'))}catch{}pref.largo=pref.largo?1:0;delete pref.apoyo;delete pref.v2;
+let pref={fmt:'playa',dif:1,largo:0,pj:1,nom:'',mudo:false,ligero:false};try{Object.assign(pref,JSON.parse(localStorage.getItem('remate6x6')||'{}'))}catch{}pref.largo=pref.largo?1:0;pref.dif=[0,1,2].includes(pref.dif)?pref.dif:1;delete pref.apoyo;delete pref.v2;
 const AYUDA=1;                // ayuda al moverse: muy leve, igual para todos y no se cambia
 /* Uniforme de tu equipo: [nombre, camiseta, pantalón, líbero]. En línea manda el de quien crea la sala. */
 const UNI=[['Azul','#1f5fd0','#ffffff','#e2263c'],['Rojo','#c4182c','#ffffff','#1f5fd0'],['Verde','#0c7d49','#ffffff','#e06b1c'],['Naranja','#dd5a0b','#1a1420','#1f5fd0'],['Morado','#6a2bb5','#ffffff','#ff8a1f'],
@@ -257,6 +257,7 @@ const ZS={a:[.13,.36],c:[.036,.2],d:[.068,.25]},KS={normal:'a',flota:'c',salto:'
 const zonaS=(f,k)=>{const d=Math.abs(f-.5),[v,a]=ZS[k]||ZS.a;return d<=v?2:d<=a?1:0},SAQ_=['¡Muy mal!','¡Casi!','¡Saque perfecto!'];
 /* Ritmo de la aguja: segundos que tarda en llegar al verde. Cada saque trae otro, siempre bien distinto del anterior, para que nadie se lo aprenda.
    Solo cambia la espera: el verde se cruza siempre igual de rápido (CRZ, recorridos por segundo), así un ritmo lento no lo regala. En el tutorial es fijo. */
+const AGU=8;      // segundos que se puede aguantar el saque apretado; luego sale con la aguja donde esté
 const LLEG=[.3,.45,.6,.75,.9,1.05,1.2],CRZ=1/.85;
 const ritmo=u=>{const v=LLEG.map((_,i)=>i).filter(i=>u.rit===undefined||Math.abs(i-u.rit)>2),w=v.filter(i=>i!==u.rit2),q=w.length?w:v,i=q[Math.floor(Math.random()*q.length)];u.rit2=u.rit;u.rit=i;return LLEG[i]};
 function aguja(t,A){const m=x=>{const u=x/A;return .5*(u-2*u*u+u*u*u)+.5*(3*u*u-2*u*u*u)+A*CRZ*(u*u*u-u*u)},x=Math.max(0,t)%(4*A);return x<A?m(x):x<2*A?1-m(2*A-x):x<3*A?1-m(x-2*A):m(4*A-x)}
@@ -567,7 +568,7 @@ function momRem(p){
   const v0=p.aire?p.vz:Math.sqrt(2*G*p.sal),z0=p.aire?p.z:0;let t=0,z=z0,t6=9;
   for(;t<.7;t+=.01){z=z0+v0*t-G/2*t*t;if(z<0)return 0;if(t6>8&&zb(t)<p.alc+z+.6)t6=t;if(vb+G*T-G*t<0&&zb(t+Math.max(0,an))<=p.alc+z+.04)break}
   if(t>=.7||p.aire&&t6>.27)return 0;      // en el aire y todavía muy alta: el toque no contaría
-  const al=clamp(z/p.sal,0,1),c=q.rayo?lerp(.8,1,al):q.seg?lerp(.75,1,al):al;return c<=.72?0:c<=.9||an>0?1:2}
+  const al=clamp(z/p.sal,0,1),c=q.rayo?lerp(.8,1,al):q.seg?lerp(.75,1,al):al;return c<=.72?0:c<=.9||!p.aire?1:2}
 function rematar(p,finta){
   const e=plan.e,o=otro(e),alto=clamp((p.z||0)/p.sal,0,1),parado=!p.aire,hu=!!p.u;
   let q=hu?{x:-e.s*p.u.mira.x,y:-e.s*p.u.mira.y,z:R}:null;
@@ -576,7 +577,7 @@ function rematar(p,finta){
     finta=!parado&&rnd()<tac_(e).fin;if(tut)finta=false;
   }
   ra.flojo=!!plan.flojo||parado;ra.rayo=!!plan.rayo;const cal=parado?0:plan.flojo?.12:hu&&!plan.dos&&!finta?(plan.seg?lerp(.62,.93,alto):alto*.93):plan.rayo?lerp(.8,1,alto):plan.seg?lerp(.75,1,alto):alto,ry=!!plan.rayo&&!plan.flojo&&!finta;   // saltar y pegar por separado da más potencia
-  toca(e,p,finta?'finta':'remate');p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.1};p.pose='pega';p.pt=S.t;p.est2.i=(p.est2.i||0)+1;
+  toca(e,p,finta?'finta':'remate');if(!tut&&!ent&&ra.golpes>30&&rnd()<(ra.golpes-30)*.015){ra.seca=ra.golpes;o.zon.forEach(k=>{k.esp=Math.max(k.esp,rnd(.5,.9))})}p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.1};p.pose='pega';p.pt=S.t;p.est2.i=(p.est2.i||0)+1;
   if(ry&&q&&Math.abs(q.x)<L*.55)q.x=o.s*L*.55;      // muy corto habría que frenarla para librar la net
   if(finta){const d={x:o.s*(hu?clamp(Math.abs(q.x)*.45,1.6,4):rnd(1.8,3.6)),y:clamp(b.y+(hu?clamp(q.y-b.y,-2.5,2.5):rnd(-2,2)),-W+.3,W-.3),z:R};lanza(globo(b,d,Math.max(b.z+.1,2.8),0));son('pase')}
   else if(parado){lanza(globo(b,{x:q.x+gauss()*.8,y:q.y+gauss()*.8,z:R},rnd(3.3,3.9),.4));son('golpe')}
@@ -640,7 +641,7 @@ function punto(gana,texto){
   gana.zon.forEach(p=>{p.fes=S.t+rnd(.25);p.pose='festeja';p.pt=S.t});per.zon.forEach(p=>{p.pose='triste';p.pt=S.t});
   aviso(texto,sub);son('pito');emite('gana',gana.i);if(sub)luce(gana.i,of.p.i,rnd(of.p.fr.length)|0);
   ra.gana=gana;
-  ra.finSet=cierra(gana.pts,per.pts);hudMarca();festejo(gana,sub?of.p:null);
+  ra.finSet=cierra(gana.pts,per.pts);hudMarca();festejo(gana,sub?of.p:null);guardaPartido();
 }
 /* Festejos: quien hizo el punto choca la mano con el compañero más cercano; si con eso se gana el set, se juntan todos a brincar.
    Cada uno lleva p.mo (qué hace), p.fx/p.fy (dónde) y p.fm (hacia dónde mira). Los demás festejan en su sitio. */
@@ -691,7 +692,7 @@ function tick(dt){
       if(!ra.carga){const k=['a','c','d'].find(k=>ni[k]);if(k)ra.carga={k,t:S.t,r:tut?.425:ritmo(u)}}
       if(ra.carga){
         const va=t=>aguja(t,ra.carga.r),T=S.t-ra.carga.t;ra.carga.f=va(T);
-        if(!ni[ra.carga.k])sacar({a:'normal',c:'flota',d:'salto'}[ra.carga.k],va(S.red&&u!==yo?T-Math.min(u.rtt||0,.4):T));      // en línea cuenta la aguja como la veía quien soltó
+        if(!ni[ra.carga.k]||T>AGU&&!tut&&!enEj())sacar({a:'normal',c:'flota',d:'salto'}[ra.carga.k],va(S.red&&u!==yo?T-Math.min(u.rtt||0,.4):T));      // en línea cuenta la aguja como la veía quien soltó
       }else if(T>8&&!tut&&!enEj()){ra.fase='juego';ra.ult={e,p:ra.saq,tipo:'saque'};punto(otro(e),'8 segundos: saque perdido')}
     }
   }else if(j==='lanza'){
@@ -716,6 +717,7 @@ function tick(dt){
     }
     if(ra.fase==='juego'){bloquea();if(ra.fase==='juego'&&!b.en)roba();if(plan)ejecuta(dt)}
   }
+  if(!isFinite(b.x+b.y+b.z+b.vx+b.vy+b.vz)){Object.assign(b,{x:0,y:0,z:1,vx:0,vy:0,vz:0,wx:0,wy:0,en:null});if(ra.fase!=='muerta'){ra.fase='juego';ra.ult||={e:S.eq[S.saca],p:ra.saq,tipo:'saque'};punto(otro(ra.ult.e),'Punto')}}      // red de seguridad: un número roto no deja el punto colgado
   if(ra.fase==='muerta'&&!tut&&!ent)pasoFestejo();
   if(tut)pasoTuto();else if(ent)pasoEnt();else if(ra.fase==='muerta'&&S.t-ra.tf>(ra.finSet?3:1.8))siguiente();
   if(S.fin)return;
@@ -758,7 +760,7 @@ function ejecuta(dt){
         const k=plan.pul;let m;
         if(k===undefined)cal-=plan.zam?-.12:.12;else if(plan.tarde){m='Tarde';cal-=.06}else if(k<.15){cal+=u.puesto===null?.18:.32;m='¡Perfecto!'}else if(k<.32){cal+=u.puesto===null?.08:.14;m='Bien'}else{cal-=.08;m='Temprano'}
         if(m)cartel(m,u);
-      }else cal+=(hab(e)-.6)*(hab(e)<.6?.62:.35);
+      }else cal+=(hab(e)-.6)*(hab(e)<.6?.62:.35)-Math.max(0,ra.golpes-30)*.012;      // en los peloteos eternos los bots se van cansando
       if(plan.zam)cal=Math.min(cal,.4);      // tirándose nadie la deja perfecta
       recibir(p,cal,plan.zam);return;
     }
@@ -924,7 +926,7 @@ function mueve(e,p,dt){
   const ac=Math.min(1,dt*16);p.vx+=(vx-p.vx)*ac;p.vy+=(vy-p.vy)*ac;
   const x0=p.x,y0=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;
   if(p.x*e.s<.3)p.x=e.s*.3;
-  if(ra.fase==='juego')topaF(e,p,x0,y0);      // hasta ahí se puede salir a buscar una pelota
+  if((ra.fase==='juego'||ra.fase==='saque'||ra.fase==='lanza')&&p!==ra.saq&&e.zon.includes(p))topaF(e,p,x0,y0);      // hasta ahí se puede salir a buscar una pelota
   if(dt>0){if(Math.abs(p.x-x0)<Math.abs(p.vx*dt)*.5)p.vx=(p.x-x0)/dt;if(Math.abs(p.y-y0)<Math.abs(p.vy*dt)*.5)p.vy=(p.y-y0)/dt}      // contra el borde se para: no corre en el sitio
   // orientación
   const v=hyp(p.vx,p.vy);let c=Math.atan2(b.y-p.y,b.x-p.x);
@@ -1548,7 +1550,7 @@ function hudVivo(){
   if(document.body.dataset.r!==ay){document.body.dataset.r=ay}
   if(ops&&!t){const m=Object.keys(plan.op).join()+plan.eleg;if(O.dataset.m!==m||O.hidden){O.dataset.m=m;O.hidden=false;O.innerHTML=(N6?['4','3','2','6']:['4','3','2']).map((o,i)=>{const p=plan.op[o];return`<button data-o="${o}" ${p?'':'disabled'} class="${o===plan.eleg?'on':''}">${t?'':(i+1)+'. '}${(N6?NOMOP:NOMOPC)[o]}<small>${p?p.n:'—'}</small></button>`}).join('')}}else if(!O.hidden)O.hidden=true;
   $('rota').style.opacity=ju?.3:1;medidor(saco);
-  if(tut)$('pista').hidden=true;else if(enEj());else if(saco&&S.red!=='cli'&&!ra.carga){const q=Math.ceil(8-(S.t-ra.ts));if(q<=3)aviso(String(q));else if(q>7)aviso('')}else if(saco)aviso('');
+  if(tut)$('pista').hidden=true;else if(enEj());else if(saco&&S.red!=='cli'){const q=Math.ceil(ra.carga?AGU-(S.t-ra.carga.t):8-(S.t-ra.ts));if(q<=3)aviso(String(q));else if(q>7)aviso('')}else if(saco)aviso('');
 }
 
 /* ---------- Juego en línea ----------
@@ -1583,7 +1585,7 @@ function medioWS(){
       if(dir)p.oi=ya();
       if(m[0]==='?'){const q='='+m.slice(1);if(dir){try{p.dc.send(q)}catch{}}else porWS(p.id,q);return}
       if(m[0]==='='){mide(p,+m.slice(1),dir);return}
-      if(m[0]==='#'){try{senal(p,JSON.parse(m.slice(1)))}catch{}return}
+      if(m[0]==='#'){try{senal(p,JSON.parse(m.slice(1))).catch(()=>{})}catch{}return}
       try{f.llega(p.id,JSON.parse(m))}catch{}};
     const canal=(p,dc)=>{p.dc=dc;dc.onopen=()=>{if(p.dc===dc)p.oi=ya()};dc.onmessage=e=>{if(p.dc===dc)recibe(p,String(e.data),true)}};
     const conecta=(p,n)=>{if(p.pc)p.pc.close();p.n=n;p.cola=[];p.dc=null;const pc=p.pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.cloudflare.com:3478','stun:stun.l.google.com:19302']}]});
@@ -1599,7 +1601,7 @@ function medioWS(){
      w.onopen=()=>{if(w!==yo_)return;falla=0;listo=true;oido=ya();f.abierto();if(!host&&!sano(quien('h')))llama()};
      w.onmessage=e=>{if(w!==yo_)return;oido=ya();const m=String(e.data);if(m==='pong')return;if(m[0]==='!'){const[c,a,z]=m.slice(1).split('|');if(c==='sale'){const p=gente.get(a);if(p&&!z&&sano(p))return;if(p){if(p.pc)p.pc.close();gente.delete(a)}f.sale(a)}else if(c==='error'){vivo=false;fuera();f.error(a)}return}
        const i=host?m.indexOf('|'):-1;recibe(quien(host?m.slice(0,i):'h'),m.slice(i+1),false)};
-     w.onclose=()=>{if(!vivo||w!==yo_)return;w=yo_;if(++falla>12){vivo=false;fuera();f.error(listo?'Se perdió la conexión':'No se pudo conectar');return}setTimeout(()=>vivo&&con(),Math.min(2000,400*falla))}};
+     w.onclose=e=>{if(!vivo||w!==yo_)return;if(e.reason==='otra'){vivo=false;fuera();f.error('Abriste esta sala en otra ventana. Sigue jugando allá.');return}w=yo_;if(++falla>12){vivo=false;fuera();f.error(listo?'Se perdió la conexión':'No se pudo conectar');return}setTimeout(()=>vivo&&con(),Math.min(2000,400*falla))}};
     let vez=0;const late_=setInterval(()=>{vez++;
       if(w.readyState===1){if(vez%4===0)w.send('ping');if(ya()-oido>6000){const v=w;con();v.close()}}       // cable muerto sin avisar (pasa al cambiar de wifi a datos): se abre otro
       else if((w.readyState===0||w.readyState===2)&&ya()-Math.max(abro,oido)>6000){const v=w;con();v.close()}
@@ -1657,7 +1659,7 @@ function recibeCli(id,m){
   ['a','b','c','d'].forEach((k,i)=>{const c=m.c?.[i]|0,on=!!(m.k>>i&1),t=clamp(fin_(m.t?.[i]),S.t-.35,S.t);
     if(u.cnt[k]===undefined){u.cnt[k]=c;return}
     if(c>u.cnt[k]){u.cnt[k]=c;baja(k,u,t)}if(!on&&u.inp[k])sube(k,u)});
-  if(m.e&&plan&&plan.p===u.ctl&&plan.tipo==='pase'&&plan.op[m.e])plan.eleg=String(m.e);
+  if(m.e&&plan&&plan.p===u.ctl&&plan.tipo==='pase'&&plan.op&&Object.hasOwn(plan.op,m.e))plan.eleg=String(m.e);
 }
 function persona(id,e,i){return{id,nom:red.sala.nom[id],eq:e,puesto:i,inp:nuevoInp(),mira:{x:6,y:0,s:1},def:null,ctl:null,pide:-9,ayuda:AYUDA,cnt:{},vis:performance.now()}}
 function entra(id){const d=donde(id);if(!d)return;const u=persona(id,...d),p=S.eq[d[0]].j[d[1]];us.push(u);p.du=u;p.nom=u.nom;control();aviso('',u.nom+' entró al partido')}
@@ -1680,7 +1682,7 @@ function foto(){
 }
 /* --- quien entra --- */
 async function entraSala(cod){
-  cod=corto(cod,4).toUpperCase();if(cod.length<4)return diOnl('El código tiene 4 letras.');
+  cod=corto(cod,4).toUpperCase();if(!/^[A-Z]{4}$/.test(cod))return diOnl('El código son 4 letras, sin números.');
   const m=await medio();if(!m)return diOnl('No llego al servidor. Si estás en Cuba, activa el VPN y prueba otra vez.');
   cierraRed();red.host=false;red.cod=cod;red.sala=null;diOnl('Entrando…');
   red.t=m.abre(cod,false,{abierto(){mandaYo(true)},llega(_,o){if(!red.t||!o||!(o.x>red.ult))return;red.ult=o.x;red.lleg=performance.now();o.f==='sala'?llegaSala(o):llegaFoto(o)},sale(){},ms(_,v){red.hay=true;red.ms.h=Math.round(v);red.rtt=v/1000},error(e){salaFuera(e)}});
@@ -1838,13 +1840,32 @@ addEventListener('contextmenu',e=>e.preventDefault());
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{camara();gira()},80)});
 // en el teléfono se juega acostado: lo pide una vez y espera
 // en el teléfono se juega en vertical (el partido en línea sigue corriendo detrás del aviso)
-function gira(){const v=tac()&&enCampo()&&innerWidth>innerHeight;if(v){if(!S.red)pausa=true;$('giro').hidden=false}else if(!$('giro').hidden){$('giro').hidden=true;pausa=!S.red&&!($('pau').hidden&&$('entO').hidden)}}
+function gira(){const v=tac()&&enCampo()&&innerWidth>innerHeight;if(v){if(!S.red){sueltaSaque();pausa=true}$('giro').hidden=false}else if(!$('giro').hidden){$('giro').hidden=true;pausa=!S.red&&!($('pau').hidden&&$('entO').hidden)}}
 
 /* ---------- Partida guardada: si la página se cierra, se sigue en el mismo punto ---------- */
 const PG='remate6x6-partida2';
-function guardaPartido(){if(tut||S.modo!=='juego'||!S.listo||S.red)return;if(S.his){hisGuarda();return}try{localStorage.setItem(PG,JSON.stringify({he:S.he?1:0,to:S.tor?S.tor.lig?2:1:0,fmt:S.fmt,ros:S.eq.map(e=>e.ros),pu:yo.puesto,dif:S.dif,largo:S.largo,set:S.set,saca:S.saca,saca0:S.saca0,par:S.parciales,eq:S.eq.map(e=>({pts:e.pts,sets:e.sets,orden:e.orden,est:e.j.map(p=>p.est2)}))}))}catch{}}
-function leePartido(){try{const g=JSON.parse(localStorage.getItem(PG));if(!g||!g.eq)return null;g.fmt=g.fmt||'seis';if(g.pu===undefined)g.pu=null;return FMT[g.fmt]&&g.eq[0].pts+g.eq[1].pts+g.eq[0].sets+g.eq[1].sets>0?g:null}catch{return null}}
-function borraPartido(){try{localStorage.removeItem(PG)}catch{}}
+/* Un partido a medias por cada cosa: suelto, torneo y liga. Así un amistoso no borra el del torneo. */
+const PGS=[PG,'remate-partida-torneo','remate-partida-liga'];
+try{const t=localStorage.getItem(PG),q=t&&JSON.parse(t);if(q&&(q.to===1||q.to===2)){localStorage.setItem(PGS[q.to],t);localStorage.removeItem(PG)}}catch{}      // venía de cuando había un solo hueco
+const cualP=()=>S.tor?S.tor.lig?2:1:0;
+// Cómo queda el partido. Si la jugada ya murió, se guarda como será después: con el saque, el set o el partido ya resueltos. Salir no devuelve el punto.
+function marcador(){
+  const o={saca:S.saca,saca0:S.saca0,set:S.set,par:(S.parciales||[]).slice(),fin:0,eq:S.eq.map(e=>({pts:e.pts,sets:e.sets,orden:e.orden.slice()}))};if(ra.fase!=='muerta'||!ra.gana)return o;
+  const g=ra.gana,G=o.eq[g.i];
+  if(!ra.finSet){if(o.saca!==g.i){o.saca=g.i;G.orden.push(G.orden.shift())}return o}
+  if(g.sets+1>=(S.largo?2:1)){o.fin=g.i+1;return o}
+  G.sets++;o.par.push(o.eq.map(e=>e.pts));o.set++;o.eq.forEach(e=>{e.pts=0;e.orden=e.orden.map((_,k)=>k)});o.saca0=1-o.saca0;o.saca=o.saca0;return o}
+// al volver a un partido que ya se había acabado, va directo al resultado
+function yaAcabo(n){if(n!==1&&n!==2)return;ra.gana=S.eq[n-1];ra.finSet=true;ra.fase='muerta';ra.tf=S.t-9;ra.txt='';b.en=null;S.eq.forEach(e=>e.zon.forEach(p=>p.mo=null))}
+function guardaPartido(){if(S.modo!=='juego'||tut||ent||!S.listo||S.red)return;const m=marcador();if(S.his){hisGuarda(m);return}
+  try{localStorage.setItem(PGS[cualP()],JSON.stringify({he:S.he?1:0,to:cualP(),fmt:S.fmt,ros:S.eq.map(e=>e.ros),pu:yo.puesto,dif:S.dif,largo:S.largo,tac:S.eq[1].tac,h:Date.now(),...m,eq:m.eq.map((q,i)=>({...q,est:S.eq[i].j.map(p=>p.est2)}))}))}catch{}}
+function leePartido(k){
+  if(k===undefined)return PGS.map((_,i)=>leePartido(i)).filter(Boolean).sort((a,c)=>(c.h||0)-(a.h||0))[0]||null;
+  try{const g=JSON.parse(localStorage.getItem(PGS[k]));if(!g||!Array.isArray(g.eq)||g.eq.length!==2)return null;g.fmt=g.fmt||'seis';g.to=k;if(g.pu===undefined)g.pu=null;const F=FMT[g.fmt];if(!F)return null;
+    const en=(v,z)=>Number.isInteger(v)&&v>=0&&v<=z;      // un guardado dañado no se ofrece
+    if(!en(g.saca,1)||!en(g.saca0,1)||!en(g.dif,2)||!(g.pu===null||en(g.pu,6))||!en(g.set,3)||!Array.isArray(g.par)||!g.par.every(Array.isArray)||!g.eq.every(e=>en(e.pts,99)&&en(e.sets,2)&&Array.isArray(e.est)&&Array.isArray(e.orden)&&e.orden.length===F.n&&new Set(e.orden).size===F.n&&e.orden.every(v=>en(v,F.n-1))))return null;
+    return g.eq[0].pts+g.eq[1].pts+g.eq[0].sets+g.eq[1].sets>0?g:null}catch{return null}}
+function borraPartido(k=cualP()){try{localStorage.removeItem(PGS[k])}catch{}}
 function ofrece(){const q=leePartido(),n=$('sigue');n.hidden=!q;if(q)n.textContent=`Continuar ${q.he?'con '+(hi?hi.n:'tu jugador'):q.to===2?'liga':q.to?'torneo':FMT[q.fmt].nom}: ${q.eq[0].pts} – ${q.eq[1].pts}`}
 
 /* ---------- Cierre inesperado: una marca que solo queda si el sistema mata la página jugando ---------- */
@@ -1861,6 +1882,7 @@ const HN='remate-historia',HSIT={COL:0,LAT:1,CEN:2,OPU:3,LIB:6},HH=[1.66,2.06],H
 const HPEL=['Con volumen','Ondulado','Rizos','De lado','Corto','Con cinta','Hacia atrás','Cola','Suelto','Moño','Rapado'];
 const HROL={LAT:['Rematador','Ataca por la punta y también recibe',.86,.8,.62,.76],COL:['Colocador','Arma cada jugada',.62,.72,.9,.72],CEN:['Central','Bloquea y remata rápido por el medio',.86,.62,.55,.62],OPU:['Opuesto','El que más duro pega y saca',.93,.62,.52,.85],LIB:['Líbero','Defiende todo. No remata ni bloquea',.35,.93,.72,.5]};
 const HCAR={canon:['Rematador','Tu remate sale más duro'],mano:['Recibidor','Recibes con más control'],muro:['Bloqueador','Tus manos tapan más ancho'],pase:['Colocador','Tus pases salen más precisos'],saque:['Sacador','Tu saque sale más preciso'],salto:['Saltarín','Saltas más alto'],rayo:['Veloz','Corres más rápido']};
+for(const o of[FMT,HROL,HCAR])Object.setPrototypeOf(o,null);      // un guardado dañado con «constructor» no cuela
 const hiLee=()=>{try{const q=JSON.parse(localStorage.getItem(HN)||'null'),j=q&&q.j;return j?{n:corto(j.n)||'Yo',num:clamp(j.num|0,1,99),fem:j.fem?1:0,est:clamp(j.est|0,0,HPEL.length-1),pc:HPC.includes(j.pc)?j.pc:HPC[0],piel:clamp(j.piel|0,0,PIEL.length-1),h:clamp(+j.h||1.84,...HH),rol:HROL[j.rol]?j.rol:'LAT',car:HCAR[j.car]?j.car:'canon'}:null}catch{return null}};
 let hi=hiLee(),cre=null;
 function heroe(q=hi){
@@ -1903,7 +1925,8 @@ $('creG').onclick=()=>{if(!creGuarda())return;creSale();abreHis()};document.quer
    Un paso es 'esc' (escena con diálogos), 'pra' (lecciones del tutorial con gente de la historia) o 'par' (partido).
    En los textos: {n} nombre, {num} número, {chico|chica} según el jugador. */
 const HP='remate-historia-partido';
-const hLee=()=>{let q=null;try{q=JSON.parse(localStorage.getItem(HN)||'{}').h}catch{}return{c:clamp(q?.c|0,0,CAPS.length),p:Math.max(0,q?.p|0),g:q&&q.g===0?0:1}};
+
+const hLee=()=>{let q=null;try{q=JSON.parse(localStorage.getItem(HN)||'{}').h}catch{}return{c:clamp(q?.c|0,0,CAPS.length),p:clamp(q?.p|0,0,Math.max(0,(CAPS[clamp(q?.c|0,0,CAPS.length)]?.pasos?.length||1)-1)),g:q&&q.g===0?0:1}};
 const hPon=h=>{try{const o=JSON.parse(localStorage.getItem(HN)||'{}')||{};localStorage.setItem(HN,JSON.stringify({...o,h}))}catch{}};
 // quién es quién: [nombre, color de su letrero, datos del jugador]
 const per=(rol,n,num,h,pi,est,pc,car,fes_,fr,fem)=>()=>Object.assign(mk(rol,n,hi&&hi.num===num?num+20:num,h,pi,est,pc,.82,.8,.82,.72),{ap:n,car,fes_,fr,fem:fem||0});
@@ -1986,10 +2009,10 @@ function hisVa(i){                         // arranca un paso; −1: al mapa
   if(q.k==='pra'){tut={i:q.l[0],h:0,f:'lee',his:{i,l:q.l}};nuevo(false,{fmt:'patio',tuto:true,eqs:[ceibas('yo',q.co),{...ceibas(...q.ri),nom:'Entrenamiento',cam:'#efe9dc',sho:'#2a2430',lib:'#c9a227'}],ros:[[0,1],[0,1]],his:{i},nv:DIF.playa[1]});control();leccion(q.l[0]);entraCancha();return}
   const o=hisP(i),f=his.v&&his.vi===i?Math.min(his.v,3)*.13:0,n=q.nv;        // tras perder, el rival afloja un poco
   nuevo(false,{fmt:'tres',eqs:[ceibas(...q.mio),q.riv()],ros:[[0,1,2],[0,1,2]],his:{i},meta:q.meta,nv:{...n,hab:n.hab*(1-f),reac:n.reac*(1+f*.8)}});S.listo=true;
-  if(o){S.saca=o.sa;S.saca0=o.s0;S.eq.forEach((e,k)=>{e.pts=o.e[k].p;e.orden=o.e[k].o;e.j.forEach((p,m)=>Object.assign(p.est2,o.e[k].s[m]))});formar()}
+  if(o){S.saca=o.sa;S.saca0=o.s0;S.eq.forEach((e,k)=>{e.pts=o.e[k].p;e.orden=o.e[k].o;e.j.forEach((p,m)=>Object.assign(p.est2,o.e[k].s[m]))});formar();yaAcabo(o.fin);if(o.fin)guardaPartido()}
   entraCancha()}
-function hisGuarda(){try{localStorage.setItem(HP,JSON.stringify({i:S.his.i,sa:S.saca,s0:S.saca0,e:S.eq.map(e=>({p:e.pts,o:e.orden,s:e.j.map(p=>p.est2)}))}))}catch{}}
-function hisP(i){try{const o=JSON.parse(localStorage.getItem(HP)||'null');return o&&o.i===i&&o.e.length===2&&o.e.every(e=>e.o.length===3&&e.s.length===3)&&o.e[0].p+o.e[1].p>0?o:null}catch{return null}}
+function hisGuarda(m){try{localStorage.setItem(HP,JSON.stringify({i:S.his.i,sa:m.saca,s0:m.saca0,fin:m.fin,e:m.eq.map((q,i)=>({p:q.pts,o:q.orden,s:S.eq[i].j.map(p=>p.est2)}))}))}catch{}}
+function hisP(i){try{const o=JSON.parse(localStorage.getItem(HP)||'null');return o&&o.i===i&&o.e.length===2&&[0,1].includes(o.sa)&&o.e.every(e=>Number.isInteger(e.p)&&[0,1,2].every(v=>e.o.includes(v))&&e.o.length===3&&e.s.length===3)&&o.e[0].p+o.e[1].p>0?o:null}catch{return null}}
 function hisFin(g){                        // se acabó un partido de la historia: la pantalla de final dice qué sigue
   const i=S.his.i,q=pasosH()[i];try{localStorage.removeItem(HP)}catch{}$('finX').textContent='Volver a la historia';
   if(!g&&q.gana){if(his.vi!==i)his.v=0;his.vi=i;his.v++;his.sig=i;$('finT').textContent='Esta vez no';$('finR').textContent=q.otra;$('finR').hidden=false;$('otra').textContent='Otra vez';return}
@@ -2270,13 +2293,15 @@ function empieza(q,rev,to){
   const he=(q&&q.eq?q.he:to==='he')?heroe():null;if(to==='he')to=false;if(q&&q.he&&!he)q=null;
   usaTor(TG);usaLig(LG);q=q&&q.eq?q:null;let lg=q?q.to===2:to==='lig';if(lg&&(!lig||lig.fin)){lg=false;q=null}if(lg||to==='lig')to=false;else if(q)to=!!q.to;if(to&&(!tor||tor.fin)){to=false;q=null}audio();if(q)pref.fmt=q.fmt;else if(lg)pref.fmt=lig.f;else if(to)pref.fmt=tor.f;S.dif=q?q.dif:lg?1:to?[0,1,1,2][tor.r]:pref.dif;S.largo=q?q.largo:lg?0:to?(tor.r===3?1:0):pref.largo;S.parciales=q?q.par:[];S.listo=false;vistas={};pisA='';
   yo.eq=0;yo.ayuda=AYUDA;yo.puesto=q?q.pu:he?pref.fmt==='seis'?HSIT[he.rol]:0:todoEq()?null:pref.fmt==='seis'?miPj():0;us=[yo];nuevo(false,{tor:lg?{r:nivL(),rv:rivL(),lig:1}:to&&sTor(),he,ros:q?q.ros:rev?rev:pref.fmt==='seis'?null:[[he?HSIT[he.rol]:miPj()],elencoRival()]});S.listo=true;
-  if(q){S.set=q.set;S.saca=q.saca;S.saca0=q.saca0;S.eq.forEach((e,i)=>{const o=q.eq[i];e.pts=o.pts;e.sets=o.sets;e.orden=o.orden;e.j.forEach((p,k)=>Object.assign(p.est2,o.est[k]))});formar()}else borraPartido();
+  if(q){S.set=q.set;S.saca=q.saca;S.saca0=q.saca0;S.eq.forEach((e,i)=>{const o=q.eq[i];e.pts=o.pts;e.sets=o.sets;e.orden=o.orden;e.j.forEach((p,k)=>Object.assign(p.est2,o.est[k]))});if(TAC[q.tac])S.eq[1].tac=q.tac;formar();yaAcabo(q.fin);if(q.fin)guardaPartido()}else borraPartido();
   entraCancha();if(S.tor&&!q)lg?duelo(txLiga(lig)):dueloTor()}
 function inicio(q){limpio();cierraDuelo();if(q!==true)cierraRed();S.parciales=[];S.red=null;nuevo(true);ver('ini');pausa=false;camara();ofrece();pintaIni()}
 const irse=()=>{const h=S.his||tut&&tut.his;inicio();if(h)abreHis()};
-function pon(v){pausa=v&&!S.red;if(v)limpio();$('pau').hidden=!v;$('pauT').textContent=S.red?'Menú':'Pausa';$('son').textContent='Sonido: '+(mudo?'no':'sí');if(v)$('seguir').focus({preventScroll:true});else if(document.activeElement)document.activeElement.blur()}
+// Parar el juego suelta el saque a medias: al volver se empieza a cargar otra vez, con otro ritmo
+function sueltaSaque(){if(S.red||ra.fase!=='saque'||ra.saq.u!==yo)return;ra.carga=null;for(const k of'abcd')yo.inp[k]=false;ra.ts=S.t}
+function pon(v){if(v)sueltaSaque();pausa=v&&!S.red;if(v)limpio();$('pau').hidden=!v;$('pauT').textContent=S.red?'Menú':'Pausa';$('son').textContent='Sonido: '+(mudo?'no':'sí');if(v)$('seguir').focus({preventScroll:true});else if(document.activeElement)document.activeElement.blur()}
 /* Tus números: se guardan en el teléfono. h = últimos partidos [hora, modo, rival, ganaste, marcador, ronda del torneo o -1, en línea]. */
-const DN='remate-numeros';let mis={pj:0,g:0,ra:0,me:0,r:0,b:0,a:0,d:0,km:0,mp:0,pt:0,h:[]};try{const q=JSON.parse(localStorage.getItem(DN)||'null');if(q&&Array.isArray(q.h))mis={...mis,...q}}catch{}
+const DN='remate-numeros';let mis={pj:0,g:0,ra:0,me:0,r:0,b:0,a:0,d:0,km:0,mp:0,pt:0,h:[]};try{const q=JSON.parse(localStorage.getItem(DN)||'null');if(q&&Array.isArray(q.h)){for(const k in mis)if(k!=='h'&&isFinite(q[k]))mis[k]=+q[k];mis.h=q.h.filter(v=>Array.isArray(v)&&isFinite(v[0])&&FMT[v[1]])}}catch{}
 let ranT='';
 function anota(w){
   const g=w.i===0,v=yo.puesto===null?S.eq[0].j:[S.eq[0].j[yo.puesto]].filter(Boolean),s=k=>v.reduce((a,p)=>a+(p.est2[k]||0),0),pu=s('r')+s('b')+s('a');
@@ -2610,7 +2635,7 @@ const txGr=()=>$('graf').textContent='Gráficos: '+(pref.ligero?'ligeros':'norma
 $('graf').onclick=()=>{pref.ligero=!pref.ligero;guarda();txGr();camara()};
 $('cam').onclick=()=>{camModo=pref.cam=camModo==='auto'?'fija':'auto';guarda();txCam()};
 if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('tactil');
-$('sigue').onclick=()=>empieza(leePartido());ofrece();
+$('sigue').onclick=()=>{try{empieza(leePartido())}catch(e){borraPartido(0);inicio();throw e}};ofrece();
 if(!FMT[pref.fmt])pref.fmt='playa';
 ctls();pintaIni();nuevo(true);camara();if(document.fonts)document.fonts.ready.then(()=>{for(const k in nums)delete nums[k]});requestAnimationFrame(cuadro);
 {const q=corto(new URLSearchParams(location.search).get('sala')||'',4).toUpperCase();if(q.length===4){ver('onl');$('cod').value=q;entraSala(q)}else if(!pref.tuto)ver('tut')}
@@ -2624,7 +2649,7 @@ const RIV=[['Cangrejos','#c8452c','#ffffff','#1f9bb0'],['Garzas','#8a6fb8','#fff
 const NOMT='Ariel,Bruno,Camilo,Dariel,Elio,Fabio,Gael,Hugo,Iker,Joel,Kendry,Luis,Marcos,Néstor,Orlando,Pavel,Rafa,Sandro,Tomás,Ulises,Víctor,Wilmer,Yasser,Zoilo,Adrián,Boris,César,Duany,Erick,Frank'.split(',');
 // Hay dos torneos guardados: el de jugar solo y el de jugar en línea. `tor` es el que está en uso.
 let tor=null,torK='';
-function usaTor(k){if(torK===k)return;torK=k;tor=null;try{const q=JSON.parse(localStorage.getItem(k)||'null');if(q&&FMT[q.f]&&Array.isArray(q.ma)&&q.ma[q.r]&&q.r>=0&&q.r<4)tor=q}catch{}}
+function usaTor(k){if(torK===k)return;torK=k;tor=null;try{const q=JSON.parse(localStorage.getItem(k)||'null');if(q&&FMT[q.f]&&Array.isArray(q.ma)&&q.ma[q.r]&&q.r>=0&&q.r<4){const d=torDe(q);const m=d&&d.ma[d.r][0];if(m&&m[0]===0&&m[1]>0||d&&d.fin)tor=d}}catch{}}
 usaTor(TG);
 const guardaTor=()=>{try{localStorage.setItem(torK,JSON.stringify(tor))}catch{}};
 function torDe(q){                 // el torneo que manda otro teléfono: solo números dentro de rango
@@ -2685,7 +2710,7 @@ function finT_(t,n=el('div')){       // cómo terminó
   n.className='finT'+(t.fin==='campeon'?' copa':'');if(t.fin!=='campeon'){n.textContent=t.fin==='tercero'?'¡Tercer lugar! Te llevas el bronce.':t.fin==='cuarto'?'Cuarto lugar. ¡Estuviste muy cerca!':t.r===3?'Segundo lugar. ¡Perdiste la final por poco!':`Quedaste fuera en ${RONL[t.r]}. ¡A la próxima!`;return n}
   n.innerHTML=COPA;n.append(el('b',{textContent:'¡Campeón del torneo!'}),el('span',{textContent:(pref.copas|0)>1?`Ya tienes ${pref.copas} copas`:'Tu primera copa'}));return n}
 function pintaTor(){
-  const F=Object.keys(FMT).reverse(),g=leePartido(),med=!!(tor&&!tor.fin&&g&&g.to===1);
+  const F=Object.keys(FMT).reverse(),g=leePartido(1),med=!!(tor&&!tor.fin&&g&&g.to===1);
   $('torF').hidden=!!(tor&&!tor.fin);
   $('torF').replaceChildren(...F.map(f=>{const n=el('button',{className:'sec',textContent:f==='playa'?'Playa':FMT[f].nom,onclick(){pref.fmt=f;guarda();pintaTor()}});n.setAttribute('aria-pressed',pref.fmt===f);return n}));
   $('torP').hidden=!!tor;$('torP').replaceChildren(...pasosT(tor));
@@ -2701,7 +2726,7 @@ function pintaTor(){
 const DIV=['Tercera división','Segunda división','Primera división'],LG='remate-liga',LGO='remate-liga-online';
 // Hay dos ligas guardadas, como en el torneo: la de jugar solo y la de jugar en línea con amigos en tu equipo. `lig` es la que está en uso.
 let lig=null,ligK='';
-function usaLig(k){if(ligK===k)return;ligK=k;lig=null;try{const q=JSON.parse(localStorage.getItem(k)||'null');if(q&&FMT[q.f]&&Array.isArray(q.t)&&q.t.length===8&&q.j>=0&&q.j<=7&&DIV[q.d])lig=q}catch{}}
+function usaLig(k){if(ligK===k)return;ligK=k;lig=null;try{const q=JSON.parse(localStorage.getItem(k)||'null');if(q&&FMT[q.f]&&Array.isArray(q.t)&&q.t.length===8&&q.j>=0&&q.j<=7&&DIV[q.d]){const d=ligDe(q);if(d&&d.t.slice(1).every(m=>m[0]>0)){d.u=Array.isArray(q.u)?q.u.filter(Array.isArray):[];lig=d}}}catch{}}
 usaLig(LG);
 const guardaLig=()=>{try{localStorage.setItem(ligK,JSON.stringify(lig))}catch{}};
 function ligDe(q){                 // la liga que manda otro teléfono: solo números dentro de rango
@@ -2726,7 +2751,7 @@ function filasL(l){            // la tabla de posiciones
   return[el('div',{className:'fl ca'},...fila('','Equipo','J','G','Dif','Pts')),...tablaL(l).map((q,i)=>{const n=el('div',{className:'fl'+(q[0]?'':' yo')+(i<2&&l.d<2?' su':i>5&&l.d?' ba':'')},...fila(i+1,nomT(q[0]),q[1],q[2],(q[3]-q[4]>0?'+':'')+(q[3]-q[4]),q[2]*3)),c=el('i');c.style.background=colT(q[0]);n.children[1].prepend(c);return n})]}
 const comoL=l=>{const rv=l&&!l.fin?rivL(l):0,k=rv&&TAC[TACR[rv]].nom;return rv?`${nomT(rv)}: ${k[0].toLowerCase()+k.slice(1)}.`:''};
 function pintaLig(){
-  const g=leePartido(),med=!!(lig&&!lig.fin&&g&&g.to===2),T=$('ligT'),F=Object.keys(FMT).reverse();T.className='finT';
+  const g=leePartido(2),med=!!(lig&&!lig.fin&&g&&g.to===2),T=$('ligT'),F=Object.keys(FMT).reverse();T.className='finT';
   $('ligF').hidden=!!(lig&&!lig.fin);$('ligF').replaceChildren(...F.map(f=>{const n=el('button',{className:'sec',textContent:f==='playa'?'Playa':FMT[f].nom,onclick(){pref.fmt=f;guarda();pintaLig()}});n.setAttribute('aria-pressed',pref.fmt===f);return n}));
   if(!lig){T.textContent='Ocho equipos, siete jornadas. Empiezas en Tercera: los dos primeros suben y los dos últimos bajan.'}
   else if(lig.fin==='campeon')copaL(T);
@@ -2735,21 +2760,21 @@ function pintaLig(){
   $('ligJ').textContent=!lig?'Empezar la liga':lig.fin?'Siguiente temporada':med?`Continuar: ${g.eq[0].pts} – ${g.eq[1].pts}`:'Jugar contra '+nomT(rivL());$('ligR').hidden=!lig}
 function abreLig(){usaLig(LG);ver('lig');pintaLig()}
 $('ligB').onclick=abreLig;$('ligX').onclick=()=>{ver('ini');pintaIni()};
-$('ligJ').onclick=()=>{if(!lig||lig.fin){otraTemp(pref.fmt);pintaLig();return}const g=leePartido();if(g&&g.to===2)empieza(g);else empieza(null,null,'lig')};
-{let t=0;$('ligR').onclick=()=>{const n=$('ligR'),x='Empezar de cero';if(performance.now()-t>4000){t=performance.now();n.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{n.textContent=x},4000);return}t=0;n.textContent=x;const g=leePartido();if(g&&g.to===2)borraPartido();lig=null;guardaLig();pintaLig()}}
+$('ligJ').onclick=()=>{if(!lig||lig.fin){otraTemp(pref.fmt);pintaLig();return}const g=leePartido(2);if(g)empieza(g);else empieza(null,null,'lig')};
+{let t=0;$('ligR').onclick=()=>{const n=$('ligR'),x='Empezar de cero';if(performance.now()-t>4000){t=performance.now();n.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{n.textContent=x},4000);return}t=0;n.textContent=x;borraPartido(2);lig=null;guardaLig();pintaLig()}}
 function abreTor(){usaTor(TG);ver('tor');pintaTor();$('tor').firstElementChild.scrollTop=$('tor').scrollTop=0}
 $('ligO').onclick=()=>{modoOnl('lig');diOnl('');ver('onl')};
 $('torO').onclick=()=>{modoOnl('tor');diOnl('');ver('onl')};
 $('numB').onclick=()=>{ver('nums');pintaNums()};$('numX').onclick=()=>{ver('ini');pintaIni()};
 $('torB').onclick=abreTor;$('torX').onclick=()=>{ver('ini');pintaIni()};
-$('torJ').onclick=()=>{if(!tor||tor.fin){nuevoTorneo();pintaTor();return}const g=leePartido();if(g&&g.to===1)empieza(g);else empieza(null,null,true)};
-{let t=0;$('torR').onclick=()=>{const n=$('torR');if(performance.now()-t>4000){t=performance.now();n.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{n.textContent='Abandonar torneo'},4000);return}t=0;n.textContent='Abandonar torneo';const g=leePartido();if(g&&g.to===1)borraPartido();tor=null;guardaTor();pintaTor()}}
+$('torJ').onclick=()=>{if(!tor||tor.fin){nuevoTorneo();pintaTor();return}const g=leePartido(1);if(g)empieza(g);else empieza(null,null,true)};
+{let t=0;$('torR').onclick=()=>{const n=$('torR');if(performance.now()-t>4000){t=performance.now();n.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{n.textContent='Abandonar torneo'},4000);return}t=0;n.textContent='Abandonar torneo';borraPartido(1);tor=null;guardaTor();pintaTor()}}
 
 /* ---------- Cuenta ----------
    Lo guardado vive en el teléfono; con cuenta, además se copia al servidor. Cada parte lleva la hora de su último cambio:
    si dos teléfonos avanzan a la vez, se queda lo más nuevo de cada parte y los récords se suman por el más alto.
    La contraseña no sale del teléfono: se manda una clave derivada. La sesión va en una galleta que esta página no puede leer. */
-const CU='remate-cuenta',CKS=['remate6x6','remate6x6-rachas',DN,PG,TG,TGO,LG,LGO,HN];
+const CU='remate-cuenta',CKS=['remate6x6','remate6x6-rachas',DN,...PGS,TG,TGO,LG,LGO,HN];
 let cu=null,cuHay=false,cuVa=false,cuU=0,cuL=0,cuV='',cuCod='',cuMsg='',cuUltU='';
 try{const q=JSON.parse(localStorage.getItem(CU)||'null');if(q&&typeof q.u==='string'&&q.t&&q.h)cu=q}catch{}
 const cuG=()=>{try{cu?localStorage.setItem(CU,JSON.stringify(cu)):localStorage.removeItem(CU)}catch{}};
@@ -2850,7 +2875,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=5fbf2d18').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=0946ed02').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Estilo'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.est==='arcade'||f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
