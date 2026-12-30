@@ -998,7 +998,7 @@ const POSE={
  triste:{h:[-.08,0,.88],c:[.18,0,1.32],i:[.3,-.2,.74],d:[.3,.2,.74]},
  choca:{h:[0,0,.95],c:[.06,0,1.48],i:[.05,-.34,1.05],d:[.46,.03,1.92]},
  grupo:{h:[-.06,0,.93],c:[.16,0,1.42],i:[.34,-.5,1.42],d:[.34,.5,1.42]},
- habla:{h:[0,0,.94],c:[.05,0,1.46],i:[.05,-.28,.86],d:[.42,.3,1.22]},brazos:{h:[0,0,.94],c:[-.02,0,1.46],i:[.2,.1,1.13],d:[.25,-.1,1.2]},senala:{h:[0,0,.94],c:[.06,0,1.46],i:[.05,-.28,.86],d:[.58,.1,1.42]}};
+ habla:{h:[0,0,.94],c:[.05,0,1.46],i:[.05,-.28,.86],d:[.42,.3,1.22]},brazos:{h:[0,0,.94],c:[-.02,0,1.46],i:[.21,.045,1.15],d:[.25,-.045,1.21]},senala:{h:[0,0,.94],c:[.06,0,1.46],i:[.05,-.28,.86],d:[.58,.1,1.42]}};
 const POS=Object.keys(POSE),GIRO={carga:[-.28,-.7],pega:[.05,.35],alza:[-.12,-.4],recibe:[.06,.03],plancha:[.1,.3],choca:[.1,.35],coloca:[-.1,.05]};
 function codo(a,q,l,hint){const d=[q[0]-a[0],q[1]-a[1],q[2]-a[2]];let n=hyp(...d)||.01;if(n>2*l){const k=2*l*.995/n;q=[a[0]+d[0]*k,a[1]+d[1]*k,a[2]+d[2]*k];n=2*l*.995}
   const u=d.map(v=>v/(hyp(...d)||1)),h=Math.sqrt(Math.max(0,l*l-n*n/4)),dt=hint[0]*u[0]+hint[1]*u[1]+hint[2]*u[2];let p=hint.map((v,i)=>v-dt*u[i]);const pn=hyp(...p)||1;
@@ -1036,7 +1036,7 @@ function marcha(o,f,v,vf,vr,manos){
   o.g[0]=-s*m(.1,.17)*vf;o.g[1]=s*m(.1,.24)*vf;if(manos)return;
   [[o.i,-1,-s],[o.d,1,s]].forEach(([q,l,w])=>{
     const e=m(.32,.62)*(.35+.65*fr),a=m(.02,-.16)+w*e*(vf<0?-1:1),c=m(.28,1.42)+Math.max(0,w)*m(.12,.3),ho=[o.c[0]+l*Math.sin(o.g[1])*.185,l*.185*Math.cos(o.g[1]),o.c[2]-.03],b_=l*m(.1,.13),an=l*m(.02,-.2);
-    q[0]=ho[0]+.335*Math.sin(a)+.288*Math.sin(a+c);q[1]=ho[1]+.335*b_+.288*an;q[2]=ho[2]-.335*Math.cos(a)*.99-.288*Math.cos(a+c)*.97})
+    q[0]=ho[0]+.305*Math.sin(a)+.265*Math.sin(a+c);q[1]=ho[1]+.305*b_+.265*an;q[2]=ho[2]-.305*Math.cos(a)*.99-.265*Math.cos(a+c)*.97})
 }
 function jugador(e,p,dt){
   if(!en3()&&P(p.x,p.y,1).d<1.6){p.cz=null;return}   // quedó detrás de la cámara
@@ -2689,7 +2689,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=a0479ca5').then(m=>{R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=d8ffe5f1').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Estilo'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.est==='arcade'||f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
