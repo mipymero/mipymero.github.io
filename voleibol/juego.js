@@ -1199,7 +1199,7 @@ function cabezaDib(c,x,y,r,p,fx,fd,rr,nm){  // fx: hacia la derecha de la pantal
   c.fillStyle=som;c.beginPath();c.ellipse(ox*.6,r*.1,r*.8,r*1.02,0,0,7);c.fill();
   if(Math.abs(rr)>.35)for(const q of[-1,1]){c.beginPath();c.ellipse(q*r*.82*Math.abs(rr)-fx*r*.2,r*.22,r*.15,r*.24,0,0,7);c.fill()}
   // pelo: corto a los lados y con volumen arriba, con la frente despejada
-  const vo=[.3,.34,.24,.3,.1,.26,.16,.08,.12,.1,.02][e],X0=-fx*r*.14,hl=lerp(.7,-.3,s);
+  const vo=[.3,.34,.24,.3,.1,.26,.16,.08,.12,.1,.02,.3][e],X0=-fx*r*.14,hl=lerp(.7,-.3,s);
   if(e===7||e===8||e===9){c.fillStyle=tono(p.pc,.8);c.beginPath();if(e===8)c.roundRect(X0-r*1.02,-r*.6,r*2.04,r*2.3,r*.5);else if(e===7)c.ellipse(-fx*r*1.1-r*.75,r*.35,r*.24,r*.95,.35,0,7);else c.arc(X0,-r*1.16,r*.38,0,7);c.fill()}
   const alto=u=>1.02+vo*Math.max(0,Math.sin(u*Math.PI))**.7*(e===3?1.25-.5*u:1),bor=u=>{const a=Math.PI*(1+u);return[X0+Math.cos(a)*r*.92,Math.sin(a)*r*alto(u)+r*.05]};
   const masa=()=>{c.beginPath();c.moveTo(X0-r*.92,r*lerp(.55,.12,s));for(let q=0;q<=20;q++)c.lineTo(...bor(q/20));c.lineTo(X0+r*.92,r*lerp(.55,.12,s));c.quadraticCurveTo(X0,r*(hl*1.6+.9*(1-s)),X0-r*.92,r*lerp(.55,.12,s));c.closePath()};
@@ -1937,13 +1937,13 @@ const HP='remate-historia-partido';
 const hLee=()=>{let q=null;try{q=JSON.parse(localStorage.getItem(HN)||'{}').h}catch{}return{c:clamp(q?.c|0,0,CAPS.length),p:clamp(q?.p|0,0,Math.max(0,(CAPS[clamp(q?.c|0,0,CAPS.length)]?.pasos?.length||1)-1)),g:q&&q.g===0?0:1}};
 const hPon=h=>{try{const o=JSON.parse(localStorage.getItem(HN)||'{}')||{};localStorage.setItem(HN,JSON.stringify({...o,h}))}catch{}};
 // quién es quién: [nombre, color de su letrero, datos del jugador]
-const per=(rol,n,num,h,pi,est,pc,car,fes_,fr,fem)=>()=>Object.assign(mk(rol,n,hi&&hi.num===num?num+20:num,h,pi,est,pc,.82,.8,.82,.72),{ap:n,car,fes_,fr,fem:fem||0});
+const per=(rol,n,num,h,pi,est,pc,car,fes_,fr,fem,mas)=>()=>Object.assign(mk(rol,n,hi&&hi.num===num?num+20:num,h,pi,est,pc,.82,.8,.82,.72),{ap:n,car,fes_,fr,fem:fem||0,...mas});
 const GEN={
  nico:['#ff8a1f',per('LAT','Nico',8,1.76,1,5,'#d8b04a','rayo',1,['¿Viste eso? ¡Dime que lo viste!','¡Soy un cohete con tenis!'])],
  damian:['#2f7be0',per('COL','Damián',1,1.9,2,3,'#17131a','pase',0,['Así se juega','Tranquilos, falta mucho'])],
- bruno:['#3fa35a',per('CEN','Bruno',4,2.04,3,10,'#17131a','muro',2,['Cerrado','No'])],
+ bruno:['#3fa35a',per('CEN','Bruno',4,2.04,3,10,'#17131a','muro',2,['Cerrado','No'],0,{gr:1})],
  profe:['#c9a227',per('LAT','Salas','',1.8,0,4,'#8a8f98','mano',0,['Eso es']),{nom:'Profe Salas',cam:'#efe9dc',sho:'#2a2430',lib:'#c9a227',id:1}],
- victor:['#e2263c',per('OPU','Víctor',9,1.98,0,0,'#e8e2d2','canon',2,['Siguiente']),{nom:'Víctor Roca',cam:'#26222e',sho:'#0d0b12',lib:'#e2263c',id:1}],
+ victor:['#e2263c',per('OPU','Víctor',9,1.98,0,11,'#b4b9c4','canon',2,['Siguiente'],0,{cab:'victor',piel:'#f0c8b0',ten:'#17151c'}),{nom:'Víctor Roca',cam:'#26222e',sho:'#0d0b12',lib:'#e2263c',id:1}],
  rocio:['#12a5a0',per('LAT','Rocío',12,1.82,1,7,'#7a1f2b','salto',0,['Barrida','¿Eso era todo?'],1),{nom:'Rocío',cam:'#0e8d96',sho:'#12242b',lib:'#ffc83d',id:1}]};
 const ceibas=(...q)=>({nom:'Ceibas',cam:EQ[0].cam,sho:EQ[0].sho,lib:EQ[0].lib,j:q.map(k=>k==='yo'?heroe():GEN[k][1]())});
 const TITU=()=>({nom:'Titulares',cam:'#dd5a0b',sho:'#1a1420',lib:'#ffffff',tac:'parejo',j:[GEN.damian[1](),per('LAT','Iván',6,1.86,0,6,'#5b3a24','mano',1,['¡Uf!'])(),per('OPU','Sara',11,1.8,2,8,'#17131a','salto',3,['¡Eso!'],1)()]});
@@ -2883,7 +2883,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=ca6ec8a9').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=dc4857a3').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Estilo'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.est==='arcade'||f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
