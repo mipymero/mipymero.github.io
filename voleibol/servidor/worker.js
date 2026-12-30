@@ -3,7 +3,13 @@
 import PAGINA from './pagina.txt';
 import JUEGO from './juego.txt';
 import TRES from './tres.txt';   // la versión en 3D (/3d)
+import MANIF from './manifiesto.txt';   // nombre y carátula al guardar el juego en la pantalla de inicio
+import I180 from './i180.bin';
+import I192 from './i192.bin';
+import I512 from './i512.bin';
+import IM512 from './im512.bin';
 import{Cuenta,cuentas,CASAS}from'./cuentas.js';
+const ICO={'/icono-180.png':I180,'/icono-192.png':I192,'/icono-512.png':I512,'/icono-m512.png':IM512,'/apple-touch-icon.png':I180,'/apple-touch-icon-precomposed.png':I180,'/favicon.ico':I192};
 export{Cuenta};
 const CAB={'cache-control':'no-cache','x-content-type-options':'nosniff'};
 const MAX_GENTE=14,MAX_MSG=8192,VIVE=25000;
@@ -22,6 +28,8 @@ export default{
     if(p==='/3d/')return Response.redirect(u.origin+'/3d'+u.search,302);
     if(p==='/tres.js'){let h=0;for(let i=0;i<TRES.length;i+=7)h=h*31+TRES.charCodeAt(i)|0;const et='W/"'+TRES.length+'-'+(h>>>0)+'"',c={...CAB,etag:et,'content-type':'text/javascript; charset=utf-8'};return q.headers.get('if-none-match')===et?new Response(null,{status:304,headers:c}):new Response(TRES,{headers:c})}
     if(p==='/juego.js')return new Response(JUEGO,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
+    if(p==='/app.webmanifest')return new Response(MANIF,{headers:{...CAB,'content-type':'application/manifest+json; charset=utf-8'}});
+    if(Object.hasOwn(ICO,p))return new Response(ICO[p],{headers:{...CAB,'cache-control':'public, max-age=3600','content-type':'image/png'}});
     return new Response('No existe',{status:404});
   }
 };
