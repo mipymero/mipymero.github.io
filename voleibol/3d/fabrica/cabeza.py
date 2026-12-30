@@ -83,7 +83,7 @@ bl=su(.3,.2,sat)*su(75,105,CO.max(1));pi_=np.ones(len(z));pi_[ojo]=(1-np.maximum
 abajo=su(1.6,1.56,z)[:,None];CO=CO*(1-abajo)+med*abajo;pi_=np.maximum(pi_,abajo[:,0])
 K=li(CO)*(np.array([.577,.356,.258])/li(med))
 if 'cejas' in op:      # las cejas: parejas y del color del dibujo (vienen a manchas: pelo y piel mezclados)
-    c=np.array([int(op['cejas'][i:i+2],16) for i in(0,2,4)],float);zo=fr&(z>1.733)&(z<1.775)&(ay<.075);g_=np.stack([Y,z],1)[zo];os_=osc[zo];kd=cKDTree(g_);_,ix=kd.query(g_,k=90,workers=-1);su_=np.quantile(os_[ix],.72,axis=1);w=su(.25,.6,su_)*su(0,.002,g_[:,1]-1.7385+.0055*su(.03,.02,ay[zo]));ww=np.zeros(len(z));ww[zo]=w;CO=CO*(1-ww[:,None])+c*ww[:,None];pi_=np.minimum(pi_,1-ww)
+    c=np.array([int(op['cejas'][i:i+2],16) for i in(0,2,4)],float);zo=fr&(z>1.733)&(z<1.775)&(ay<.075);g_=np.stack([Y,z],1)[zo];os_=osc[zo];kd=cKDTree(g_);_,ix=kd.query(g_,k=90,workers=-1);su_=np.quantile(os_[ix],.62,axis=1);w=np.maximum(su(.28,.6,su_),su(.35,.7,os_))*su(0,.002,g_[:,1]-1.7385+.0055*su(.03,.02,ay[zo]));ww=np.zeros(len(z));ww[zo]=w;CO=CO*(1-ww[:,None])+c*ww[:,None];pi_=np.minimum(pi_,1-ww)
 CO=np.where(pi_[:,None]>.02,sr(K)*pi_[:,None]+CO*(1-pi_[:,None]),CO);np.savez(TR+'/bake.npz',Pp=Pp,CO=CO,pi_=pi_,yy=yy,xx=xx,bl=bl,ojo=ojo)
 iris=np.zeros(len(z))
 if 'iris' in op:           # el ojo se dibuja limpio: iris, pupila, borde y brillo

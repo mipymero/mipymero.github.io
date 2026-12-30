@@ -57,14 +57,14 @@ export class Jugador3D{
     const cm=cara(p,est),mc=tela(est,E,{map:cm},{tinte:TIPIEL,k:'cara'}),mp=tela(est,E,{color:p.pc,side:T.DoubleSide,vertexColors:true},{tinte:TIPELO,k:'pelo',vert:1,frag:HALO});mp.userData.u.uMov=this.mov={value:new T.Vector3()};this.cab=new T.Group();this.cab.quaternion.setFromRotationMatrix(new T.Matrix4().set(0,1,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,1));this.cab.scale.setScalar(E.cab*(p.fem?1.0:1.03));
     for(const[g,x]of[[cabeza(p.fem?0:1),mc],[pelo(p.est),mp],...(p.est===5?[[cinta(),tela(est,E,{color:p.rol==='LIB'?e.lib:e.cam,side:T.DoubleSide})]]:[])]){const q=new T.Mesh(g,x);q.castShadow=true;q.receiveShadow=x===mc;q.frustumCulled=false;this.cab.add(q);this.usados.push(x)}
     this.h[2].add(this.cab);this.usados.push(mr,num,cm);this.caras={0:cm};this.fin(K,p)}
-  fin(K,p){this.ge=0;this.v=[0,0,0];this.an=1+Math.max(-.04,Math.min(.06,((p.h||1.86)-1.86)*.4));this.ojo=[0,0];this.g.matrixAutoUpdate=false;K.escena.add(this.g)}
+  fin(K,p){this.ge=0;this.v=[0,0,0];this.an=1+Math.max(-.04,Math.min(p.rol==='CEN'?.05:0,((p.h||1.86)-1.86)*.4));this.ojo=[0,0];this.g.matrixAutoUpdate=false;K.escena.add(this.g)}
   // el jugador hecho del modelo de verdad (estilos Realista y Cine)
   deModelo(K,p,e,arena){
-    const est=this.est,E=K.E,num=numero(p.num,p.rol==='LIB'&&e.id?'#1a1420':'#ffffff');this.mo=true;this.mg=1.1;this.uGe={value:new T.Vector4()};this.caras={};const cb=MO.tieneCab(p.cab);
+    const est=this.est,E=K.E,num=numero(p.num,p.rol==='LIB'&&e.id?'#1a1420':'#ffffff');this.mo=true;this.mg=1.1;this.uGe={value:new T.Vector4()};this.caras={};const cb=MO.tieneCab(p.cab),gr=p.gr??(p.rol==='CEN'?.4:0);
     this.h=Array.from({length:25},()=>{const b=new T.Bone();b.matrixAutoUpdate=false;this.g.add(b);return b});const mr=MO.piel(tela,est,E,p,e,arena,num,this.uGe,K.cal>0);
-    const m=new T.SkinnedMesh(MO.malla(arena,p.fem,K.cal<2,cb),mr);m.bind(new T.Skeleton(this.h,MO.reposo(p.fem)),new T.Matrix4());m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.g.add(m);this.m=m;
+    const m=new T.SkinnedMesh(MO.malla(arena,p.fem,K.cal<2,cb),mr);m.bind(new T.Skeleton(this.h,MO.reposo(p.fem,gr)),new T.Matrix4());m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.g.add(m);this.m=m;
     if(cb){const mc=MO.piel(tela,est,E,p,e,arena,num,this.uGe,K.cal>0,p.cab),q=new T.SkinnedMesh(MO.mallaCab(p.cab),mc);q.bind(m.skeleton,m.bindMatrix);q.frustumCulled=false;q.castShadow=q.receiveShadow=true;this.g.add(q);this.usados.push(mc)}
-    const mp=tela(est,E,{color:p.pc,side:T.DoubleSide,vertexColors:true},{tinte:TIPELO,k:'pelo',vert:1,frag:HALO});mp.userData.u.uMov=this.mov={value:new T.Vector3()};this.cab=new T.Group();this.cab.quaternion.setFromRotationMatrix(new T.Matrix4().set(0,1,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,1));const c=p.fem?.965:1;this.cab.scale.set(.875*c,.79*c,.875*c);
+    const mp=tela(est,E,{color:p.pc,side:T.DoubleSide,vertexColors:true},{tinte:TIPELO,k:'pelo',vert:1,frag:HALO});mp.userData.u.uMov=this.mov={value:new T.Vector3()};this.cab=new T.Group();this.cab.quaternion.setFromRotationMatrix(new T.Matrix4().set(0,1,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,1));const c=p.fem?.965:MO.CABE;this.cab.scale.set(.875*c,.79*c,.875*c);
     for(const[g,x]of[[pelo(p.est),mp],...(p.est===5?[[cinta(),tela(est,E,{color:p.rol==='LIB'?e.lib:e.cam,side:T.DoubleSide})]]:[])]){const q=new T.Mesh(g,x);q.castShadow=K.cal>0;q.frustumCulled=false;this.cab.add(q);this.usados.push(x)}
     this.h[2].add(this.cab);this.usados.push(mr,num);this.fin(K,p)}
   gesto(n,T_=256){if(n===this.ge)return;this.ge=n;if(this.mo){this.uGe.value.set(...MO.GES[n]);return}this.cab.children[0].material.map=this.caras[n]??=cara(this.p,this.est,n,T_)}

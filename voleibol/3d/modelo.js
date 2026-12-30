@@ -27,19 +27,22 @@ export function malla(arena,fem,poca,sinCab){      // poca: la mitad de polígon
   if(sinCab){const piq=new Uint8Array(n).fill(1);if(poca){const us=new Uint8Array(n);for(let t=0;t<nt;t++){const si_=CUE[t>>3]>>(7-t%8)&1;for(let j=0;j<3;j++){const i=idx[t*3+j];us[i]=1;if(!si_)piq[i]=pos[i*3+2]>1.6?1:0}}}const o=[];let c=0;for(let t=0;t<IX.length/3;t++){const v=[0,1,2].map(j=>IX[t*3+j]*3);if(poca?v.filter(i=>piq[i/3]).length>2:CUE[t>>3]>>(7-t%8)&1)continue;o.push(IX[t*3],IX[t*3+1],IX[t*3+2]);if(t<C1)c++}IX=Uint16Array.from(o);C1=c}      // sin la cabeza de fábrica: el cuello de la otra entra en el suyo
   const g=new T.BufferGeometry(),p=pos.slice();craneo(p,n);
   if(fem)for(let i=0;i<n;i++){const y=p[i*3+1],z=p[i*3+2],ay=Math.abs(y);if(z>1.6){p[i*3+1]*=1-.1*su(1.69,1.62,z);p[i*3]-=.006*su(1.65,1.61,z)*su(0,.06,p[i*3])}else if(z>.6&&ay<.24&&z<1.6)p[i*3+1]*=1-.13*su(1.02,1.18,z)*su(1.42,1.25,z)}
+  else for(let i=0;i<n;i++){const z=p[i*3+2];if(z>.95&&z<1.45&&Math.abs(p[i*3+1])<.24)p[i*3+1]*=1-.09*su(.98,1.12,z)*su(1.4,1.2,z)}      // cintura
   let P=p,N=Float32Array.from(nor,v=>v/127),U=Float32Array.from(uv,v=>v/65535),S=si,W=Float32Array.from(sw,v=>v/255),I=IX;const N3=new Float32Array(n*3);for(let i=0;i<n;i++)for(let j=0;j<3;j++)N3[i*3+j]=N[i*4+j];N=N3;
   if(arena){const v=new DataView(PIES.buffer,PIES.byteOffset),m=v.getUint16(0,true),mi=v.getUint16(2,true),c=(C,a,b)=>{const r=new C(a.length+b.length);r.set(a);r.set(b,a.length);return r},P2=[],N2=[],S2=[],W2=[],U2=[],I2=[],M=[0,1].map(l=>mat(11+l).invert()),V=new T.Vector3();
     for(let i=0;i<m;i++){const a=j=>v.getInt16(4+(i*7+j)*2,true)/16000,l=v.getInt16(4+(i*7+6)*2,true);V.set(a(0),a(1),a(2)).applyMatrix4(M[l]);P2.push(V.x,V.y,V.z);V.set(a(3),a(4),a(5)).transformDirection(M[l]);N2.push(V.x,V.y,V.z);S2.push(11+l,0,0,0);W2.push(1,0,0,0);U2.push(-1,-1)}
     for(let i=0;i<mi;i++)I2.push(n+v.getUint16(4+m*14+i*2,true));P=c(Float32Array,P,P2);N=c(Float32Array,N,N2);S=c(Uint8Array,S,S2);W=c(Float32Array,W,W2);U=c(Float32Array,U,U2);I=c(Uint16Array,I.subarray(0,C1*3),I2)}
   const f=(k,a,s)=>g.setAttribute(k,new T.BufferAttribute(a,s));f('position',P,3);f('normal',N,3);f('uv',U,2);f('skinIndex',new Uint16Array(S),4);f('skinWeight',W,4);g.setIndex(new T.BufferAttribute(I,1));return GE[k]=g}
 const mat=i=>{const a=inv.subarray(i*12,i*12+12);return new T.Matrix4().set(...a,0,0,0,1)};
-// el lugar de cada hueso en el modelo; en ella, brazos y piernas un poco más finos
-export const reposo=fem=>Array.from({length:25},(_,i)=>{const m=mat(i);if(fem){const k=i===0||i===1||i===2||i>22||i>10&&i<13?(i>22?.86:i===2?.965:i<2?.93:.93):i<7?.86:i<11?.93:.9;m.premultiply(new T.Matrix4().makeScale(k,i<13||i>22?(i===2?.965:1):.95,i<2?1:k))}return m});
+// el lugar de cada hueso en el modelo, y de paso el cuerpo de atleta: brazos, piernas y tronco finos, cabeza más chica. gr: 0 delgado … 1 fornido
+export const CABE=.925;
+export const reposo=(fem,gr=0)=>Array.from({length:25},(_,i)=>{const m=mat(i);if(fem){const k=i===0||i===1||i===2||i>22||i>10&&i<13?(i>22?.86:i===2?.965:i<2?.93:.93):i<7?.86:i<11?.93:.9;m.premultiply(new T.Matrix4().makeScale(k,i<13||i>22?(i===2?.965:1):.95,i<2?1:k))}
+  else{const f=v=>v+(1.03-v)*gr;if(i===2)m.premultiply(new T.Matrix4().makeScale(CABE,CABE,CABE));else m.premultiply(new T.Matrix4().makeScale(f(i<2?.93:i<5?.83:i<7||i>22?.84:i<9?.85:i<11?.84:i<13?.93:.93),1,f(i<2?.92:i<5?.83:i<7||i>22?.84:i<9?.87:i<11?.86:i<13?1:.93)))}return m});
 const C_=c=>({value:new T.Color(c)});
 /* tela(est,E,o,x) es el acabado común de los personajes */
 export function piel(tela,est,E,p,e,arena,num,ge,fino,cab=''){ge.value.set(...GES[0]);
   const lib=p.rol==='LIB',ac=lib?e.cam:e.id?e.lib||'#ffd23c':e.cam===e.sho&&e.lib||'#ffffff',m=tela(est,E,{map:TX[cab+'c'],...(fino&&TX[cab+'r']?{normalMap:TX[cab+'r'],normalScale:new T.Vector2(.9,.9)}:{})},{tinte:'mix(vec3(.86,.89,1.1),vec3(1.1,.92,.89),pi_)',k:'modelo'+(fino?1:0)+(cab?'c':'')}),b=m.onBeforeCompile,
-    u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uRaya:C_(ac),uNum:{value:num},uZon:{value:TX[cab+'z']},uArena:{value:arena?1:0},uGe:ge};
+    u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uRaya:C_(ac),uNum:{value:num},uZon:{value:TX[cab+'z']},uArena:{value:arena?1:0},uDib:{value:p.cab&&!arena?1:0},uTen:{value:new T.Vector4(...new T.Color(p.ten||e.sho).toArray(),p.ten?1:0)},uGe:ge};
   m.onBeforeCompile=s=>{b(s);Object.assign(s.uniforms,u);
     s.vertexShader='uniform vec4 uGe;varying vec3 vR;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vR=position;if(position.z>1.6&&position.x>.03){float ay=abs(position.y),z=position.z,sy=sign(position.y);      // gestos: cejas, comisuras y mandíbula
@@ -47,15 +50,20 @@ vR=position;if(position.z>1.6&&position.x>.03){float ay=abs(position.y),z=positi
   float bo=exp(-pow((ay-.027)/.013,2.)-pow((z-1.655)/.014,2.));transformed.z+=uGe.y*.0075*bo;transformed.y+=sy*abs(uGe.y)*.004*bo;
   transformed.z+=max(uGe.y,0.)*.004*exp(-pow((ay-.042)/.016,2.)-pow((z-1.69)/.016,2.));
   transformed.z-=uGe.z*.0125*smoothstep(1.657,1.641,z);transformed.z+=uGe.w*.004*exp(-pow((z-1.724)/.006,2.)-pow((ay-.031)/.02,2.));}`);
-    s.fragmentShader='uniform vec3 uCam,uSho,uPiel,uRaya;uniform sampler2D uNum,uZon;uniform float uArena;uniform vec4 uGe;varying vec3 vR;float pi_=0.;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+    s.fragmentShader='uniform vec3 uCam,uSho,uPiel,uRaya;uniform sampler2D uNum,uZon;uniform float uArena,uDib;uniform vec4 uTen;uniform vec4 uGe;varying vec3 vR;float pi_=0.;\n'+s.fragmentShader.replace('#include <color_fragment>',`
     vec3 tx=diffuseColor.rgb,c=tx,zo=smoothstep(.36,.64,texture2D(uZon,vMapUv).rgb),pl=uPiel*.8/vec3(.577,.356,.258);float z=vR.z,d_=tx.g/.2158;if(z>1.606){zo.b=texture2D(uZon,vMapUv).b;${cab?'zo.r=zo.g=0.;':`zo.b=max(zo.b,smoothstep(.05,.15,tx.r-tx.b)*smoothstep(.06,.2,tx.r)*max(smoothstep(1.7375,1.7415,z),smoothstep(.013,.009,abs(vR.y))));`}}
     ${cab?'if(z<=1.606){zo=vec3(0.,0.,1.);}':''}
     if(vMapUv.x<-.5){c=uPiel*.8;pi_=1.;}else{
       vec3 te=z>1.017||abs(vR.y)>.3?uCam:z>.72?uSho:uCam;
       if(uArena>.5&&z<.72){zo.b+=zo.r+zo.g;zo.r=zo.g=0.;tx=mix(tx,vec3(.577,.356,.258)*mix(1.,d_,.25),smoothstep(.62,.55,z));}
+      if(uDib>.5){float ay=abs(vR.y);      // uniforme de los dibujos: cuello en V, medias cortas y blancas, sin franja en la cintura
+        if(z<.8&&z>.125&&zo.b>.01)tx=mix(vec3(.577,.356,.258)*mix(1.,d_,.4),tx,smoothstep(.6,.8,z));
+        if(z<.62){float me=smoothstep(.232,.238,z);if(z>.13){zo.g=0.;zo.r=max(zo.r,1.-zo.b);zo.b=mix(0.,1.,me);zo.r=1.-me;te=vec3(.8)*(1.-.12*smoothstep(.222,.226,z));tx=mix(tx,vec3(.577,.356,.258)*mix(1.,d_,.4),me);}}
+        else if(z>.95&&z<1.09&&ay<.25)zo.g=0.,zo.r=max(zo.r,1.-zo.b);
+        if(vR.x>0.&&z>1.46&&z<1.6&&ay<.09){float v=(z-1.487-ay*.95)*.72,f=fwidth(v)+.0004,en=smoothstep(-f,f,v+.013),de=smoothstep(-f,f,v);if(z<1.545+ay*.35||zo.g>.2||de>.5){zo.g=mix(zo.g*step(1.52+ay*.3,z)*0.,1.,en);zo.r=1.-en;zo.g*=1.-de;zo.b=max(de,zo.b*step(zo.r,.5));tx=mix(tx,vec3(.577,.356,.258)*.93,de);}}}
       if(z>1.03&&abs(vR.y)<.19){vec2 q=vR.x<0.?vec2(.5-vR.y/.31,(z-1.225)/.31):vec2(.5+vR.y/.19,(z-1.27)/.19);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 n=texture2D(uNum,q);te=mix(te,n.rgb/max(n.a,.001),n.a);}}
       d_=mix(1.,d_,.55);c=mix(c,tx*pl,zo.b);c=mix(c,max(te,vec3(.018,.019,.025))*d_,zo.r);c=mix(c,uRaya*d_,zo.g);pi_=zo.b;
-      if(z<.125){float r_=smoothstep(.03,.12,tx.r-max(tx.g,tx.b));c=mix(c,uCam*(.55+tx.r*1.6),r_);}
+      if(z<.125){float r_=smoothstep(.03,.12,tx.r-max(tx.g,tx.b));c=mix(c,uCam*(.55+tx.r*1.6),r_);if(uTen.a>.5){float l=dot(tx,vec3(.3,.59,.11));r_=smoothstep(.075,.13,tx.r-max(tx.g,tx.b))*smoothstep(.03,.05,z);c=mix(mix(uTen.rgb*(.35+l*1.1),uRaya*(.6+l),r_),vec3(.75)*l*1.2,smoothstep(.026,.022,z));}}
       if(uGe.z>.05&&vR.x>.05&&z<1.67&&z>1.63){      // boca abierta: nace en la línea de los labios; el labio de abajo baja con la mandíbula
         float u=vR.y/.0225,a=max(0.,1.-u*u),zt=1.6566+.0016*a,zb=1.6560-.0118*min(1.,uGe.z+.15)*sqrt(a),f=.0007+fwidth(z),en=smoothstep(-f,f,zt-z)*smoothstep(-f,f,z-zb)*step(abs(u),1.);
         vec3 in_=mix(vec3(.05,.008,.008),vec3(.17,.04,.035),smoothstep(zb+.005,zb+.0008,z)*.8);in_=mix(in_,vec3(.44,.4,.35)*(.45+.55*a),smoothstep(-f*.6,f*.6,z-(zt-.0036*sqrt(a)))*smoothstep(.0,.35,a));c=mix(c,in_,en);}
