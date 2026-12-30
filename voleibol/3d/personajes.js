@@ -58,7 +58,7 @@ export class Jugador3D{
     for(const[g,x]of[[cabeza(p.fem?0:1),mc],[pelo(p.est),mp],...(p.est===5?[[cinta(),tela(est,E,{color:p.rol==='LIB'?e.lib:e.cam,side:T.DoubleSide})]]:[])]){const q=new T.Mesh(g,x);q.castShadow=true;q.receiveShadow=x===mc;q.frustumCulled=false;this.cab.add(q);this.usados.push(x)}
     this.h[2].add(this.cab);this.usados.push(mr,num,cm);this.caras={0:cm};this.fin(K,p)}
   fin(K,p){this.ge=0;this.v=[0,0,0];this.an=1+Math.max(-.04,Math.min(p.rol==='CEN'?.05:0,((p.h||1.86)-1.86)*.4));this.ojo=[0,0];this.g.matrixAutoUpdate=false;K.escena.add(this.g)}
-  // el jugador hecho del modelo de verdad (en todos los estilos)
+  // el jugador hecho del modelo de verdad 
   deModelo(K,p,e,arena){
     const est=this.est,E=K.E,num=numero(p.num,p.rol==='LIB'&&e.id?'#1a1420':'#ffffff');this.mo=true;this.mg=1.1;this.uGe={value:new T.Vector4()};this.caras={};const cb=MO.tieneCab(p.cab),gr=p.gr??(p.rol==='CEN'?.4:0);
     this.h=Array.from({length:25},()=>{const b=new T.Bone();b.matrixAutoUpdate=false;this.g.add(b);return b});const mr=MO.piel(tela,est,E,p,e,arena,num,this.uGe,K.cal>0);

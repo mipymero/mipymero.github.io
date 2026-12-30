@@ -7,28 +7,28 @@ const ESC={playa,tres:urbana,patio:gimnasio,gim:gimnasio,seis:estadio},NET=2.43,
 export{ESTILOS};
 export function arranca(){
   let r;try{r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch{return null}
-  let cfg={est:'hibrido',cal:2,auto:true};try{Object.assign(cfg,JSON.parse(localStorage.getItem(GU)||'{}'))}catch{}if(!ESTILOS[cfg.est])cfg.est='hibrido';
+  let cfg={est:'hibrido',cal:2,auto:true};try{Object.assign(cfg,JSON.parse(localStorage.getItem(GU)||'{}'))}catch{}cfg.est='hibrido';      // el único estilo; lo que hubiera guardado de antes no cuenta
   // si la vez anterior la página murió con el 3D andando, baja un escalón; si ya estaba en el más bajo, se queda en 2D
   const VI='remate3d-vivo',marca=v=>{try{v?localStorage.setItem(VI,'1'):localStorage.removeItem(VI)}catch{}};
   try{if(localStorage.getItem(VI)){if(cfg.cal>0)cfg.cal--;else cfg.off=true;localStorage.setItem(GU,JSON.stringify(cfg))}}catch{}
   marca(!cfg.off);document.addEventListener('visibilitychange',()=>marca(!cfg.off&&!document.hidden));addEventListener('pagehide',()=>marca(false));
   const cv=r.domElement;cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1';document.body.prepend(cv);if(cfg.off)cv.style.display='none';
-  const vi=document.createElement('div');vi.id='cine';vi.style.display='none';cv.after(vi);
+  
   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;const cam=new T.Camera();cam.matrixAutoUpdate=false;
   let esc=null,K=null,mundo=null,clave='',js=new Map(),pel=null,net=null,aros=[],nA=0,hue=null,roto=false,fps=60,lento=0,tU=0,nC=0,tC=0,w=0,h=0,dpr=0,fiesta=0,libre=null,puntos=[],ant=null,tope=false;
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();roto=true;cv.style.display='none'});
   const guarda=()=>{try{localStorage.setItem(GU,JSON.stringify(cfg))}catch{}};
   function limpia(){olvida();js.forEach(q=>q.quita());js.clear();if(esc)esc.traverse(o=>{o.geometry&&!o.isSkinnedMesh&&o.geometry.dispose();const m=o.material;m&&[].concat(m).forEach(q=>{for(const k in q)q[k]&&q[k].isTexture&&k!=='gradientMap'&&q[k].dispose();q.dispose()});o.isLight&&o.shadow&&o.shadow.map&&o.shadow.map.dispose()});if(esc&&esc.background&&esc.background.isTexture)esc.background.dispose()}
   function monta(S,L,W,fo){
-    limpia();const est=fo?'hibrido':cfg.est;esc=new T.Scene();K=new Kit(esc,est,fo?2:cfg.cal,!fo&&cfg.noche);vi.style.display=est==='cine'?'':'none';const E=K.E;r.toneMapping=E.tono;r.toneMappingExposure=E.exp;aros=[];puntos=[];
+    limpia();const est=cfg.est;esc=new T.Scene();K=new Kit(esc,est,fo?2:cfg.cal,!fo&&cfg.noche);const E=K.E;r.toneMapping=E.tono;r.toneMappingExposure=E.exp;aros=[];puntos=[];
     mundo=ESC[S.gim?'gim':S.fmt](K,{L,W});
     // pelota de paneles
     const tx=K.tela(512,256,(g,w,h)=>{g.fillStyle='#ffd23c';g.fillRect(0,0,w,h);const co=['#1d49b8','#fffdf6'];for(let i=0;i<6;i++){g.fillStyle=co[i%2];g.beginPath();const x=i*w/6;g.moveTo(x,0);g.bezierCurveTo(x+60,h*.3,x-40,h*.6,x+30,h);g.lineTo(x+72,h);g.bezierCurveTo(x+4,h*.6,x+100,h*.3,x+42,0);g.fill()}g.strokeStyle='#12203f66';g.lineWidth=3;for(let i=0;i<6;i++)for(const d of[0,42]){const x=i*w/6+d;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+(d?58:60),h*.3,x-(d?38:40),h*.6,x+30,h);g.stroke()}});
     pel=new T.Mesh(new T.SphereGeometry(.17,28,20),tela(K.est,E,{map:tx}));pel.castShadow=true;esc.add(pel);pel.userData.q=new T.Quaternion();
     // net, postes y varillas
-    const ar=S.arena,PO=W+.75,M=W+.25,mt=K.tela(128,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle=cfg.est==='arcade'?'#eaf6ff':'#1a1420';g.lineWidth=5;g.strokeRect(0,0,w/2,h);g.strokeRect(w/2,0,w/2,h)},[M*5,10]);
+    const ar=S.arena,PO=W+.75,M=W+.25,mt=K.tela(128,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='#1a1420';g.lineWidth=5;g.strokeRect(0,0,w/2,h);g.strokeRect(w/2,0,w/2,h)},[M*5,10]);
     const ng=new T.PlaneGeometry(2*M,NET-NB,28,7);ng.rotateX(Math.PI/2);ng.rotateZ(Math.PI/2);net=new T.Mesh(ng,new T.MeshBasicMaterial({map:mt,transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}));net.position.z=(NET+NB)/2;net.frustumCulled=false;esc.add(net);net.userData.b=ng.attributes.position.array.slice();
-    const ci=ar?'#ffd23c':'#ffffff',bg=new T.BoxGeometry(.03,2*M,.075,1,28,1);net.userData.c=[NET-.035,NB+.03].map(z=>{const m=new T.Mesh(bg.clone(),K.mat(ci,cfg.est==='arcade'?{emi:ci,fza:.35}:{}));m.position.z=z;m.castShadow=true;m.frustumCulled=false;esc.add(m);m.userData.b=m.geometry.attributes.position.array.slice();return m});
+    const ci=ar?'#ffd23c':'#ffffff',bg=new T.BoxGeometry(.03,2*M,.075,1,28,1);net.userData.c=[NET-.035,NB+.03].map(z=>{const m=new T.Mesh(bg.clone(),K.mat(ci,{}));m.position.z=z;m.castShadow=true;m.frustumCulled=false;esc.add(m);m.userData.b=m.geometry.attributes.position.array.slice();return m});
     for(const y of[-PO,PO]){K.cil(.055,.05,2.55,'#e8efe9',0,y,0,{sombra:true});K.cil(.13,.13,1.75,ar?'#1f9bb0':'#ff6a1f',0,y,0,{sombra:true});K.cil(.32,.28,.09,'#2a2430',0,y,0);for(const z of[NB+.04,NET-.04])K.caja(.02,.52,.02,'#e8efe9',0,y-Math.sign(y)*.26,z)}
     for(const y of[-W,W])for(let i=0;i<9;i++)K.cil(.017,.017,.2,i%2?'#ffffff':'#e2263c',0,y,NB+i*.2,{n:6});
     // huellas en la arena
@@ -49,7 +49,7 @@ export function arranca(){
   const R={cfg,retrato(o){foto=o},
     get vivo(){return!roto&&!cfg.off},
     get info(){return{fps:Math.round(fps),llamadas:r.info.render.calls,triangulos:r.info.render.triangles,dpr}},
-    pon(k,v){cfg.off=k==='off';cv.style.display=cfg.off||roto?'none':'block';if(cfg.off)vi.style.display='none';marca(!cfg.off);if(k!=='off')cfg[k]=v;if(k==='cal')cfg.auto=false;guarda();clave=''},
+    pon(k,v){cfg.off=k==='off';cv.style.display=cfg.off||roto?'none':'block';marca(!cfg.off);if(k!=='off')cfg[k]=v;if(k==='cal')cfg.auto=false;guarda();clave=''},
     camaraLibre(c){libre=c},
     empieza(S,L,W){const k=[S.gim?'gim':S.fmt,cfg.est,cfg.cal,cfg.noche?1:0,S.fmt].join();if(k!==clave){clave=k;monta(S,L,W)}nA=0},
     jugador(p,e,J,x,y,z,k,b,dt,vel){let q=js.get(p);if(q&&q.apv!==(p.apv||'')){q.quita();q=null}if(!q){q=new Jugador3D(K,p,e,ESC[clave.split(',')[0]]===playa);q.apv=p.apv||'';js.set(p,q)}q.visto=true;q.gesto(p.ge!==undefined?p.ge:p.pose==='pega'?1:p.pose==='plancha'||p.pose==='carga'||p.pose==='bloquea'?6:p.pose==='festeja'||p.pose==='choca'||p.pose==='grupo'?4:p.pose==='triste'?5:0);q.pon(J,x,y,z,p.cara,k,b.x,b.y,b.z,dt);
