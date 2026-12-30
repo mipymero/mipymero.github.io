@@ -1943,7 +1943,7 @@ const GEN={
  damian:['#2f7be0',per('COL','Damián',1,1.9,2,3,'#17131a','pase',0,['Así se juega','Tranquilos, falta mucho'])],
  bruno:['#3fa35a',per('CEN','Bruno',4,2.04,3,10,'#17131a','muro',2,['Cerrado','No'],0,{gr:1})],
  profe:['#c9a227',per('LAT','Salas','',1.8,0,4,'#8a8f98','mano',0,['Eso es']),{nom:'Profe Salas',cam:'#efe9dc',sho:'#2a2430',lib:'#c9a227',id:1}],
- victor:['#e2263c',per('OPU','Víctor',9,1.98,0,11,'#b4b9c4','canon',2,['Siguiente'],0,{cab:'victor',piel:'#f0c8b0',ten:'#17151c'}),{nom:'Víctor Roca',cam:'#26222e',sho:'#0d0b12',lib:'#e2263c',id:1}],
+ victor:['#e2263c',per('OPU','Víctor',9,1.98,0,11,'#b0b0c3','canon',2,['Siguiente'],0,{cab:'victor',piel:'#f0c8b0',ten:'#17151c'}),{nom:'Víctor Roca',cam:'#26222e',sho:'#0d0b12',lib:'#e2263c',id:1}],
  rocio:['#12a5a0',per('LAT','Rocío',12,1.82,1,7,'#7a1f2b','salto',0,['Barrida','¿Eso era todo?'],1),{nom:'Rocío',cam:'#0e8d96',sho:'#12242b',lib:'#ffc83d',id:1}]};
 const ceibas=(...q)=>({nom:'Ceibas',cam:EQ[0].cam,sho:EQ[0].sho,lib:EQ[0].lib,j:q.map(k=>k==='yo'?heroe():GEN[k][1]())});
 const TITU=()=>({nom:'Titulares',cam:'#dd5a0b',sho:'#1a1420',lib:'#ffffff',tac:'parejo',j:[GEN.damian[1](),per('LAT','Iván',6,1.86,0,6,'#5b3a24','mano',1,['¡Uf!'])(),per('OPU','Sara',11,1.8,2,8,'#17131a','salto',3,['¡Eso!'],1)()]});

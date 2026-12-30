@@ -44,10 +44,34 @@ const PEI={
  6:{n:124,l:.15,la:.085,w:.0179,v:.15,vl:.080,on:.003,de:.07,copete:.08,va:(x,y,z)=>[-1,y*1.5,-.05]},                                       // hacia atrás
  7:{n:124,l:.16,la:.13,w:.0190,v:.075,vl:.075,on:.002,de:.04,copete:.03,nudo:[-.125,0,.075]},
  8:{n:124,l:.17,la:.16,w:.0213,v:.11,vl:.085,on:.005,de:.07,copete:.06,va:(x,y,z)=>[-.45,(y>.012?1:-1)*1,-.5]},
- 11:{n:190,rad:1,fle:1,l:.1,la:.09,w:.0135,v:.15,vl:.15,on:.004,de:.34,copete:0},      // revuelto con flequillo de puntas sobre la frente
  9:{n:124,l:.16,la:.13,w:.0190,v:.08,vl:.075,on:.002,de:.04,copete:.04,nudo:[-.07,0,.13]}};
 const enCraneo=(v,k)=>forma(Math.atan2(v.y,v.x),Math.atan2(Math.hypot(v.x/.126,v.y/.109),v.z/.143),k);
 const PEL={};
+/* Peinado dibujado mechón a mechón: todos salen de un remolino arriba de la frente y acaban en punta, por capas.
+   mechón: [giro donde acaba, altura donde acaba, ancho, volumen, cuánto se levanta la punta, dónde empieza (0 remolino), capa, curva] */
+function mechones(g,r,oscu){
+  const V=(...a)=>new Vector3(...a),W=V(Math.cos(1.12),0,Math.sin(1.12)),CP=[1.05,1.13,1.2,1.24],
+  mechon=(a,e,w,vo,pu,t0,ca,cu=0,k=1)=>{const F=V(Math.cos(a)*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),om=Math.acos(Math.max(-1,Math.min(1,W.dot(F)))),so=Math.sin(om)||1,m=7,q=[];
+    for(let j=0;j<=m;j++){const t=t0+(1-t0)*j/m,u=j/m,d=W.clone().multiplyScalar(Math.sin((1-t)*om)/so).addScaledVector(F,Math.sin(t*om)/so),l=V().crossVectors(W,F).normalize();d.addScaledVector(l,cu*Math.sin(u*Math.PI*.5)*Math.sin(u*Math.PI*.5)).normalize();
+      const A=Math.atan2(d.y,d.x),E=Math.asin(Math.max(-1,Math.min(1,d.z))),h=CP[ca]+vo*Math.sin(Math.min(1,.12+u*.95)*Math.PI)-(ca>1?.05*u:0)+pu*1.75*u*u*u*u*u;q.push([V(...forma(A,Math.PI/2-E,h)),d])}
+    const n=5,p=[],c=[],ix=[],T_=V(),L=V();
+    for(let j=0;j<=m;j++){const u=j/m,[C,N]=q[j];T_.copy(q[Math.min(m,j+1)][0]).sub(q[Math.max(0,j-1)][0]).normalize();L.crossVectors(T_,N).normalize();
+      const X=w*(u<.55?.5+.5*Math.sin(u/.55*Math.PI/2):Math.pow(Math.max(0,1-((u-.55)/.45)**1.5),.9)+.015);
+      for(let i=0;i<n;i++){const x=i/(n-1)*2-1,y=(1-x*x)*X*.5;p.push(C.x+L.x*x*X+N.x*y,C.y+L.y*x*X+N.y*y,C.z+L.z*x*X+N.z*y);
+        const z=k*[.66,.84,1,1.08][ca]*(i===0||i===n-1?.4:i===2?1.16:.95)*(.72+.42*Math.sin(Math.min(1,u*1.15+.1)*Math.PI*.62))*(u>.75?.86:1);c.push(z,z,z*(1+.05*(1.1-z)))}}
+    for(let j=0;j<m;j++)for(let i=0;i<n-1;i++){const a=j*n+i;ix.push(a,a+n,a+1,a+1,a+n,a+n+1)}
+    const e_=new BufferGeometry();e_.setAttribute('position',new Float32BufferAttribute(p,3));e_.setAttribute('color',new Float32BufferAttribute(c,3));e_.setIndex(ix);e_.computeVertexNormals();g.push(e_)};
+  g.push(oscu(casco(1.03),.5));{const q=forma(0,Math.PI/2-1.12,1.17);g.push(oscu(bolita(q[0],0,q[2],.02,.02,.012,8),.95))}const o=x=>(r()-.5)*x;
+  // de abajo: patillas, encima de las orejas y nuca
+  for(const s of[-1,1]){for(const[a,e,w]of[[1.12,-.2,.017],[1.36,.02,.022],[1.66,.0,.024],[1.95,-.16,.025],[2.25,-.34,.026],[2.55,-.5,.026],[2.86,-.6,.026]])mechon(s*a+o(.05),e+o(.07),w,.03,.05,.42,0,s*o(.14))}mechon(Math.PI,-.62,.026,.03,.05,.42,0,0);
+  // de en medio, con las puntas que se abren
+  for(const s of[-1,1]){for(const[a,e,w,p]of[[1.14,.1,.024,.16],[1.5,.2,.027,.24],[1.9,.06,.029,.2],[2.25,-.02,.031,.13],[2.62,-.14,.031,.12],[2.98,-.2,.03,.12]])mechon(s*a+o(.1),e+o(.08),w,.05,p,.25,1,s*(.06+o(.1)))}
+  // de arriba
+  for(const s of[-1,1]){for(const[a,e,w,p]of[[.98,.4,.027,.15],[1.42,.52,.03,.26],[1.95,.44,.032,.24],[2.45,.3,.034,.19],[2.92,.26,.034,.14]])mechon(s*a+o(.12),e+o(.08),w,.05,p,.05,2,s*(.08+o(.12)))}
+  // flequillo: el mechón grande del centro cae entre las cejas; a los lados se ve la frente
+  for(const[a,e,w,c,k]of[[.2,.42,.014,0,1],[-.24,.4,.014,-.02,1],[.5,.32,.015,.03,1],[-.4,.17,.017,-.05,1],[.42,.13,.016,.07,2],[-.64,.06,.021,-.1,2],[.72,.03,.021,.1,2],[-.92,-.1,.022,-.08,1],[.97,-.12,.022,.08,1],[-.02,-.01,.0225,.05,2]])mechon(a,e,w,.06,.03,0,k,c);
+  // remolino: puntas que se levantan
+  for(const[a,e,w,p,c]of[[1.9,.95,.018,.2,.3],[-2.0,1.0,.016,.13,-.25],[2.9,.8,.02,.16,.2],[-2.75,.72,.02,.12,-.1],[1.1,.8,.016,.09,.15],[-.9,.86,.015,.1,.2]])mechon(a,e,w,.05,p,.0,3,c)}
 export function pelo(est){
   if(PEL[est])return PEL[est];let s=est*97+13;const r=()=>(s=(s*16807)%2147483647)/2147483647,g=[],V=(...a)=>new Vector3(...a),oscu=(e,k)=>{const n=e.attributes.position.count;e.setAttribute('color',new Float32BufferAttribute(new Float32Array(n*3).fill(k),3));return e};
   // cinta que pasa por unos puntos: [centro, hacia fuera], ancha en medio y fina en la punta
@@ -56,6 +80,7 @@ export function pelo(est){
     for(let j=0;j<m;j++)for(let i=0;i<n-1;i++){const a=j*n+i;ix.push(a,a+n,a+1,a+1,a+n,a+n+1)}
     const e=new BufferGeometry();e.setAttribute('position',new Float32BufferAttribute(p,3));e.setAttribute('color',new Float32BufferAttribute(c,3));e.setIndex(ix);e.computeVertexNormals();g.push(e)};
   if(est===10)g.push(oscu(casco(1.034),.9));
+  else if(est===11)mechones(g,r,oscu);
   else if(est===2){                 // rizos: resortes cortos, apretados a los lados y con volumen arriba
     g.push(oscu(casco(1.05),.5));
     for(let i=0;i<104;i++){const e=Math.asin(1-(i+.5)/104*1.34),a=i*2.39996,ca=Math.cos(a);if(e<linea(ca)+.02)continue;const al=suav(.15,.9,e),n=V(ca*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),o=V(...forma(a,Math.PI/2-e,1.03+.05*al)),u=V(r()-.5,r()-.5,r()-.5).cross(n).normalize(),v=n.clone().cross(u),
@@ -65,7 +90,7 @@ export function pelo(est){
     const E=PEI[est],nu=E.nudo&&V(...E.nudo);g.push(oscu(casco(1.03,est===8?.2:0),.58));
     for(let i=0;i<E.n;i++){
       const e=Math.asin(1-(i+.5)/E.n*1.4),a=i*2.39996+r()*.2,ca=Math.cos(a);if(e<linea(ca)+(ca>.12?.05:0))continue;
-      const al=E.rad?1:suav(.28,.95,e),fr=suav(.3,.9,ca)*suav(1.25,.7,e)*suav(.25,.5,e),P_=V(...forma(a,Math.PI/2-e,1.01)),L=E.rad?(ca>.2?.068+.05*suav(.5,1.2,e)+(E.fle?.018*suav(.75,.45,e)*(.4+r()):0):.075+.03*suav(.3,1.2,e))*(.8+r()*.45):(E.la+(E.l-E.la)*al)*(.8+r()*.4),m=5,vo=(E.vl+(E.v-E.vl)*al)*(.75+r()*.5)+E.copete*fr,q=[],de=[(r()-.5)*E.de,(r()-.5)*E.de,(r()-.5)*E.de],fa=r()*6.28;
+      const al=E.rad?1:suav(.28,.95,e),fr=suav(.3,.9,ca)*suav(1.25,.7,e)*suav(.25,.5,e),P_=V(...forma(a,Math.PI/2-e,1.01)),L=E.rad?(ca>.2?.068+.05*suav(.5,1.2,e):.075+.03*suav(.3,1.2,e))*(.8+r()*.45):(E.la+(E.l-E.la)*al)*(.8+r()*.4),m=5,vo=(E.vl+(E.v-E.vl)*al)*(.75+r()*.5)+E.copete*fr,q=[],de=[(r()-.5)*E.de,(r()-.5)*E.de,(r()-.5)*E.de],fa=r()*6.28;
       const c=P_.clone(),D=V(),a_=Math.sin(a*5.1+1);for(let j=0;j<=m;j++){const t=j/m,N=c.clone().normalize();
         if(nu)D.copy(nu).sub(c);else if(E.rad)D.set(c.x*2.2+.035,c.y*2.6+(c.x>.04?.05*Math.sign(a_):0),-.16);else{const lado=1-al,w=E.va(c.x,c.y,c.z);const de_=suav(-.35,.35,ca);D.set(w[0]*al-(.35+.9*de_)*lado,w[1]*al,w[2]*al-lado*(1.05-.8*de_))}
         D.normalize();D.x+=de[0];D.y+=de[1];D.z+=de[2];D.addScaledVector(N,-D.dot(N)).normalize();
