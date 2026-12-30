@@ -7,7 +7,7 @@ export{sub,add,dot,cruz,uni};
 export const HUESO=['cadera','pecho','cabeza','brazoI','brazoD','anteI','anteD','musloI','musloD','piernaI','piernaD','pieI','pieD',
   'manoI','dedoI','puntaI','indiceI','yemaI','manoD','dedoD','puntaD','indiceD','yemaD'];
 export const TOB=.075;                         // altura del tobillo sobre el piso
-export const BR=.335,AB=.288;                 // largo del brazo y del antebrazo
+export const BR=.305,AB=.265;                 // largo del brazo y del antebrazo
 // codo o rodilla: dos tramos (l y m de largo) que llegan de a hasta q, doblados hacia `h`
 export function dobla(a,q,l,h,m=l){
   let d=sub(q,a),n=Math.hypot(...d)||.01;const u=uni(d);if(n>.995*(l+m)){n=.995*(l+m);q=add(a,u,n)}else if(n<.12){n=.12;q=add(a,u,n)}

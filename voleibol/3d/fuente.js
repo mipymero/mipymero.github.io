@@ -1,7 +1,7 @@
 /* Remate en 3D. El juego sigue siendo el mismo (reglas, física, controles y en línea): aquí solo se dibuja.
    juego.js llama a estas funciones en cada cuadro con sus propias posiciones; las guías y los letreros van encima, en el canvas de siempre. */
 import*as T from'three';
-import{Kit,ESTILOS}from'./comun.js';import{Jugador3D,tela}from'./personajes.js';
+import{Kit,ESTILOS}from'./comun.js';import{Jugador3D,tela}from'./personajes.js';export{listo}from'./modelo.js';
 import{crea as playa}from'./playa.js';import{crea as urbana}from'./urbana.js';import{crea as estadio}from'./estadio.js';import{crea as gimnasio}from'./gimnasio.js';import{revela,olvida}from'./foto.js';
 const ESC={playa,tres:urbana,patio:gimnasio,gim:gimnasio,seis:estadio},NET=2.43,NB=1.43,GU='remate3d';
 export{ESTILOS};
@@ -15,7 +15,7 @@ export function arranca(){
   const cv=r.domElement;cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1';document.body.prepend(cv);if(cfg.off)cv.style.display='none';
   const vi=document.createElement('div');vi.id='cine';vi.style.display='none';cv.after(vi);
   r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;const cam=new T.Camera();cam.matrixAutoUpdate=false;
-  let esc=null,K=null,mundo=null,clave='',js=new Map(),pel=null,net=null,aros=[],nA=0,hue=null,roto=false,fps=60,lento=0,tU=0,nC=0,tC=0,w=0,h=0,dpr=0,fiesta=0,libre=null,puntos=[];
+  let esc=null,K=null,mundo=null,clave='',js=new Map(),pel=null,net=null,aros=[],nA=0,hue=null,roto=false,fps=60,lento=0,tU=0,nC=0,tC=0,w=0,h=0,dpr=0,fiesta=0,libre=null,puntos=[],ant=null,tope=false;
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();roto=true;cv.style.display='none'});
   const guarda=()=>{try{localStorage.setItem(GU,JSON.stringify(cfg))}catch{}};
   function limpia(){olvida();js.forEach(q=>q.quita());js.clear();if(esc)esc.traverse(o=>{o.geometry&&!o.isSkinnedMesh&&o.geometry.dispose();const m=o.material;m&&[].concat(m).forEach(q=>{for(const k in q)q[k]&&q[k].isTexture&&k!=='gradientMap'&&q[k].dispose();q.dispose()});o.isLight&&o.shadow&&o.shadow.map&&o.shadow.map.dispose()});if(esc&&esc.background&&esc.background.isTexture)esc.background.dispose()}
@@ -71,10 +71,11 @@ export function arranca(){
       cam.projectionMatrix.set(2*F/VW,0,1-2*(c.cx+sx)/VW,0,0,2*F/VH,2*(c.cy+sy)/VH-1,0,0,0,-(f+n)/(f-n),-2*f*n/(f-n),0,0,-1,0);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();if(mundo.techo)mundo.techo.visible=c.C[2]<6.8;
       if(foto){const f_=foto;foto=null;retrata(f_);cam.matrixWorld.copy(m0);cam.matrix.copy(m0);cam.matrixWorldInverse.copy(m0).invert();cam.projectionMatrix.copy(p0);cam.projectionMatrixInverse.copy(p0).invert()}
       r.render(esc,cam);
-      // cuadros por segundo de verdad, solo jugando (el menú va a media velocidad a propósito). Si va mal, baja un escalón; 30 estables se respetan
+      // cuadros por segundo de verdad, solo jugando (el menú va a media velocidad a propósito). Busca 60: si no llega a 48 baja un escalón, y si bajar no sirvió de nada (teléfono en ahorro de energía, pantalla lenta) lo devuelve y no insiste
       const a_=performance.now(),d_=a_-tU;tU=a_;if(S.modo!=='juego'||d_>900||document.hidden){nC=tC=0;return}
       nC++;tC+=d_;if(tC<1000)return;fps=nC*1000/tC;nC=tC=0;if(!cfg.auto)return;
-      lento=fps<27?lento+(fps<18?2:1):0;if(lento<3)return;lento=0;if(cfg.cal>0){cfg.cal--;clave=''}else if(fps<14){cfg.off=true;cv.style.display='none';marca(false)}guarda()},
+      if(ant&&++ant.n>=4){const a=ant;ant=null;if(fps<a.f*1.12&&a.f>=27){cfg.cal=a.c;tope=true;clave='';guarda();return}}
+      lento=fps<(tope?27:48)?lento+(fps<18?2:1):0;if(ant||lento<4)return;lento=0;if(cfg.cal>0){ant={f:fps,c:cfg.cal,n:0};cfg.cal--;clave=''}else if(fps<14){cfg.off=true;cv.style.display='none';marca(false)}guarda()},
     get malla(){const a=net.geometry.attributes.position.array;let m=0,n=0;for(let i=0;i<a.length;i+=3){if(!isFinite(a[i]))n++;else m=Math.max(m,Math.abs(a[i]))}return[m,n]},   // para las pruebas
     T};
   return R}

@@ -1,0 +1,7 @@
+// MESHOPT=... node lod.mjs cuerpo.bin salida.bin 3500 : la misma malla con menos polígonos (solo otra lista de triángulos; comparte puntos y texturas). Al final van los tenis.
+import{readFileSync,writeFileSync}from'fs';import{createRequire}from'module';const{MeshoptSimplifier:S}=await import(createRequire(process.env.MESHOPT+'/x.js').resolve('meshoptimizer'));await S.ready;
+const[,,a,b,ob]=process.argv,B=readFileSync(a),nj=B.readUInt32LE(0),{n,t,tenis}=JSON.parse(B.subarray(4,4+nj));let q=4+nj+1200;const P=new Float32Array(n*3);for(let i=0;i<n*3;i++)P[i]=B.readInt16LE(q+i*2)/16000;q+=n*6;q+=(4-q%4)%4;const U=new Float32Array(n*2);for(let i=0;i<n*2;i++)U[i]=B.readUInt16LE(q+i*2)/65535;q+=n*4;
+const I=Uint32Array.from({length:t*3},(_,i)=>B.readUInt16LE(q+i*2));
+// cara y manos pesan más: se agrandan antes de reducir
+for(let i=0;i<n;i++){const z=P[i*3+2],y=P[i*3+1];if(z>1.62){for(const[k,c]of[[0,0],[1,0],[2,1.62]])P[i*3+k]=c+(P[i*3+k]-c)*2}else if(Math.abs(y)>.38&&z<1.08){const s=Math.sign(y);for(const[k,c]of[[0,-.02],[1,s*.425],[2,1.07]])P[i*3+k]=c+(P[i*3+k]-c)*1.35}}
+const re=(ix,m)=>S.simplifyWithAttributes(ix,P,3,U,2,[.05,.05],null,m*3,1)[0],c=(t-tenis)*3,k=ob/t,r1=re(I.slice(0,c),Math.round((t-tenis)*k)),r2=re(I.slice(c),Math.round(tenis*k)),o=Buffer.alloc(4+(r1.length+r2.length)*2);o.writeUInt16LE(r1.length/3,0);o.writeUInt16LE(r2.length/3,2);[...r1,...r2].forEach((v,i)=>o.writeUInt16LE(v,4+i*2));writeFileSync(b,o);console.log(r1.length/3,r2.length/3);

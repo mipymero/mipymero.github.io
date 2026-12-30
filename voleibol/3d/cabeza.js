@@ -30,20 +30,21 @@ const bolita=(x,y,z,r,ry=r,rz=r,n=10)=>rejilla(n,n*.7|0,(a,t)=>{const s=Math.sin
 const CAB=[];
 export const cabeza=(hom=0)=>CAB[hom]||(CAB[hom]=junta([rejilla(52,46,(a,t)=>{const s=a/Math.PI;return forma(Math.PI*(.5*s+.5*s*s*s),t*Math.PI,1,hom)},UV),...[1,-1].flatMap(l=>[bolita(-.012,l*.111,-.016,.021,.009,.033,12),bolita(-.004,l*.114,-.004,.013,.008,.019,10),bolita(-.004,l*.112,-.043,.01,.008,.012,8)])]));
 /* pelo */
-const casco=(k,fr,la,at)=>rejilla(44,14,(a,t)=>{const c=Math.cos(a),lim=c>0?la+(fr-la)*c*c*c:la+(at-la)*c*c;return forma(a,t*lim*Math.PI,k)},()=>[0,0]);
+const suav=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+export const linea=ca=>ca>0?-.05+.5*suav(.02,.55,ca)+.08*ca*ca:-.05-.43*ca*ca;      // dónde empieza el pelo (altura en radianes): frente despejada, patilla y nuca
+const casco=(k,mas=0)=>rejilla(28,8,(a,t)=>{const c=Math.cos(a);return forma(a,t*(Math.PI/2-linea(c)-.03+(c<.2?mas:0)),k)},()=>[0,0]);
 /* Peinados. Cada mechón nace en el cráneo y camina pegado a él siguiendo la corriente del peinado, con volumen arriba y corto a los lados, como un corte de verdad.
    n mechones, l largo arriba, la largo a los lados, w ancho, v volumen arriba, vl volumen a los lados, on onda, de desorden, va(P): hacia dónde va el pelo en ese punto */
 const PEI={
- 0:{n:225,l:.095,la:.04,w:.0128,v:.24,vl:.065,on:.004,de:.22,copete:.16,va:(x,y,z)=>[-1,y*3-.18,.1]},                                       // hacia arriba y atrás
- 1:{n:240,l:.1,la:.05,w:.0136,v:.27,vl:.090,on:.013,de:.45,copete:.1,va:(x,y,z)=>[-.7,y*4+.35,.05]},                                        // ondulado y suelto
- 3:{n:225,l:.125,la:.045,w:.0136,v:.2,vl:.065,on:.004,de:.1,copete:.12,va:(x,y,z)=>y>.05?[-.35,1,-.5]:[-.5,-1,0]},                          // raya al lado
- 4:{n:255,l:.036,la:.024,w:.0096,v:.07,vl:.052,on:0,de:.3,copete:.05,va:(x,y,z)=>[-.3,y*4-.35,.2]},                                         // corto
- 5:{n:225,l:.095,la:.05,w:.0136,v:.27,vl:.090,on:.011,de:.35,copete:.12,va:(x,y,z)=>[-1,y*4,.05]},                                           // con cinta: echado atrás
- 6:{n:225,l:.15,la:.085,w:.0128,v:.15,vl:.080,on:.003,de:.07,copete:.08,va:(x,y,z)=>[-1,y*1.5,-.05]},                                       // hacia atrás
- 7:{n:225,l:.16,la:.13,w:.0136,v:.075,vl:.075,on:.002,de:.04,copete:.03,nudo:[-.125,0,.075]},
- 8:{n:225,l:.17,la:.16,w:.0152,v:.11,vl:.085,on:.005,de:.07,copete:.06,va:(x,y,z)=>[-.45,(y>.012?1:-1)*1,-.5]},
- 9:{n:225,l:.16,la:.13,w:.0136,v:.08,vl:.075,on:.002,de:.04,copete:.04,nudo:[-.07,0,.13]}};
-const suav=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+ 0:{n:124,l:.095,la:.04,w:.0179,v:.24,vl:.065,on:.004,de:.22,copete:.16,va:(x,y,z)=>[-1,y*3-.18,.1]},                                       // hacia arriba y atrás
+ 1:{n:150,rad:1,l:.1,la:.09,w:.0165,v:.17,vl:.17,on:.004,de:.3,copete:0},      // despeinado con capas y puntas sueltas, como en la lámina de referencia
+ 3:{n:124,l:.125,la:.045,w:.0190,v:.2,vl:.065,on:.004,de:.1,copete:.12,va:(x,y,z)=>y>.05?[-.35,1,-.5]:[-.5,-1,0]},                          // raya al lado
+ 4:{n:140,l:.036,la:.024,w:.0134,v:.07,vl:.052,on:0,de:.3,copete:.05,va:(x,y,z)=>[-.3,y*4-.35,.2]},                                         // corto
+ 5:{n:124,l:.095,la:.05,w:.0190,v:.27,vl:.090,on:.011,de:.35,copete:.12,va:(x,y,z)=>[-1,y*4,.05]},                                           // con cinta: echado atrás
+ 6:{n:124,l:.15,la:.085,w:.0179,v:.15,vl:.080,on:.003,de:.07,copete:.08,va:(x,y,z)=>[-1,y*1.5,-.05]},                                       // hacia atrás
+ 7:{n:124,l:.16,la:.13,w:.0190,v:.075,vl:.075,on:.002,de:.04,copete:.03,nudo:[-.125,0,.075]},
+ 8:{n:124,l:.17,la:.16,w:.0213,v:.11,vl:.085,on:.005,de:.07,copete:.06,va:(x,y,z)=>[-.45,(y>.012?1:-1)*1,-.5]},
+ 9:{n:124,l:.16,la:.13,w:.0190,v:.08,vl:.075,on:.002,de:.04,copete:.04,nudo:[-.07,0,.13]}};
 const enCraneo=(v,k)=>forma(Math.atan2(v.y,v.x),Math.atan2(Math.hypot(v.x/.126,v.y/.109),v.z/.143),k);
 const PEL={};
 export function pelo(est){
@@ -53,28 +54,27 @@ export function pelo(est){
       for(let i=0;i<n;i++){const a=i/(n-1)*Math.PI,x=-Math.cos(a)*W,y=Math.sin(a)*W*gr;p.push(C.x+A.x*x+N.x*y,C.y+A.y*x+N.y*y,C.z+A.z*x+N.z*y);const z=(k0+(k1-k0)*t)*(i===0||i===n-1?.8:1);c.push(z,z,z)}}
     for(let j=0;j<m;j++)for(let i=0;i<n-1;i++){const a=j*n+i;ix.push(a,a+n,a+1,a+1,a+n,a+n+1)}
     const e=new BufferGeometry();e.setAttribute('position',new Float32BufferAttribute(p,3));e.setAttribute('color',new Float32BufferAttribute(c,3));e.setIndex(ix);e.computeVertexNormals();g.push(e)};
-  const linea=ca=>ca>0?-.04+.6*ca*ca*ca:-.02-.46*ca*ca;      // dónde empieza el pelo: frente despejada, patilla y nuca
-  if(est===10)g.push(oscu(casco(1.034,.305,.49,.6),.9));
+  if(est===10)g.push(oscu(casco(1.034),.9));
   else if(est===2){                 // rizos: resortes cortos, apretados a los lados y con volumen arriba
-    g.push(oscu(casco(1.05,.3,.5,.65),.5));
-    for(let i=0;i<150;i++){const e=Math.asin(1-(i+.5)/150*1.34),a=i*2.39996,ca=Math.cos(a);if(e<linea(ca)+.02)continue;const al=suav(.15,.9,e),n=V(ca*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),o=V(...forma(a,Math.PI/2-e,1.03+.05*al)),u=V(r()-.5,r()-.5,r()-.5).cross(n).normalize(),v=n.clone().cross(u),
-        R=(.0105+r()*.004)*(.8+.4*al),L=.012+.024*al+r()*.01,f=r()*6.28,gi=r()<.5?-1:1,q=[],m=7;for(let j=0;j<=m;j++){const t=j/m,w=f+gi*t*7.4,c=o.clone().addScaledVector(n,L*t).addScaledVector(u,Math.cos(w)*R+.012*t*(r()-.5)).addScaledVector(v,Math.sin(w)*R);q.push([c,u.clone().multiplyScalar(Math.cos(w)).addScaledVector(v,Math.sin(w)).addScaledVector(n,.5).normalize()])}
-      const k=.8+r()*.4;tira(q,.0088+.002*al,k*.6,k*1.15,.8,1)}}
+    g.push(oscu(casco(1.05),.5));
+    for(let i=0;i<104;i++){const e=Math.asin(1-(i+.5)/104*1.34),a=i*2.39996,ca=Math.cos(a);if(e<linea(ca)+.02)continue;const al=suav(.15,.9,e),n=V(ca*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),o=V(...forma(a,Math.PI/2-e,1.03+.05*al)),u=V(r()-.5,r()-.5,r()-.5).cross(n).normalize(),v=n.clone().cross(u),
+        R=(.0125+r()*.004)*(.8+.4*al),L=.012+.024*al+r()*.01,f=r()*6.28,gi=r()<.5?-1:1,q=[],m=5;for(let j=0;j<=m;j++){const t=j/m,w=f+gi*t*6.4,c=o.clone().addScaledVector(n,L*t).addScaledVector(u,Math.cos(w)*R+.012*t*(r()-.5)).addScaledVector(v,Math.sin(w)*R);q.push([c,u.clone().multiplyScalar(Math.cos(w)).addScaledVector(v,Math.sin(w)).addScaledVector(n,.5).normalize()])}
+      const k=.8+r()*.4;tira(q,.0115+.002*al,k*.6,k*1.15,.8,1)}}
   else{
-    const E=PEI[est],nu=E.nudo&&V(...E.nudo);g.push(oscu(casco(1.03,.305,est===8?.55:.515,est===8?.72:.64),.58));
+    const E=PEI[est],nu=E.nudo&&V(...E.nudo);g.push(oscu(casco(1.03,est===8?.2:0),.58));
     for(let i=0;i<E.n;i++){
       const e=Math.asin(1-(i+.5)/E.n*1.4),a=i*2.39996+r()*.2,ca=Math.cos(a);if(e<linea(ca)+(ca>.12?.05:0))continue;
-      const al=suav(.28,.95,e),fr=suav(.3,.9,ca)*suav(1.25,.7,e)*suav(.25,.5,e),P_=V(...forma(a,Math.PI/2-e,1.01)),L=(E.la+(E.l-E.la)*al)*(.8+r()*.4),m=6,vo=(E.vl+(E.v-E.vl)*al)*(.75+r()*.5)+E.copete*fr,q=[],de=[(r()-.5)*E.de,(r()-.5)*E.de,(r()-.5)*E.de],fa=r()*6.28;
-      const c=P_.clone(),D=V();for(let j=0;j<=m;j++){const t=j/m,N=c.clone().normalize();
-        if(nu)D.copy(nu).sub(c);else{const lado=1-al,w=E.va(c.x,c.y,c.z);const de_=suav(-.35,.35,ca);D.set(w[0]*al-(.35+.9*de_)*lado,w[1]*al,w[2]*al-lado*(1.05-.8*de_))}
+      const al=E.rad?1:suav(.28,.95,e),fr=suav(.3,.9,ca)*suav(1.25,.7,e)*suav(.25,.5,e),P_=V(...forma(a,Math.PI/2-e,1.01)),L=E.rad?(ca>.2?.068+.05*suav(.5,1.2,e):.075+.03*suav(.3,1.2,e))*(.8+r()*.45):(E.la+(E.l-E.la)*al)*(.8+r()*.4),m=5,vo=(E.vl+(E.v-E.vl)*al)*(.75+r()*.5)+E.copete*fr,q=[],de=[(r()-.5)*E.de,(r()-.5)*E.de,(r()-.5)*E.de],fa=r()*6.28;
+      const c=P_.clone(),D=V(),a_=Math.sin(a*5.1+1);for(let j=0;j<=m;j++){const t=j/m,N=c.clone().normalize();
+        if(nu)D.copy(nu).sub(c);else if(E.rad)D.set(c.x*2.2+.035,c.y*2.6+(c.x>.04?.05*Math.sign(a_):0),-.16);else{const lado=1-al,w=E.va(c.x,c.y,c.z);const de_=suav(-.35,.35,ca);D.set(w[0]*al-(.35+.9*de_)*lado,w[1]*al,w[2]*al-lado*(1.05-.8*de_))}
         D.normalize();D.x+=de[0];D.y+=de[1];D.z+=de[2];D.addScaledVector(N,-D.dot(N)).normalize();
-        const h=1.012+vo*Math.sin(Math.min(1,t*1.25+.0)*Math.PI*.62)*(1-.35*t*t),b=V(...enCraneo(c,h)).addScaledVector(V().crossVectors(D,N),Math.sin(t*7+fa)*E.on*t);q.push([b,N]);
+        const h=E.rad?1.02+vo*Math.sin(Math.min(1,t*1.5)*Math.PI/2)*(1-.12*t)+.05*t*t*(i%3):1.012+vo*Math.sin(Math.min(1,t*1.25+.0)*Math.PI*.62)*(1-.35*t*t),b=V(...enCraneo(c,h)).addScaledVector(V().crossVectors(D,N),Math.sin(t*7+fa)*E.on*t);q.push([b,N]);
         if(nu&&c.distanceTo(nu)<L/m*1.2&&j<m){for(let z=j+1;z<=m;z++)q.push([b.clone().lerp(nu,(z-j)/(m-j)),N]);break}
         c.addScaledVector(D,L/m);c.set(...enCraneo(c,1))}
       const k=.84+r()*.3;tira(q,E.w*(.8+r()*.45)*(1-.2*(1-al)),k*.72,k*1.1)}
-    if(est===8)for(let i=0;i<46;i++){const a=Math.PI+(i/45-.5)*4.1,n=V(Math.cos(a),Math.sin(a),0),o=V(...forma(a,Math.PI/2-.3,1.06)),L=.27+r()*.06,q=[],fa=r()*6;for(let j=0;j<=6;j++){const t=j/6;q.push([o.clone().add(V(n.x*(.022*Math.sin(t*2.6)+(i%2)*.008),n.y*(.022*Math.sin(t*2.6)+(i%2)*.008)+Math.sin(t*6+fa)*.004,-L*t)),n])}const k=.78+r()*.4;tira(q,.0165,k*.85,k*1.1)}      // melena
-    if(est===7){g.push(oscu(bolita(-.135,0,.078,.024,.026,.026,8),.5));for(let i=0;i<18;i++){const a=i*2.4,R=.022*Math.sqrt((i+.5)/18),y=Math.cos(a)*R,z=Math.sin(a)*R,q=[],n=V(-.6,y*30,.5+z*30).normalize(),L=.27+r()*.06;for(let j=0;j<=6;j++){const t=j/6;q.push([V(-.14-.075*Math.sin(t*2.2)-z*.3,y*(1+1.1*Math.sin(t*2.7))+Math.sin(t*5+i)*.004,.08+z+.035*Math.sin(t*2)-L*t*t),n])}const k=.78+r()*.4;tira(q,.0155,k*.85,k*1.1)}}      // cola
-    if(est===9){g.push(oscu(bolita(-.078,0,.158,.044,.048,.04,14),.62));for(let i=0;i<30;i++){const a=i*2.4,e=.1+i/30*1.25,q=[],gi=.9+r()*.4;for(let j=0;j<=5;j++){const t=j/5,b=a+gi*t,z=e+(t-.5)*.3,n=V(Math.cos(b)*Math.cos(z),Math.sin(b)*Math.cos(z),Math.sin(z));q.push([V(-.078+n.x*.046,n.y*.05,.155+n.z*.042),n])}const k=.78+r()*.4;tira(q,.0135,k*.8,k*1.1)}}}      // moño
+    if(est===8)for(let i=0;i<30;i++){const a=Math.PI+(i/29-.5)*4.1,n=V(Math.cos(a),Math.sin(a),0),o=V(...forma(a,Math.PI/2-.62,1.05)),L=.31+r()*.06,q=[],fa=r()*6;for(let j=0;j<=6;j++){const t=j/6;q.push([o.clone().add(V(n.x*(.022*Math.sin(t*2.6)+(i%2)*.008),n.y*(.022*Math.sin(t*2.6)+(i%2)*.008)+Math.sin(t*6+fa)*.004,-L*t)),n])}const k=.78+r()*.4;tira(q,.0235,k*.85,k*1.1)}      // melena
+    if(est===7){g.push(oscu(bolita(-.135,0,.078,.024,.026,.026,8),.5));for(let i=0;i<12;i++){const a=i*2.4,R=.022*Math.sqrt((i+.5)/12),y=Math.cos(a)*R,z=Math.sin(a)*R,q=[],n=V(-.6,y*30,.5+z*30).normalize(),L=.27+r()*.06;for(let j=0;j<=6;j++){const t=j/6;q.push([V(-.14-.075*Math.sin(t*2.2)-z*.3,y*(1+1.1*Math.sin(t*2.7))+Math.sin(t*5+i)*.004,.08+z+.035*Math.sin(t*2)-L*t*t),n])}const k=.78+r()*.4;tira(q,.0155,k*.85,k*1.1)}}      // cola
+    if(est===9){g.push(oscu(bolita(-.078,0,.158,.044,.048,.04,14),.62));for(let i=0;i<20;i++){const a=i*2.4,e=.1+i/20*1.25,q=[],gi=.9+r()*.4;for(let j=0;j<=5;j++){const t=j/5,b=a+gi*t,z=e+(t-.5)*.3,n=V(Math.cos(b)*Math.cos(z),Math.sin(b)*Math.cos(z),Math.sin(z));q.push([V(-.078+n.x*.046,n.y*.05,.155+n.z*.042),n])}const k=.78+r()*.4;tira(q,.0175,k*.8,k*1.1)}}}      // moño
   return PEL[est]=junta(g)}
 export const cinta=()=>rejilla(30,1,(a,t)=>{const q=forma(a,1.08+t*.2,1.09);return q},()=>[0,0]);
 /* cara dibujada, con proporciones de persona */

@@ -1,0 +1,7 @@
+// TRES=... node pies.mjs salida.bin : saca los pies descalzos de cuerpo.js, en el espacio de su propio hueso
+import{createRequire}from'module';import{writeFileSync}from'fs';import path from'path';import{fileURLToPath}from'url';
+const d=path.dirname(fileURLToPath(import.meta.url)),esb=createRequire(process.env.TRES+'/package.json')('esbuild');
+const o=await esb.build({stdin:{contents:`import{cuerpo}from'../cuerpo.js';import{huesos,REPOSO}from'../huesos.js';globalThis.R_={g:cuerpo(true,1,0),h:huesos(REPOSO)}`,resolveDir:d},bundle:true,write:false,format:'iife',nodePaths:[process.env.TRES+'/node_modules']});(0,eval)(o.outputFiles[0].text);
+const{g,h}=globalThis.R_,P=g.attributes.position.array,N=g.attributes.normal.array,I=g.index.array,v=[],ix=[],m=new Map();
+for(let i=0;i<I.length;i+=3){const t=[I[i],I[i+1],I[i+2]];if(t.some(q=>P[q*3+2]>.17||Math.abs(P[q*3+1])>.3))continue;for(const q of t){if(!m.has(q)){const l=P[q*3+1]>0?0:1,[X,Y,Z,O]=h[11+l],a=[0,1,2].map(k=>P[q*3+k]-O[k]),b=[0,1,2].map(k=>N[q*3+k]),e=(w,A)=>w[0]*A[0]+w[1]*A[1]+w[2]*A[2];m.set(q,v.length/7);v.push(e(a,X),e(a,Y),e(a,Z),e(b,X),e(b,Y),e(b,Z),l)}ix.push(m.get(q))}}
+const n=v.length/7,B=Buffer.alloc(4+n*14+ix.length*2);B.writeUInt16LE(n,0);B.writeUInt16LE(ix.length,2);v.forEach((q,i)=>B.writeInt16LE(Math.round(q*(i%7<3?16000:i%7<6?16000:1)),4+i*2));ix.forEach((q,i)=>B.writeUInt16LE(q,4+n*14+i*2));writeFileSync(process.argv[2],B);console.log(n,ix.length/3,B.length);

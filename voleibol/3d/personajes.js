@@ -1,6 +1,6 @@
 // Jugadores: un cuerpo compartido con 13 huesos; la ropa se pinta en la tarjeta gráfica según el punto del cuerpo.
 import*as T from'three';
-import{cuerpo,CORTE}from'./cuerpo.js';import{cabeza,pelo,cinta,cara}from'./cabeza.js';import{huesos,manos,agarre,REPOSO,HUESO}from'./huesos.js';import{GRAD,GRADS}from'./comun.js';
+import{cuerpo,CORTE}from'./cuerpo.js';import{cabeza,pelo,cinta,cara}from'./cabeza.js';import{huesos,manos,agarre,REPOSO,HUESO}from'./huesos.js';import{GRAD,GRADS}from'./comun.js';import*as MO from'./modelo.js';
 const CU={},IN={},inv=g=>IN[g]??=(()=>{const h=huesos(REPOSO);return h.concat(manos(h,[[0,0,0],[0,0,0]],g)).map(h=>pasa(new T.Matrix4(),h).invert())})();
 function pasa(m,[X,Y,Z,O]){return m.set(X[0],Y[0],Z[0],O[0],X[1],Y[1],Z[1],O[1],X[2],Y[2],Z[2],O[2],0,0,0,1)}
 function numero(n,col){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font="400 84px 'Dela Gothic One','M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineWidth=9;g.lineJoin='round';g.strokeStyle='#0000003a';g.strokeText(n,64,70);g.fillStyle=col;g.fillText(n,64,70);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
@@ -46,28 +46,39 @@ function ropa(est,E,p,e,arena,num,fem){
     }
     c=max(c,vec3(.02,.021,.03));c*=mix(pi_>.5?vec3(.6,.42,.4):vec3(.42,.44,.6),vec3(1.),smoothstep(0.,.85,vZ.z));
     diffuseColor.rgb=c;`)};return m}
+// la mitad del giro de la mano la hace el antebrazo, como en una persona
+function muneca([X,Y,Z,O],m,g0){const d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],g=Math.atan2(-d(m[0],Z),d(m[0],X)),e=((g-g0+Math.PI*3)%(Math.PI*2))-Math.PI,a=g0+e/2,c=Math.cos(a),s=Math.sin(a);return[X.map((v,i)=>v*c-Z[i]*s),Y,X.map((v,i)=>v*s+Z[i]*c),O]}
 export class Jugador3D{
   constructor(K,p,e,arena){
-    const est=this.est=K.est,E=K.E,k=arena?'a':'s';this.g=new T.Group();this.p=p;this.usados=[];
+    const est=this.est=K.est,E=K.E,k=arena?'a':'s';this.g=new T.Group();this.p=p;this.usados=[];if(est==='hibrido'&&MO.hay()){this.deModelo(K,p,e,arena);return}
     const mg=this.mg=(est==='arcade'?1.25:1.1)*(p.fem?.9:1),geo=CU[k+(est==='arcade')+K.cal+(p.fem?'f':'')]??=cuerpo(arena,mg,K.cal,p.fem),num=numero(p.num,p.rol==='LIB'&&e.id?'#1a1420':'#ffffff'),mr=ropa(est,E,p,e,arena,num);
     this.h=HUESO.map(()=>{const b=new T.Bone();b.matrixAutoUpdate=false;this.g.add(b);return b});
     const m=new T.SkinnedMesh(geo,mr);m.bind(new T.Skeleton(this.h,inv(mg)),new T.Matrix4());m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.g.add(m);this.m=m;
     const cm=cara(p,est),mc=tela(est,E,{map:cm},{tinte:TIPIEL,k:'cara'}),mp=tela(est,E,{color:p.pc,side:T.DoubleSide,vertexColors:true},{tinte:TIPELO,k:'pelo',vert:1,frag:HALO});mp.userData.u.uMov=this.mov={value:new T.Vector3()};this.cab=new T.Group();this.cab.quaternion.setFromRotationMatrix(new T.Matrix4().set(0,1,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,1));this.cab.scale.setScalar(E.cab*(p.fem?1.0:1.03));
     for(const[g,x]of[[cabeza(p.fem?0:1),mc],[pelo(p.est),mp],...(p.est===5?[[cinta(),tela(est,E,{color:p.rol==='LIB'?e.lib:e.cam,side:T.DoubleSide})]]:[])]){const q=new T.Mesh(g,x);q.castShadow=true;q.receiveShadow=x===mc;q.frustumCulled=false;this.cab.add(q);this.usados.push(x)}
-    this.h[2].add(this.cab);this.usados.push(mr,num,cm);this.caras={0:cm};this.ge=0;this.v=[0,0,0];this.an=1+Math.max(-.04,Math.min(.06,((p.h||1.86)-1.86)*.4));this.ojo=[0,0];this.g.matrixAutoUpdate=false;K.escena.add(this.g)}
-  gesto(n,T_=256){if(n===this.ge)return;this.ge=n;this.cab.children[0].material.map=this.caras[n]??=cara(this.p,this.est,n,T_)}
+    this.h[2].add(this.cab);this.usados.push(mr,num,cm);this.caras={0:cm};this.fin(K,p)}
+  fin(K,p){this.ge=0;this.v=[0,0,0];this.an=1+Math.max(-.04,Math.min(.06,((p.h||1.86)-1.86)*.4));this.ojo=[0,0];this.g.matrixAutoUpdate=false;K.escena.add(this.g)}
+  // el jugador hecho del modelo de verdad (estilos Realista y Cine)
+  deModelo(K,p,e,arena){
+    const est=this.est,E=K.E,num=numero(p.num,p.rol==='LIB'&&e.id?'#1a1420':'#ffffff');this.mo=true;this.mg=1.1;this.uGe={value:new T.Vector4()};this.caras={};
+    this.h=Array.from({length:25},()=>{const b=new T.Bone();b.matrixAutoUpdate=false;this.g.add(b);return b});const mr=MO.piel(tela,est,E,p,e,arena,num,this.uGe,K.cal>0);
+    const m=new T.SkinnedMesh(MO.malla(arena,p.fem,K.cal<2),mr);m.bind(new T.Skeleton(this.h,MO.reposo(p.fem)),new T.Matrix4());m.frustumCulled=false;m.castShadow=m.receiveShadow=true;this.g.add(m);this.m=m;
+    const mp=tela(est,E,{color:p.pc,side:T.DoubleSide,vertexColors:true},{tinte:TIPELO,k:'pelo',vert:1,frag:HALO});mp.userData.u.uMov=this.mov={value:new T.Vector3()};this.cab=new T.Group();this.cab.quaternion.setFromRotationMatrix(new T.Matrix4().set(0,1,0,0, 0,0,1,0, 1,0,0,0, 0,0,0,1));const c=p.fem?.965:1;this.cab.scale.set(.875*c,.79*c,.875*c);
+    for(const[g,x]of[[pelo(p.est),mp],...(p.est===5?[[cinta(),tela(est,E,{color:p.rol==='LIB'?e.lib:e.cam,side:T.DoubleSide})]]:[])]){const q=new T.Mesh(g,x);q.castShadow=K.cal>0;q.frustumCulled=false;this.cab.add(q);this.usados.push(x)}
+    this.h[2].add(this.cab);this.usados.push(mr,num);this.fin(K,p)}
+  gesto(n,T_=256){if(n===this.ge)return;this.ge=n;if(this.mo){this.uGe.value.set(...MO.GES[n]);return}this.cab.children[0].material.map=this.caras[n]??=cara(this.p,this.est,n,T_)}
   pon(J,x,y,z,cara_,k,bx,by,bz,dt){
     // las puntas del pelo se quedan atrás cuando el cuerpo arranca, frena, salta o gira
     if(dt>0){const c=Math.cos(cara_),s=Math.sin(cara_),l=this.ul||[x,y,z,cara_],a=(((cara_-l[3]+Math.PI*3)%(Math.PI*2))-Math.PI)/dt,vx=(x-l[0])/dt,vy=(y-l[1])/dt,m=(v,q)=>Math.max(-q,Math.min(q,v)),t=[m(-(vx*c+vy*s)*.13,.75),m((vx*s-vy*c)*.13-a*.05,.6),m(-(z-l[2])/dt*.2,.8)],M=this.mov.value;this.ul=[x,y,z,cara_];
       t.forEach((q,i)=>{const h=Math.min(dt,.03);this.v[i]+=((q-M.getComponent(i))*170-this.v[i]*15)*h;M.setComponent(i,M.getComponent(i)+this.v[i]*h)})}
     // la cabeza sigue a la pelota
     const d=Math.hypot(bx-x,by-y),a=((Math.atan2(by-y,bx-x)-cara_+Math.PI*3)%(Math.PI*2))-Math.PI,g=Math.max(-1.05,Math.min(1.05,a)),v=Math.max(-.35,Math.min(.95,(bz-z-1.7*k)/Math.max(d,.5))),f=Math.min(1,dt*9);this.ojo[0]+=(g-this.ojo[0])*f;this.ojo[1]+=(v-this.ojo[1])*f;
-    const H=huesos(J,this.ojo,J.pi[2]>.12&&J.pd[2]>.12&&!(J.pu&&(J.pu[0]||J.pu[1]))?.8:0);H.push(...manos(H,agarre(J),this.mg));H.forEach((h,i)=>{pasa(this.h[i].matrix,h);this.h[i].matrixWorldNeedsUpdate=true});
+    const H=huesos(J,this.ojo,J.pi[2]>.12&&J.pd[2]>.12&&!(J.pu&&(J.pu[0]||J.pu[1]))?.8:0);H.push(...manos(H,agarre(J),this.mg));if(this.mo)for(let l=0;l<2;l++)H.push(muneca(H[5+l],H[13+l*5],MO.GIRO0[l]));H.forEach((h,i)=>{pasa(this.h[i].matrix,h);this.h[i].matrixWorldNeedsUpdate=true});
     const c=Math.cos(cara_)*k,s=Math.sin(cara_)*k;this.g.matrix.set(c,-s*this.an,0,x, s,c*this.an,0,y, 0,0,k,z, 0,0,0,1);this.g.matrixWorldNeedsUpdate=true}
   // retrato para la viñeta: de frente, con otro gesto y sin sombras; devuelve cómo deshacerlo
   posa(J,x,y,ang,k,cx,cy,cz,ge){
-    const o=[...this.ojo],m=this.g.matrix.clone(),hs=this.h.map(h=>h.matrix.clone()),c=this.cab.children[0].material,ma=c.map,nu=cara(this.p,this.est,ge),som=[];this.g.traverse(q=>{if(q.isMesh){som.push([q,q.receiveShadow]);q.receiveShadow=false}});
-    this.pon(J,x,y,0,ang,k,cx,cy,cz,1);c.map=nu;
-    return()=>{c.map=ma;nu.dispose();som.forEach(([q,v])=>q.receiveShadow=v);this.ojo=o;this.g.matrix.copy(m);this.g.matrixWorldNeedsUpdate=true;this.h.forEach((h,i)=>{h.matrix.copy(hs[i]);h.matrixWorldNeedsUpdate=true})}}
+    const o=[...this.ojo],m=this.g.matrix.clone(),hs=this.h.map(h=>h.matrix.clone()),c=this.cab.children[0].material,ma=c.map,nu=this.mo?null:cara(this.p,this.est,ge),g0=this.ge,som=[];this.g.traverse(q=>{if(q.isMesh){som.push([q,q.receiveShadow]);q.receiveShadow=false}});
+    this.pon(J,x,y,0,ang,k,cx,cy,cz,1);if(nu)c.map=nu;else this.gesto(ge);
+    return()=>{if(nu){c.map=ma;nu.dispose()}else this.gesto(g0);som.forEach(([q,v])=>q.receiveShadow=v);this.ojo=o;this.g.matrix.copy(m);this.g.matrixWorldNeedsUpdate=true;this.h.forEach((h,i)=>{h.matrix.copy(hs[i]);h.matrixWorldNeedsUpdate=true})}}
   quita(){for(const n in this.caras)this.caras[n].dispose();this.g.removeFromParent();this.usados.forEach(q=>q.dispose());this.m.skeleton.dispose()}
 }
