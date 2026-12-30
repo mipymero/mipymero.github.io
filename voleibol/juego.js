@@ -868,7 +868,7 @@ function mueve(e,p,dt){
   if(act&&plan.tipo==='pase')c=e.s<0?1.1:-2.04;
   if(fe&&hyp(p.fx-p.x,p.fy-p.y)<1)c=Math.atan2(p.fm[1]-p.y,p.fm[0]-p.x);
   let df=((c-p.cara+Math.PI*3)%(Math.PI*2))-Math.PI;p.cara+=df*Math.min(1,dt*(vaBloq(e,p)?18:10));
-  p.fase+=v*dt*2.6;
+  daPaso(p,v,dt);
   if(['recibe','coloca','pega'].includes(p.pose)&&S.t-p.pt>.35)p.pose='listo';
   if(act&&ra.fase==='juego'){const f=plan.t-S.t;if((plan.tipo==='recibe'||plan.tipo==='manda')&&f<.3)p.pose='recibe',p.pt=S.t;if(plan.tipo==='pase'&&f<.35)p.pose=plan.bajo?'recibe':'coloca',p.pt=S.t}
 }
@@ -1020,18 +1020,34 @@ function silueta(q,r,dx=0,dy=0){
 }
 function miembro(q,r,col){g.fillStyle=tono(col,.76);silueta(q,r);g.fill();g.fillStyle=col;silueta(q,r.map(v=>v*.78),-.24,-.1);g.fill()}
 const med=(a,c,t)=>({x:lerp(a.x,c.x,t),y:lerp(a.y,c.y,t)});
+/* Zancada de persona: caminar o correr según la velocidad v. f es la fase; vf y vr, cuánto va de frente y de lado.
+   Cada pie pisa quieto en el piso, empuja con la punta, sube el talón y pasa hacia delante. Los brazos van al revés que las piernas, con los codos pegados y hacia atrás. */
+const largoPaso=v=>.9+.3*v;           // metros que avanza en dos pasos
+const daPaso=(p,v,dt)=>{p.fase+=v*dt*4.19/largoPaso(v)};
+function marcha(o,f,v,vf,vr,manos){
+  const r=clamp((v-1.2)/2.6,0,1),m=(a,b)=>a+(b-a)*r,D=m(.42,.64),A=Math.min(.37,(1-D)*largoPaso(v)/2.4),V=6.2832,s=Math.sin(f),fr=Math.abs(vf);
+  [[o.pi,-1,f],[o.pd,1,f+Math.PI]].forEach(([q,l,g],n)=>{
+    const h=(((g+Math.PI/2)/V)%1+1)%1,w=h<D,u=w?h/D:(h-D)/(1-D),x=w?-A*Math.cos(Math.PI*u):A*(1-2*u);
+    let t=w?m(.45,.95)*Math.max(0,1-u*1.5)-.28*Math.max(0,(u-.72)/.28):u<.18?-.28*(1-u/.18):m(.45,.75)*Math.max(0,(u-.62)/.38)**1.4;
+    const z=w?m(.1,.36)*Math.sin(Math.PI*Math.pow(u,.78))*(.45+.55*Math.max(fr,.3)):0;t*=vf;
+    q[0]=x*vf;q[1]=l*m(.1,.075)+x*vr*.85+l*Math.abs(vr)*.09;q[2]=z+Math.max(0,Math.sin(Math.abs(t)))*.13*(w?Math.max(0,1-u*2):1);o.pu[n]=t});
+  const me=V*(D+(1-D)/2)-Math.PI/2,bo=Math.cos(2*(f-me));      // en medio del apoyo el cuerpo baja al correr y sube al caminar
+  o.h=[0,Math.cos(f-me)*-m(.022,.012),m(.962,.905)-bo*m(-.012,.03)];o.c=[m(.035,.13)*(vf>0?vf:vf*.6),vr*.08*r+o.h[1]*.4,m(1.482,1.415)-bo*m(-.012,.032)];
+  o.g[0]=-s*m(.1,.17)*vf;o.g[1]=s*m(.1,.24)*vf;if(manos)return;
+  [[o.i,-1,-s],[o.d,1,s]].forEach(([q,l,w])=>{
+    const e=m(.32,.62)*(.35+.65*fr),a=m(.02,-.16)+w*e*(vf<0?-1:1),c=m(.28,1.42)+Math.max(0,w)*m(.12,.3),ho=[o.c[0]+l*Math.sin(o.g[1])*.185,l*.185*Math.cos(o.g[1]),o.c[2]-.03],b_=l*m(.1,.13),an=l*m(.02,-.2);
+    q[0]=ho[0]+.335*Math.sin(a)+.288*Math.sin(a+c);q[1]=ho[1]+.335*b_+.288*an;q[2]=ho[2]-.335*Math.cos(a)*.99-.288*Math.cos(a+c)*.97})
+}
 function jugador(e,p,dt){
   if(!en3()&&P(p.x,p.y,1).d<1.6){p.cz=null;return}   // quedó detrás de la cámara
   const v=hyp(p.vx,p.vy);let nm=p.pose;if(nm==='listo'&&v>1.6)nm='corre';
-  const T=POSE[nm]||POSE.listo,o={h:[...T.h],c:[...T.c],i:[...T.i],d:[...T.d],pi:[0,-.17,0],pd:[0,.17,0],g:[...(GIRO[nm]||[0,0]),0]};      // g: giro de la cadera y de los hombros
+  const T=POSE[nm]||POSE.listo,o={h:[...T.h],c:[...T.c],i:[...T.i],d:[...T.d],pi:[0,-.17,0],pd:[0,.17,0],g:[...(GIRO[nm]||[0,0]),0],pu:[0,0,0],ab:[0,0,0]};      // pu: puntas de los pies; ab: codos abiertos; g: giro de la cadera y de los hombros
   if(nm==='listo'){o.pi=[.08,-.24,0];o.pd=[-.04,.24,0];const y=Math.sin(S.t*3+p.i)*.012;o.c[2]+=y;o.i[2]+=y;o.d[2]+=y;const q=Math.sin(S.t*1.5+p.i*1.9)*.022;o.h[1]+=q;o.c[1]-=q*.4;o.g[0]=q*2;o.g[1]=-q*2.6;if(v>.3){o.pi[2]=Math.max(0,Math.sin(p.fase*2))*.12;o.pd[2]=Math.max(0,-Math.sin(p.fase*2))*.12}
     if(ra.fase==='juego'&&Math.abs(p.x)<1.3){o.h[2]=.92;o.c[2]=1.42;o.i=[.25,-.25,1.6];o.d=[.25,.25,1.6]}
-    if(ra.fase==='pre'||ra.fase==='muerta'){o.h=[0,0,.93];o.c=[.02,0,1.45];o.i=[.06,-.27,.86];o.d=[.06,.27,.86]}}
+    if(ra.fase==='pre'||ra.fase==='muerta'){o.h=[0,0,.975];o.c=[.015,0,1.495];o.i=[.07,-.225,.885];o.d=[.07,.225,.885];o.pi=[.03,-.13,0];o.pd=[-.02,.13,0]}}
   const cf=Math.cos(p.cara),sf=Math.sin(p.cara),vf=v>.2?(p.vx*cf+p.vy*sf)/v:1,vr=v>.2?(p.vx*sf-p.vy*cf)/v:0;   // hacia dónde va, visto desde su cuerpo: de frente y de lado
-  if(nm==='corre'||(nm==='festeja'&&v>1.4)){const s=Math.sin(p.fase*1.5),c=Math.cos(p.fase*1.5),br=.35+.65*Math.abs(vf);
-    o.pi=[s*.44*vf,-.1+s*.36*vr,Math.max(0,c)*(.2+.14*Math.abs(vf))];o.pd=[-s*.44*vf,.1-s*.36*vr,Math.max(0,-c)*(.2+.14*Math.abs(vf))];
-    if(nm==='corre'){o.i=[-s*.36*br+.1,-.25,1.12+Math.max(0,-s)*.12];o.d=[s*.36*br+.1,.25,1.12+Math.max(0,s)*.12];o.c[0]=(.12+clamp(v-3,0,3)*.03)*(vf>0?vf:vf*.5);o.c[1]=vr*.09}
-    o.h[2]+=Math.abs(c)*.04-.015;o.c[2]+=Math.abs(c)*.035;const l=c*.022;o.h[1]+=l;o.c[1]-=l*.5;if(nm==='corre'){o.g[0]=-s*.24*vf;o.g[1]=s*.36*vf}}
+  if(nm==='corre'||(nm==='festeja'&&v>1.4))marcha(o,p.fase*1.5,v,vf,vr,nm==='festeja');
+  else if(nm==='listo'&&v>.35&&(ra.fase==='pre'||ra.fase==='muerta'))marcha(o,p.fase*1.5,v,vf,vr);
   {const n=Math.floor(p.fase*1.5/Math.PI);if(n!==p.pisa){if(v>1.6&&!(p.z>.02)&&!(p.caido>0)&&p.pisa!==undefined)son_('paso',(p===ctl?1:.35)*clamp(v/5,.4,1));p.pisa=n}
     if(!S.arena&&p===ctl&&(p.v_||0)-v>1.7&&!(p.z>.02))son_('chirrido');p.v_=(p.v_||0)+(v-(p.v_||0))*Math.min(1,dt*9)}
   if(nm==='recibe'){o.pi=[.12,-.3,0];o.pd=[-.08,.3,0]}
@@ -1059,7 +1075,7 @@ function jugador(e,p,dt){
   const cab=[J.c[0]+ux[0]*.25+.03,J.c[1],J.c[2]+Math.max(.05,ux[2]*.25)];
   if(en3()){R3.jugador(p,e,J,p.x,p.y,zz,k,b,dt,v);const c=A([cab[0],cab[1],cab[2]+.04]);p.cz=c;p.K=c.k*k;return}
   const [ki,fi]=codo(ci,J.pi,.47,[1,-.12,.2]),[kd,fd]=codo(cd,J.pd,.47,[1,.12,.2]);
-  const [ei,mi]=codo(hi,J.i,.34,[-.3,-1,-.5]),[ed,md]=codo(hd,J.d,.34,[-.3,1,-.5]);
+  const [ei,mi]=codo(hi,J.i,.34,J.i[2]<J.c[2]?[-1,-.25,-.35]:[-.3,-1,-.5]),[ed,md]=codo(hd,J.d,.34,J.d[2]<J.c[2]?[-1,.25,-.35]:[-.3,1,-.5]);
   const K=A(J.c).k*k,cam_=p.rol==='LIB'?e.lib:e.cam,ar=S.arena,m=(q,r,col)=>miembro(q,r.map(v=>v*K),col);
   const rrx=sf*cam.r[0]-cf*cam.r[1],fx_=cf*cam.r[0]+sf*cam.r[1];         // cuánto se ve de frente y cuánto de lado
   g.lineCap=g.lineJoin='round';
@@ -1488,7 +1504,7 @@ function medioClaude(c){
 /* --- quien crea la sala --- */
 const LET='ABCDEFGHJKMNPQRSTUVWXYZ';
 async function creaSala(cod,en,to){
-  const m=await medio();if(!m)return diOnl('El juego en línea no está disponible en esta página.');
+  const m=await medio();if(!m)return diOnl('No llego al servidor. Si estás en Cuba, activa el VPN y prueba otra vez.');
   cierraRed();red.host=true;red.cod=cod||Array.from({length:4},()=>LET[Math.random()*LET.length|0]).join('');
   if(to){usaTor(TGO);if(!tor||tor.fin)nuevoTorneo()}
   red.sala={f:'sala',un:[EQ[0].nom,EQ[0].cam,EQ[0].sho,EQ[0].lib],...(en?{en:{d:en.d,r:en.r}}:{}),...(to?{to:tor}:{}),fmt:to?tor.f:en?en.f:pref.fmt,largo:pref.largo?1:0,as:null,nom:{[miId]:nombre()},pj:{[miId]:miPj()}};asientos();
@@ -1539,7 +1555,7 @@ function foto(){
 /* --- quien entra --- */
 async function entraSala(cod){
   cod=corto(cod,4).toUpperCase();if(cod.length<4)return diOnl('El código tiene 4 letras.');
-  const m=await medio();if(!m)return diOnl('El juego en línea no está disponible en esta página.');
+  const m=await medio();if(!m)return diOnl('No llego al servidor. Si estás en Cuba, activa el VPN y prueba otra vez.');
   cierraRed();red.host=false;red.cod=cod;red.sala=null;diOnl('Entrando…');
   red.t=m.abre(cod,false,{abierto(){mandaYo(true)},llega(_,o){if(!red.t||!o||!(o.x>red.ult))return;red.ult=o.x;red.lleg=performance.now();o.f==='sala'?llegaSala(o):llegaFoto(o)},sale(){},ms(_,v){red.hay=true;red.ms.h=Math.round(v);red.rtt=v/1000},error(e){salaFuera(e)}});
 }
@@ -1601,7 +1617,7 @@ function avanzaCli(dt){       // entre foto y foto: cada quien sigue su inercia 
   S.eq.forEach(e=>e.j.forEach(p=>{const n=p.n_;if(!n)return;const h=clamp(S.t-n.t,0,.22),X=n.x+n.vx*h,Y=n.y+n.vy*h,Z=Math.max(0,n.z>0?n.z+n.vz*h-G/2*h*h:0),d=hyp(X-p.x,Y-p.y),mio=p===ctl&&ra.fase==='juego'&&!p.aire&&!(p.caido>0)&&!(plan&&plan.p===p&&plan.tipo!=='recibe'&&(d<.5||plan.tipo==='pase'&&clavado(p,AYUDA)));
     if(d>3){p.x=X;p.y=Y}else if(mio&&hyp(inp.x,inp.y)>.2){p.x+=inp.x*p.vel*1.08*dt;p.y+=inp.y*p.vel*1.08*dt;if(p.x*e.s<.3)p.x=e.s*.3;const q=Math.min(1,dt*(d>1.3?9:2.5));p.x+=(X-p.x)*q;p.y+=(Y-p.y)*q}
     else{const q=Math.min(1,dt*(mio?7:16));p.x+=(X-p.x)*q;p.y+=(Y-p.y)*q}
-    p.z=p===ctl?saltoYa(p,Z,n.z>.001,dt):Z;p.caido=Math.max(0,p.caido-dt);const df=((p.caraN-p.cara+Math.PI*5)%(Math.PI*2))-Math.PI;p.cara+=df*Math.min(1,dt*12);p.fase+=hyp(p.vx,p.vy)*dt*2.6}));
+    p.z=p===ctl?saltoYa(p,Z,n.z>.001,dt):Z;p.caido=Math.max(0,p.caido-dt);const df=((p.caraN-p.cara+Math.PI*5)%(Math.PI*2))-Math.PI;p.cara+=df*Math.min(1,dt*12);daPaso(p,hyp(p.vx,p.vy),dt)}));
   if(plan&&plan.tipo==='ataque'&&plan.p===ctl&&ctl.aire)apuntan(dt);
 }
 function pintaMs(){           // cada quien ve su retraso con quien lleva el partido; quien lo lleva ve el del más lento
@@ -1867,9 +1883,10 @@ const ICH={esc:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18v12
    Una foto es una lista de viñetas {q polígono en partes de pantalla, ac gente, c cámara, fx rayos|trama|luz|golpe|papel, col}. Sin polígono ocupa toda la pantalla.
    Gente: [quién, x, y, giro, pose, gesto, más]. Los giros van contra la cámara: 0 la mira de frente. */
 Object.assign(POSE,{ruego:{h:[-.03,0,.92],c:[.07,0,1.42],i:[.34,-.095,1.34],d:[.34,.095,1.34]},abraza:{h:[0,0,.94],c:[.02,.03,1.46],i:[.12,-.62,1.36],d:[.3,.2,1.62]},agarra:{h:[-.05,0,.9],c:[.04,0,1.42],i:[.42,-.15,1.2],d:[.42,.15,1.2]},
- menu:{h:[0,0,.94],c:[.01,0,1.47],i:[.05,-.27,.78],d:[.05,.39,.97],pi:[.02,-.16,0],pd:[-.03,.16,0]},cintura:{h:[0,0,.94],c:[.01,0,1.46],i:[.04,-.27,.93],d:[.04,.27,.93]},quieto:{h:[0,0,.94],c:[.02,0,1.46],i:[.05,-.25,.76],d:[.05,.25,.76]},puno:{h:[-.02,0,.93],c:[.04,0,1.45],i:[.05,-.28,.9],d:[.36,.17,1.2]},apunta:{h:[0,0,.94],c:[.07,0,1.46],i:[.04,-.28,.88],d:[.6,.1,1.24]},salta:{h:[0,0,.98],c:[.03,0,1.5],i:[.05,-.42,2.02],d:[.1,.36,2.1],pi:[-.34,-.13,.3],pd:[-.12,.15,.18]},anda:{h:[0,0,.93],c:[.07,0,1.45],i:[.2,-.25,.86],d:[-.14,.25,.86],pi:[-.24,-.09,.06],pd:[.26,.09,0]}});
-const MAF={puno:[null,[[0,1,.2],1.5,1.5]],apunta:[null,[[.1,.6,-.8],1.45,.05]],cintura:[[[.3,-1,-.2],.75,.6],[[.3,1,-.2],.75,.6]],ruego:[[[0,-1,0],.12,.1],[[0,1,0],.12,.1]],agarra:[[[0,-1,-.3],.9,.8],[[0,1,-.3],.9,.8]],menu:[null,[[.2,1,.55],.55,.45]],brazos:[[[-1,0,0],.35,.3],[[-1,0,0],.35,.3]]};      // manos de cada pose: a dónde mira la palma y cuánto se cierra
-const JF=n=>({m:MAF[n],pi:[0,-.17,0],pd:[0,.17,0],g:GIRO[n]?[...GIRO[n],0]:[0,0,0],...POSE[n]});
+ menu:{h:[0,0,.94],c:[.01,0,1.47],i:[.05,-.27,.78],d:[.05,.39,.97],pi:[.02,-.16,0],pd:[-.03,.16,0]},cintura:{h:[0,.015,.97],c:[.005,0,1.49],i:[.03,-.2,1.0],d:[.03,.2,1.0],pi:[.04,-.15,0],pd:[-.03,.15,0]},quieto:{h:[0,0,.975],c:[.015,0,1.495],i:[.06,-.225,.885],d:[.05,.225,.88],pi:[.03,-.13,0],pd:[-.02,.13,0]},puno:{h:[-.02,0,.93],c:[.04,0,1.45],i:[.05,-.28,.9],d:[.36,.17,1.2]},apunta:{h:[0,0,.94],c:[.07,0,1.46],i:[.04,-.28,.88],d:[.6,.1,1.24]},salta:{h:[0,0,.98],c:[.03,0,1.5],i:[.05,-.42,2.02],d:[.1,.36,2.1],pi:[-.34,-.13,.3],pd:[-.12,.15,.18]},anda:{h:[0,0,.93],c:[.07,0,1.45],i:[.2,-.25,.86],d:[-.14,.25,.86],pi:[-.24,-.09,.06],pd:[.26,.09,0]}});
+const MAF={puno:[null,[[0,1,.2],1.5,1.5]],apunta:[null,[[.1,.6,-.8],1.45,.05]],cintura:[[[.3,-1,-.2],.75,.6],[[.3,1,-.2],.75,.6]],ruego:[[[0,-1,0],.12,.1],[[0,1,0],.12,.1]],agarra:[[[0,-1,-.3],.9,.8],[[0,1,-.3],.9,.8]],menu:[null,[[.2,1,.55],.55,.45]],brazos:[[[-1,0,0],1,.9],[[-1,0,0],.9,.8]]};      // manos de cada pose: a dónde mira la palma y cuánto se cierra
+const ABR={cintura:[1.6,1.6],brazos:[1.3,1.3],ruego:[.5,.5],agarra:[.45,.45],menu:[0,1.6],abraza:[1.5,.5]};
+const JF=n=>({m:MAF[n],ab:ABR[n]||[0,0],pu:[0,0],pi:[0,-.17,0],pd:[0,.17,0],g:GIRO[n]?[...GIRO[n],0]:[0,0,0],...POSE[n]});
 const enF=(x,y,d,az,al,mz,f,la)=>[x-d*Math.cos(az),y-d*Math.sin(az),al,x,y,mz,f,la||0];     // cámara a d metros, mirando hacia az
 // dos viñetas con corte inclinado
 const PA=[[[0,0],[1,0],[1,.3],[0,.365]],[[0,.375],[1,.31],[1,.72],[0,.72]]],PB=[[[0,0],[1,0],[1,.36],[0,.3]],[[0,.31],[1,.37],[1,.72],[0,.72]]];
@@ -2670,7 +2687,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=94de3724').then(m=>{R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=a8346bcb').then(m=>{R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Estilo'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.est==='arcade'||f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
