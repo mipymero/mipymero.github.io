@@ -858,14 +858,15 @@ function mueve(e,p,dt){
     if(d>.04){const v=Math.min(vm,d*9);vx=dx/d*v;vy=dy/d*v}
   }}
   const ac=Math.min(1,dt*16);p.vx+=(vx-p.vx)*ac;p.vy+=(vy-p.vy)*ac;
-  p.x+=p.vx*dt;p.y+=p.vy*dt;
+  const x0=p.x,y0=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;
   if(p.x*e.s<.3)p.x=e.s*.3;
   if(Math.abs(p.x)>L+3.5)p.x=e.s*(L+3.5);if(Math.abs(p.y)>W+3.2)p.y=Math.sign(p.y)*(W+3.2);      // hasta ahí se puede salir a buscar una pelota
+  if(dt>0){if(Math.abs(p.x-x0)<Math.abs(p.vx*dt)*.5)p.vx=(p.x-x0)/dt;if(Math.abs(p.y-y0)<Math.abs(p.vy*dt)*.5)p.vy=(p.y-y0)/dt}      // contra el borde se para: no corre en el sitio
   // orientación
   const v=hyp(p.vx,p.vy);let c=Math.atan2(b.y-p.y,b.x-p.x);
   if(ra.fase==='saque'||ra.fase==='lanza'||(act&&plan.tipo==='ataque')||(e.blq&&e.blq.includes(p)&&Math.abs(p.x)<1.2)||(solo&&inp.d&&Math.abs(p.x)<1.6)||vaBloq(e,p))c=e.s<0?0:Math.PI;
-  else if(v>2.6&&!act)c=Math.atan2(p.vy,p.vx);
-  if(act&&plan.tipo==='pase')c=e.s<0?1.1:-2.04;
+  else if(v>2.6&&(!act||plan.t-S.t>.4))c=Math.atan2(p.vy,p.vx);      // corre de frente y la cabeza busca la pelota; al llegar se cuadra
+  if(act&&plan.tipo==='pase'&&!(v>2.6&&plan.t-S.t>.4))c=e.s<0?1.1:-2.04;
   if(fe&&hyp(p.fx-p.x,p.fy-p.y)<1)c=Math.atan2(p.fm[1]-p.y,p.fm[0]-p.x);
   let df=((c-p.cara+Math.PI*3)%(Math.PI*2))-Math.PI;p.cara+=df*Math.min(1,dt*(vaBloq(e,p)?18:10));
   daPaso(p,v,dt);
@@ -1022,10 +1023,31 @@ function miembro(q,r,col){g.fillStyle=tono(col,.76);silueta(q,r);g.fill();g.fill
 const med=(a,c,t)=>({x:lerp(a.x,c.x,t),y:lerp(a.y,c.y,t)});
 /* Zancada de persona: caminar o correr según la velocidad v. f es la fase; vf y vr, cuánto va de frente y de lado.
    Cada pie pisa quieto en el piso, empuja con la punta, sube el talón y pasa hacia delante. Los brazos van al revés que las piernas, con los codos pegados y hacia atrás. */
-const largoPaso=v=>.9+.3*v;           // metros que avanza en dos pasos
-const daPaso=(p,v,dt)=>{p.fase+=v*dt*4.19/largoPaso(v)};
-function marcha(o,f,v,vf,vr,manos){
-  const r=clamp((v-1.2)/2.6,0,1),m=(a,b)=>a+(b-a)*r,D=m(.42,.64),A=Math.min(.37,(1-D)*largoPaso(v)/2.4),V=6.2832,s=Math.sin(f),fr=Math.abs(vf);
+const largoPaso=v=>.75+.42*v;           // metros que avanza en dos pasos
+const talla=p=>p.h/1.85*(S.n<6?1.3:1.14);
+const daPaso=(p,v,dt)=>{v/=talla(p);p.fase+=v*dt*4.19/largoPaso(v)};      // quien es más alto da pasos más largos: así el pie no patina
+/* Carrera de verdad, con los ángulos de cadera y rodilla de una persona corriendo (en grados, durante el vuelo de la pierna; u va de 0, despega, a 1, pisa).
+   En el apoyo la punta queda clavada en el piso; entre apoyo y apoyo hay un momento con los dos pies en el aire. */
+const VUELO=[[0,.12,.3,.45,.62,.78,.9,1],[0,-23,2,28,47,47,37,0],[0,38,88,106,90,54,24,0]];
+function curva(X,Y,u){let i=0;while(i<X.length-2&&u>X[i+1])i++;const d=X[i+1]-X[i],t=(u-X[i])/d,m=j=>j<1?(Y[1]-Y[0])/(X[1]-X[0]):j>X.length-2?(Y[j]-Y[j-1])/(X[j]-X[j-1]):(Y[j+1]-Y[j-1])/(X[j+1]-X[j-1]),a=t*t,c=a*t;
+  return(2*c-3*a+1)*Y[i]+(c-2*a+t)*d*m(i)+(3*a-2*c)*Y[i+1]+(c-a)*d*m(i+1)}
+function corre(o,f,v,k,ac){       // k: cuánto se mezcla con lo que ya había; ac: arrancando (+) o frenando (-)
+  const V=6.2832,PI=Math.PI,L_=.47,sl=largoPaso(v),ds=clamp(.8/sl,.28,.42),am=clamp((v-1.6)/3,0,1),cad=c=>.957-.03*Math.cos(2*V*(c-ds/2)),mez=(q,w)=>w.forEach((x,i)=>q[i]=lerp(q[i],x,k));
+  const pisa=c=>{const e=c/ds,t=e<.5?-.1*(1-e*2):.92*Math.pow((e-.5)*2,1.5),b=.39-sl*c,g=Math.max(t,0);return[b-.13*Math.cos(g)+.075*Math.sin(g),.075*Math.cos(g)+.13*Math.sin(g)+Math.max(0,-t)*.06,t]};
+  const ang=c=>{const[x,z]=pisa(c),y=cad(c)-z,n=Math.min(.935,hyp(x,y)),kn=2*Math.acos(n/2/L_);return[(Math.atan2(x,y)+kn/2)*180/PI,kn*180/PI]},A0=ang(ds),A1=ang(1e-6);
+  [[o.pi,-1,f],[o.pd,1,f+PI]].forEach(([q,l,g],n)=>{
+    const c=((((g+PI/2)/V-.71+ds/2)%1)+1)%1;let x,z,t;
+    if(c<ds)[x,z,t]=pisa(c);else{const u=(c-ds)/(1-ds),Y=VUELO[1].slice(),R=VUELO[2].map(a=>a*lerp(.78,1.05,am));for(let i=3;i<7;i++)Y[i]*=lerp(.78,1.06,am);Y[0]=A0[0];R[0]=A0[1];Y[7]=A1[0];R[7]=A1[1];
+      const a=curva(VUELO[0],Y,u)*PI/180,b=a-Math.max(4,curva(VUELO[0],R,u))*PI/180;x=L_*(Math.sin(a)+Math.sin(b));z=cad(c)-L_*(Math.cos(a)+Math.cos(b));
+      const t0=.92+A0[0]*PI/180-A0[1]*PI/180,t1=-.1+A1[0]*PI/180-A1[1]*PI/180;t=-b+lerp(t0,t1,u*u*(3-2*u))}
+    mez(q,[x,l*.05,Math.max(0,z-.075)]);o.pu[n]=lerp(o.pu[n],t,k)});
+  const s=Math.sin(f),me=V*.71-PI/2,c_=(((f+PI/2)/V-.71+ds/2)%1+1)%1,hz=cad(c_),in_=lerp(.09,.15,am)+clamp(ac,-1,1)*.09;
+  mez(o.h,[0,-Math.cos(f-me)*.012,hz]);mez(o.c,[in_,-Math.cos(f-me)*.004,hz+.52-in_*in_]);mez(o.g,[-s*.17,s*.27,0]);
+  [[o.i,-1,-s],[o.d,1,s]].forEach(([q,l,w])=>{const a=lerp(-.2,-.24,am)+w*lerp(.5,.72,am),b=1.6+w*.22,gi=l*Math.sin(o.g[1])*.185,ho=[o.c[0]+gi,l*.185*Math.cos(o.g[1]),o.c[2]-.03],af=.12-.05*w,an=-.06-.26*Math.max(0,w);      // el codo va doblado: atrás abre un poco, delante la mano sube hacia el pecho
+    mez(q,[ho[0]+.305*Math.sin(a)+.265*Math.sin(a+b),ho[1]+l*(.305*af+.265*an),ho[2]-.305*Math.cos(a)*.99-.265*Math.cos(a+b)*.97])})
+}
+function marcha(o,f,v,vf,vr,manos,ac=0){
+  const r=clamp((v-1.2)/2.6,0,1),m=(a,b)=>a+(b-a)*r,D=m(.42,.64),A=Math.min(.4,(1-D)*largoPaso(v)/2),V=6.2832,s=Math.sin(f),fr=Math.abs(vf);
   [[o.pi,-1,f],[o.pd,1,f+Math.PI]].forEach(([q,l,g],n)=>{
     const h=(((g+Math.PI/2)/V)%1+1)%1,w=h<D,u=w?h/D:(h-D)/(1-D),x=w?-A*Math.cos(Math.PI*u):A*(1-2*u);
     let t=w?m(.45,.95)*Math.max(0,1-u*1.5)-.28*Math.max(0,(u-.72)/.28):u<.18?-.28*(1-u/.18):m(.45,.75)*Math.max(0,(u-.62)/.38)**1.4;
@@ -1036,18 +1058,20 @@ function marcha(o,f,v,vf,vr,manos){
   o.g[0]=-s*m(.1,.17)*vf;o.g[1]=s*m(.1,.24)*vf;if(manos)return;
   [[o.i,-1,-s],[o.d,1,s]].forEach(([q,l,w])=>{
     const e=m(.32,.62)*(.35+.65*fr),a=m(.02,-.16)+w*e*(vf<0?-1:1),c=m(.28,1.42)+Math.max(0,w)*m(.12,.3),ho=[o.c[0]+l*Math.sin(o.g[1])*.185,l*.185*Math.cos(o.g[1]),o.c[2]-.03],b_=l*m(.1,.13),an=l*m(.02,-.2);
-    q[0]=ho[0]+.305*Math.sin(a)+.265*Math.sin(a+c);q[1]=ho[1]+.305*b_+.265*an;q[2]=ho[2]-.305*Math.cos(a)*.99-.265*Math.cos(a+c)*.97})
+    q[0]=ho[0]+.305*Math.sin(a)+.265*Math.sin(a+c);q[1]=ho[1]+.305*b_+.265*an;q[2]=ho[2]-.305*Math.cos(a)*.99-.265*Math.cos(a+c)*.97});
+  const k=r*clamp((vf-.35)/.45,0,1);if(k>0)corre(o,f,v,k,ac)      // de lado y hacia atrás se queda en pasos cortos, como se defiende
 }
 function jugador(e,p,dt){
   if(!en3()&&P(p.x,p.y,1).d<1.6){p.cz=null;return}   // quedó detrás de la cámara
-  const v=hyp(p.vx,p.vy);let nm=p.pose;if(nm==='listo'&&v>1.6)nm='corre';
+  const v=hyp(p.vx,p.vy);let nm=p.pose;if(nm==='listo'&&v>1.3)nm='corre';
   const T=POSE[nm]||POSE.listo,o={h:[...T.h],c:[...T.c],i:[...T.i],d:[...T.d],pi:[0,-.17,0],pd:[0,.17,0],g:[...(GIRO[nm]||[0,0]),0],pu:[0,0,0],ab:[0,0,0]};      // pu: puntas de los pies; ab: codos abiertos; g: giro de la cadera y de los hombros
   if(nm==='listo'){o.pi=[.08,-.24,0];o.pd=[-.04,.24,0];const y=Math.sin(S.t*3+p.i)*.012;o.c[2]+=y;o.i[2]+=y;o.d[2]+=y;const q=Math.sin(S.t*1.5+p.i*1.9)*.022;o.h[1]+=q;o.c[1]-=q*.4;o.g[0]=q*2;o.g[1]=-q*2.6;if(v>.3){o.pi[2]=Math.max(0,Math.sin(p.fase*2))*.12;o.pd[2]=Math.max(0,-Math.sin(p.fase*2))*.12}
     if(ra.fase==='juego'&&Math.abs(p.x)<1.3){o.h[2]=.92;o.c[2]=1.42;o.i=[.25,-.25,1.6];o.d=[.25,.25,1.6]}
     if(ra.fase==='pre'||ra.fase==='muerta'){o.h=[0,0,.975];o.c=[.015,0,1.495];o.i=[.07,-.225,.885];o.d=[.07,.225,.885];o.pi=[.03,-.13,0];o.pd=[-.02,.13,0]}}
   const cf=Math.cos(p.cara),sf=Math.sin(p.cara),vf=v>.2?(p.vx*cf+p.vy*sf)/v:1,vr=v>.2?(p.vx*sf-p.vy*cf)/v:0;   // hacia dónde va, visto desde su cuerpo: de frente y de lado
-  if(nm==='corre'||(nm==='festeja'&&v>1.4))marcha(o,p.fase*1.5,v,vf,vr,nm==='festeja');
-  else if(nm==='listo'&&v>.35&&(ra.fase==='pre'||ra.fase==='muerta'))marcha(o,p.fase*1.5,v,vf,vr);
+  const vk=v/talla(p),ve=nm==='corre'||(nm==='festeja'&&v>1.4);p.cm=clamp((p.cm||0)+(ve?dt*7:-dt*9),0,1);      // cm: cuánto lleva corriendo, para entrar y salir de la carrera sin tirón
+  if(ve)marcha(o,p.fase*1.5,vk,vf,vr,nm==='festeja',(v-(p.v_??v))*.45);
+  else if(nm==='listo'&&v>.35&&(ra.fase==='pre'||ra.fase==='muerta'))marcha(o,p.fase*1.5,vk,vf,vr);
   {const n=Math.floor(p.fase*1.5/Math.PI);if(n!==p.pisa){if(v>1.6&&!(p.z>.02)&&!(p.caido>0)&&p.pisa!==undefined)son_('paso',(p===ctl?1:.35)*clamp(v/5,.4,1));p.pisa=n}
     if(!S.arena&&p===ctl&&(p.v_||0)-v>1.7&&!(p.z>.02))son_('chirrido');p.v_=(p.v_||0)+(v-(p.v_||0))*Math.min(1,dt*9)}
   if(nm==='recibe'){o.pi=[.12,-.3,0];o.pd=[-.08,.3,0]}
@@ -1064,11 +1088,12 @@ function jugador(e,p,dt){
   if(nm==='bloquea'&&p.man){const m=-p.man*cf,a=Math.abs(m);o.i[1]+=m*.3;o.d[1]+=m*.3;o.i[2]-=a*(m>0?.1:.03);o.d[2]-=a*(m<0?.1:.03);o.c[1]+=m*.09}      // se estira hacia el lado de las manos
   if(nm==='festeja'){const s=Math.abs(Math.sin((S.t-p.pt)*7+p.i));p.zf=s*.22;o.i[2]+=s*.1;o.d[2]+=s*.1;const f=p.fes_;if(f===0){p.zf=0;o.i=[.2,-.3,.95];o.d=[.34,.1,1.62]}else if(f===2){p.zf=0;o.i=[.1,-.5,1.75+s*.06];o.d=[.1,.5,1.75+s*.06];o.c[0]=.06}else if(f===3){p.zf=0;o.i=[-.05,-.72,1.4+s*.12];o.d=[-.05,.72,1.4-s*.12+.12];o.c[0]=.16}}else if(nm==='grupo'){const s=Math.abs(Math.sin(S.t*6.5));p.zf=s*.24;o.i[2]+=s*.05;o.d[2]+=s*.05}else p.zf=0;
   if(b.en===p){o.i=[.3,-.12,1.08];o.d=[.3,.12,1.08];o.h[2]=.93;o.c[2]=1.44;o.c[0]=0}
-  const k=p.h/1.85*(S.n<6?1.3:1.14),zz=p.z+p.zf;
+  const k=talla(p),zz=p.z+p.zf;
   if(p.mano&&S.t<p.mano.h){const m=p.mano,dx=m.x-p.x,dy=m.y-p.y,q=[(dx*cf+dy*sf)/k,(dx*sf-dy*cf)/k,(m.z-zz)/k-.06];if(nm==='pega')o.d=q;else{o.i=[q[0],q[1]-.08,q[2]];o.d=[q[0],q[1]+.08,q[2]]}}
-  if(!p.J)p.J=o;else{const a=Math.min(1,dt*(nm==='pega'||nm==='plancha'?30:nm==='corre'?26:17));const mu=nm!=='pega'&&nm!=='plancha'&&!(p.mano&&S.t<p.mano.h)&&dt>0;p.JV=p.JV||{i:[0,0,0],d:[0,0,0]};
-    for(const n in o)for(let i=0;i<3;i++){if(mu&&p.JV[n]){const n_=Math.ceil(dt/.012),h=dt/n_,V=p.JV[n],w=nm==='corre'?25:19;for(let j=0;j<n_;j++){V[i]+=((o[n][i]-p.J[n][i])*w*w-1.45*w*V[i])*h;p.J[n][i]+=V[i]*h}}   // los brazos van con resorte: arrancan suave y se pasan un poquito
+  if(!p.J)p.J=o;else{const a=nm==='corre'?lerp(Math.min(1,dt*22),1,p.cm*p.cm):Math.min(1,dt*(nm==='pega'||nm==='plancha'?30:17));const mu=nm!=='pega'&&nm!=='plancha'&&!(p.mano&&S.t<p.mano.h)&&dt>0;p.JV=p.JV||{i:[0,0,0],d:[0,0,0]};
+    for(const n in o)for(let i=0;i<3;i++){if(mu&&p.JV[n]){const n_=Math.ceil(dt/.012),h=dt/n_,V=p.JV[n],w=nm==='corre'?lerp(25,60,p.cm):19;for(let j=0;j<n_;j++){V[i]+=((o[n][i]-p.J[n][i])*w*w-1.45*w*V[i])*h;p.J[n][i]+=V[i]*h}}   // los brazos van con resorte: arrancan suave y se pasan un poquito
       else{p.J[n][i]+=(o[n][i]-p.J[n][i])*a;if(p.JV[n])p.JV[n][i]=0}}}
+  p.J.m=p.cm>.02?[-1,1].map(l=>[[.3,l*.9,0],lerp(.42,1.45,p.cm),lerp(.3,1.35,p.cm),0]):undefined;      // corriendo, el puño flojo
   const J=p.J,A=q=>P(p.x+(cf*q[0]+sf*q[1])*k,p.y+(sf*q[0]-cf*q[1])*k,zz+q[2]*k);
   const up=[J.c[0]-J.h[0],J.c[1]-J.h[1],J.c[2]-J.h[2]],un=hyp(...up)||1,ux=up.map(q=>q/un),en=t=>[J.h[0]+up[0]*t,J.h[1]+up[1]*t,J.h[2]+up[2]*t];
   const hi=[J.c[0],J.c[1]-.185,J.c[2]-.03],hd=[J.c[0],J.c[1]+.185,J.c[2]-.03],ci=[J.h[0],J.h[1]-.085,J.h[2]],cd=[J.h[0],J.h[1]+.085,J.h[2]];
