@@ -254,7 +254,12 @@ function sacar(tipo,fz){
 /* El medidor del saque: un semicírculo con el verde en el centro, amarillo a sus lados y rojo en las puntas. La aguja va y vuelve.
    El verde cambia con el saque: ancho en el normal (el seguro), mediano en el remate y finito en el flotante. */
 const ZS={a:[.13,.36],c:[.036,.2],d:[.068,.25]},KS={normal:'a',flota:'c',salto:'d'};     // medio ancho del verde y del amarillo
-const zonaS=(f,k)=>{const d=Math.abs(f-.5),[v,a]=ZS[k]||ZS.a;return d<=v?2:d<=a?1:0},SAQ_=['Mal saque','Regular','¡Saque perfecto!'],VAS=.85;
+const zonaS=(f,k)=>{const d=Math.abs(f-.5),[v,a]=ZS[k]||ZS.a;return d<=v?2:d<=a?1:0},SAQ_=['Mal saque','Regular','¡Saque perfecto!'];
+/* Ritmo de la aguja: segundos que tarda en llegar al verde. Cada saque trae otro, siempre bien distinto del anterior, para que nadie se lo aprenda.
+   Solo cambia la espera: el verde se cruza siempre igual de rápido (CRZ, recorridos por segundo), así un ritmo lento no lo regala. En el tutorial es fijo. */
+const LLEG=[.3,.45,.6,.75,.9,1.05,1.2],CRZ=1/.85;
+const ritmo=u=>{const v=LLEG.map((_,i)=>i).filter(i=>u.rit===undefined||Math.abs(i-u.rit)>2),w=v.filter(i=>i!==u.rit2),q=w.length?w:v,i=q[Math.floor(Math.random()*q.length)];u.rit2=u.rit;u.rit=i;return LLEG[i]};
+function aguja(t,A){const m=x=>{const u=x/A;return .5*(u-2*u*u+u*u*u)+.5*(3*u*u-2*u*u*u)+A*CRZ*(u*u*u-u*u)},x=Math.max(0,t)%(4*A);return x<A?m(x):x<2*A?1-m(2*A-x):x<3*A?1-m(x-2*A):m(4*A-x)}
 function afina(v,q){           // corrige la salida contando el temblor: la pelota cae justo en q
   for(let i=0;i<6;i++){const f={...b,...v,t:0};let n=0;while(n++<1400&&paso(f,H)!=='piso');v.vx+=(q.x-f.x)/f.t*.95;v.vy+=(q.y-f.y)/f.t*.95}
   return v}
@@ -551,6 +556,15 @@ function armaBloqueo(D){
   if(S.n===6)f.slice(D.blq.length).forEach(p=>ir(D,p,3.4,lxy(D,{x:0,y}).ly*.55));
   else D.zon.filter(p=>!D.blq.includes(p)&&p!==D.red).sort((a,c)=>lxy(D,c).ly-lxy(D,a).ly).forEach((p,i,q)=>{const m=lxy(D,{x:0,y}).ly;const er=S.n===3&&S.modo==='juego'&&!gente(D)?nivel().er:0;ir(D,p,q.length>1?L*((i?-1:1)*m>0?.56:.7)+gauss()*er:L*.62+gauss()*er,(q.length>1?(i?-1:1)*W*.46-m*.12:-m*.42)+gauss()*er)});
 }
+/* Cómo saldría el remate si la persona tocara en este instante: 0 rojo, 1 amarillo, 2 verde. Usa las mismas cuentas que el golpe de verdad. */
+function momRem(p){
+  const q=plan,T=q.t-S.t,vb=b.vz-G*T,zb=t=>q.z+vb*(t-T)-G/2*(t-T)*(t-T);      // la pelota, contada desde donde se le pega
+  if(!p.aire&&(q.salto||hyp(p.x-p.ax,p.y-p.ay)>=2.2))return 0;
+  const an=p.aire?0:q.tj-.06-S.t;if(an>.24)return 0;
+  const v0=p.aire?p.vz:Math.sqrt(2*G*p.sal),z0=p.aire?p.z:0;let t=0,z=z0,t6=9;
+  for(;t<.7;t+=.01){z=z0+v0*t-G/2*t*t;if(z<0)return 0;if(t6>8&&zb(t)<p.alc+z+.6)t6=t;if(vb+G*T-G*t<0&&zb(t+Math.max(0,an))<=p.alc+z+.04)break}
+  if(t>=.7||p.aire&&t6>.27)return 0;      // en el aire y todavía muy alta: el toque no contaría
+  const al=clamp(z/p.sal,0,1),c=q.rayo?lerp(.8,1,al):q.seg?lerp(.75,1,al):al;return c<=.72?0:c<=.9||an>0?1:2}
 function rematar(p,finta){
   const e=plan.e,o=otro(e),alto=clamp((p.z||0)/p.sal,0,1),parado=!p.aire,hu=!!p.u;
   let q=hu?{x:-e.s*p.u.mira.x,y:-e.s*p.u.mira.y,z:R}:null;
@@ -671,9 +685,9 @@ function tick(dt){
     const e=S.eq[S.saca],T=S.t-ra.ts;
     const u=ra.saq.u,ni=u&&u.inp;if(!u){if(T>.9){const h=hab(e);ra.mira={x:-e.s*rnd(4.5,L-1),y:rnd(-W+1.1,W-1.1)};const p=ra.saq;const z=rnd();const pr=tac_(e).saq;sacar(p.saq>.68&&z<(pr==='salto'?.85:pr==='flota'?.25:.62)?'salto':z<.85?'flota':'normal',(q=>q<lerp(.1,.03,h)?.1:q<lerp(.9,.55,h)?.35:.5)(rnd()))}}
     else{
-      if(!ra.carga){const k=['a','c','d'].find(k=>ni[k]);if(k)ra.carga={k,t:S.t}}
+      if(!ra.carga){const k=['a','c','d'].find(k=>ni[k]);if(k)ra.carga={k,t:S.t,r:tut?.425:ritmo(u)}}
       if(ra.carga){
-        const va=t=>{const v=Math.max(0,t)/VAS%2;return v<1?v:2-v},T=S.t-ra.carga.t;ra.carga.f=va(T);
+        const va=t=>aguja(t,ra.carga.r),T=S.t-ra.carga.t;ra.carga.f=va(T);
         if(!ni[ra.carga.k])sacar({a:'normal',c:'flota',d:'salto'}[ra.carga.k],va(S.red&&u!==yo?T-Math.min(u.rtt||0,.4):T));      // en línea cuenta la aguja como la veía quien soltó
       }else if(T>8&&!tut&&!enEj()){ra.fase='juego';ra.ult={e,p:ra.saq,tipo:'saque'};punto(otro(e),'8 segundos: saque perdido')}
     }
@@ -1277,6 +1291,7 @@ function net(){
   for(const [z0,z1]of[[NET-.09,NET],[NB,NB+.05]]){const p=[];for(let i=0;i<=16;i++){const y=-M+i*M/8;p.push([bx(y,z1),y,z1])}for(let i=16;i>=0;i--){const y=-M+i*M/8;p.push([bx(y,z0),y,z0])}poli(g,p,ESC[S.fmt].net)}
   for(const y of[-W,W]){lin([[0,y,NB],[0,y,NB+1.8]],'#e2263c',Math.max(2.5,k*.05));g.beginPath();for(let i=1;i<9;i+=2){va([0,y,NB+i*.2],0);va([0,y,NB+i*.2+.2],1)}g.strokeStyle='#fff';g.stroke()}
 }
+let momB=null;
 function etiqueta(x,y,t,bg,co,z=12){g.font=`800 ${z}px 'M PLUS Rounded 1c',sans-serif`;const w=g.measureText(t).width+8;g.fillStyle=bg;g.beginPath();g.roundRect(x-w/2,y-z*.7,w,z*1.4,4);g.fill();g.fillStyle=co;g.textAlign='center';g.textBaseline='middle';g.fillText(t,x,y+.5)}
 /* Por dónde va el pase escogido. */
 function curvas(){
@@ -1350,12 +1365,17 @@ function dibuja(dt){
   if(tut&&tut.bl&&tut.f!=='ok'){const q=tut.bl,l=1+Math.sin(performance.now()/160)*.06;aroPiso(q.x,q.y,q.r*l,'#ff6a1f',5);aroPiso(q.x,q.y,q.r*.45*l,'#ffd23c',4)}
   if(ent)pintaDianas();
   if(ju&&solo&&ctl&&!mia&&!tut&&ra.fase==='juego'&&plan&&ctl.gx!==undefined&&!ctl.aire&&hyp(ctl.gx-ctl.x,ctl.gy-ctl.y)>1){g.globalAlpha=.55;aroPiso(ctl.gx,ctl.gy,.34,'#fff',2);g.globalAlpha=1}
+  // momento del remate: rojo, amarillo o verde a los pies de quien remata. Solo lo ve su equipo
+  const pr=ju&&ra.fase==='juego'&&plan&&plan.tipo==='ataque'&&plan.e===S.eq[yo.eq]&&(plan.p.u||plan.p.nom)?plan.p:null;if(pr){const n=momRem(pr),x=pr.x,y=pr.y;aroPiso(x,y,.62,['#ff4757','#ffc928','#2ee07a'][n],7);
+    momB={x,y,n}}else momB=null;
   const apunta=ju&&ctl&&((ra.saq===ctl&&(ra.fase==='saque'||ra.fase==='lanza'))||(mia&&plan.tipo==='ataque'&&(!solo||ctl.aire)));
   if(apunta){const a=.34+Math.sin(performance.now()/130)*.04;aroPiso(mira.x,mira.y,a,'#ffd23c',4);aroPiso(mira.x,mira.y,.08,'#fff',3)}
   // de atrás hacia delante, con la net en medio
   const it=todos.map(({e,p})=>({x:p.x,d:P(p.x,p.y,1).d,f:()=>jugador(e,p,dt)}));it.push({x:b.x,d:P(b.x,b.y,b.z).d-.35,f:pelota});
   it.sort((a,c)=>c.d-a.d);it.filter(o=>o.x>0).forEach(o=>o.f());if(!d3)net();it.filter(o=>o.x<=0).forEach(o=>o.f());if(d3)R3.termina(S,cam,onda,ra,VW,VH,DPR,dt,sx,sy);
   if(!rep.on)fueraDeVista();
+  if(momB){const q=P(momB.x,momB.y,0),k=clamp(q.k*.36,17,30),y=clamp(q.y+q.k*.34+8,0,VH-16),x=clamp(q.x,k*2,VW-k*2);g.fillStyle='#1b1813e6';g.beginPath();g.roundRect(x-k*1.5-5,y-9,k*3+10,18,9);g.fill();
+    [0,1,2].forEach(i=>{const on=i===momB.n;g.globalAlpha=on?1:.28;g.fillStyle=['#ff4757','#ffc928','#2ee07a'][i];g.beginPath();g.roundRect(x+(i-1.5)*k+1.5,y-(on?6:3),k-3,on?12:6,on?6:3);g.fill()});g.globalAlpha=1}
   // el puesto se lee solo entre puntos, en letra suelta bajo los pies
   if(ju&&S.n===6&&!enEj()&&(ra.fase==='pre'||ra.fase==='saque'))S.eq[0].zon.forEach(p=>{const q=P(p.x,p.y,0);g.font="800 12px 'M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fffc';g.fillText(p.rol,q.x,q.y+q.k*.2+9)});
   const pico=(p,col,z)=>{if(!p.cz)return;const x=p.cz.x,y=p.cz.y-p.K*.36;if(z>10){g.fillStyle='#0004';g.beginPath();g.moveTo(x-z-2.5,y-z*1.3-2);g.lineTo(x+z+2.5,y-z*1.3-2);g.lineTo(x,y+3.5);g.closePath();g.fill()}g.fillStyle=col;g.beginPath();g.moveTo(x-z,y-z*1.3);g.lineTo(x+z,y-z*1.3);g.lineTo(x,y);g.closePath();g.fill()};
@@ -2798,11 +2818,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=3c85a30a').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=e9c7005b').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Estilo'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.est==='arcade'||f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
   $('pau').firstElementChild.append(c);pinta();setInterval(()=>{if(!$('pau').hidden)pinta()},700);
 }).catch(e=>console.warn('Sin 3D:',e));
-window.__r={FOTOS,revelaFoto,hisVa,hisHecho,abreHis,sigueEsc,hLee,CAPS,get his(){return his},get esc(){return esc},abreCre,heroe,get cre(){return cre},get hi(){return hi},luce,rep,repGraba,get lig(){return lig},abreLig,cierraLiga,nuevaLiga,get mus(){return mus},get ac(){return ac},audio,cuadro,replan0(){trasToque()},TAC,mis,get tor(){return tor},usaTor,nuevoTorneo,abreTor,foto,S,b,tick,nuevo,yo,us:()=>us,red,fx,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,recto,globo,libre,DIF,pref,para(v){pausa=v},get tut(){return tut},TUT,abreTuto,dale,get ent(){return ent},EJ,abreEnt,cambiaEj,empiezaEnt,get cam(){return cam},get cs(){return cs},P,baja,sube,empieza,FMT};
+window.__r={momRem,get momB(){return momB},ritmo,aguja,LLEG,FOTOS,revelaFoto,hisVa,hisHecho,abreHis,sigueEsc,hLee,CAPS,get his(){return his},get esc(){return esc},abreCre,heroe,get cre(){return cre},get hi(){return hi},luce,rep,repGraba,get lig(){return lig},abreLig,cierraLiga,nuevaLiga,get mus(){return mus},get ac(){return ac},audio,cuadro,replan0(){trasToque()},TAC,mis,get tor(){return tor},usaTor,nuevoTorneo,abreTor,foto,S,b,tick,nuevo,yo,us:()=>us,red,fx,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,recto,globo,libre,DIF,pref,para(v){pausa=v},get tut(){return tut},TUT,abreTuto,dale,get ent(){return ent},EJ,abreEnt,cambiaEj,empiezaEnt,get cam(){return cam},get cs(){return cs},P,baja,sube,empieza,FMT};
 }
