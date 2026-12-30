@@ -1209,8 +1209,9 @@ const DLU=1.6,LUJ={h:[0,0,.95],c:[.05,0,1.46],i:[.3,-.3,1.16],d:[.3,.36,1.6],pi:
 function luce(ei,pi,fr){cola('luce',[ei,pi,fr]);const e=S.eq[ei],p=e.j[pi];if(S.modo!=='juego')return;
   {const a=$('aviso');a.classList.add('arr');a.style.setProperty('--ar',Math.max(66,Math.round(VH*(VW>VH?.5:.41)-altoLuce()*.63-46))+'px')}       // el cartel sube: abajo va la viñeta, que ya dice quién fue
   const q=fx.luce={e,p,f:p.fr[fr]||p.fr[0],t:0,im:null,s:ei?-1:1},w=Math.min(VW,560),h=altoLuce(),k=Math.min(2,DPR),fo=document.createElement('canvas');fo.width=w*k;fo.height=h*k;fondoLuce(fo.getContext('2d'),fo.width,fo.height,e.cam,ei?.7:.3);
-  const plano=()=>{const c=fo.getContext('2d'),H=fo.height,X=fo.width*(ei?.72:.28),r=H*.3;c.fillStyle=tono(e.cam,.7);silueta_(c,X,H*.8,r*1.5,H*.5);c.fillStyle=tono(p.piel,.76);c.fillRect(X-r*.4,H*.55,r*.8,r*.9);cabezaDib(c,X,H*.44,r,p,.35*(ei?-1:1),.92,ei?.85:-.85,'festeja');q.im=fo};
+  const plano=()=>{caraPlana(fo,e,p,ei);q.im=fo};
   if(en3())R3.retrato({p,fondo:fo,lado:ei?1:-1,J:LUJ,k:p.h/1.85*(S.n<6?1.3:1.14),ge:[3,1,2,3][p.fes_]||1,listo(o){q.im=o}});else plano()}
+function caraPlana(fo,e,p,ei){const c=fo.getContext('2d'),H=fo.height,X=fo.width*(ei?.72:.28),r=H*.3;c.fillStyle=tono(e.cam,.7);silueta_(c,X,H*.8,r*1.5,H*.5);c.fillStyle=tono(p.piel,.76);c.fillRect(X-r*.4,H*.55,r*.8,r*.9);cabezaDib(c,X,H*.44,r,p,.35*(ei?-1:1),.92,ei?.85:-.85,'festeja')}      // sin 3D: la cabeza dibujada
 function silueta_(c,x,y,a,h){c.beginPath();c.moveTo(x-a,y+h);c.quadraticCurveTo(x-a,y-h*.2,x,y-h*.25);c.quadraticCurveTo(x+a,y-h*.2,x+a,y+h);c.fill()}
 const altoLuce=()=>Math.round(clamp(VH*.27,120,230));
 function fondoLuce(c,w,h,col,fx_){   // rayos desde la cara, trama de puntos y un degradado del color del equipo al morado
@@ -1613,7 +1614,7 @@ function empiezaRed(){
   const li=red.sala.li;if(li){if(lig.fin){otraTemp(red.sala.fmt);red.sala.li=lig;mandaSala();pintaSala();return}sientaTodos();red.sala.largo=0}
   const d=donde(miId);if(!d)return;if(d[0]===1){red.sala.as.reverse();d[0]=0}     // quien crea la sala juega siempre de este lado
   yo.eq=0;yo.puesto=d[1];yo.nom=nombre();us=[yo];red.sala.as.forEach((q,e)=>q.forEach((id,i)=>{if(id&&id!==miId)us.push(persona(id,e,i))}));
-  red.ev=[];audio();S.dif=to&&tor.r===3?2:1;S.largo=red.sala.largo;S.parciales=[];vistas={};pisA='';nuevo(false,{tor:li?{r:nivL(),rv:rivL(),lig:1}:to&&sTor(),fmt:red.sala.fmt,red:'host',ros:red.sala.as.map(q=>{const v=[];q.forEach((id,i)=>{let k=id?red.sala.pj[id]??-1:-1;if(v.includes(k))k=-1;v.push(k)});return v})});us.forEach(u=>S.eq[u.eq].j[u.puesto].nom=u.nom);if(red.sala.en)abreEnt(red.sala.en.d,red.sala.en.r);publica();entraCancha();if(li)duelo(lig);if(ent)pintaEnt();
+  red.ev=[];audio();S.dif=to&&tor.r===3?2:1;S.largo=red.sala.largo;S.parciales=[];vistas={};pisA='';nuevo(false,{tor:li?{r:nivL(),rv:rivL(),lig:1}:to&&sTor(),fmt:red.sala.fmt,red:'host',ros:red.sala.as.map(q=>{const v=[];q.forEach((id,i)=>{let k=id?red.sala.pj[id]??-1:-1;if(v.includes(k))k=-1;v.push(k)});return v})});us.forEach(u=>S.eq[u.eq].j[u.puesto].nom=u.nom);if(red.sala.en)abreEnt(red.sala.en.d,red.sala.en.r);publica();entraCancha();if(li)duelo(txLiga(lig));else if(to)dueloTor();if(ent)pintaEnt();
 }
 function foto(){
   const J=p=>[num(p.x),num(p.y),num(p.z),num(p.vx,1),num(p.vy,1),num(p.vz,1),num(p.cara),POS.indexOf(p.pose),num(S.t-p.pt,1),num(p.caido),p.mano&&S.t<p.mano.h?1:0,p.man?num(p.man):0];
@@ -1644,7 +1645,7 @@ function llegaFoto(o){
   const w=o.w&&o.w[miId];if(!FMT[o.fmt])return;
   if(S.fin&&!o.fin)S.red=null;S.largo=o.lg?1:0;   // revancha
   if(S.red!=='cli'){ // empieza el partido para quien entró
-    const inv=!!(w&&w[0]);red.inv=inv;red.evV=o.ev.length?o.ev[o.ev.length-1][0]:0;yo.eq=0;yo.puesto=w?w[1]:0;us=[yo];audio();vistas={};pisA='';nuevo(false,{tor:Array.isArray(o.to)?{r:clamp(o.to[0]|0,0,3),rv:clamp(o.to[1]|0,1,RIV.length),te:o.to[2]?1:0,...(o.to[3]?{lig:1}:{})}:null,fmt:o.fmt,red:'cli',inv,un:red.sala&&red.sala.un,ros:o.ro&&(inv?[o.ro[1],o.ro[0]]:o.ro)});entraCancha();if(S.tor&&S.tor.lig&&o.t<2)duelo(red.sala&&red.sala.li);S.t=o.t}
+    const inv=!!(w&&w[0]);red.inv=inv;red.evV=o.ev.length?o.ev[o.ev.length-1][0]:0;yo.eq=0;yo.puesto=w?w[1]:0;us=[yo];audio();vistas={};pisA='';nuevo(false,{tor:Array.isArray(o.to)?{r:clamp(o.to[0]|0,0,3),rv:clamp(o.to[1]|0,1,RIV.length),te:o.to[2]?1:0,...(o.to[3]?{lig:1}:{})}:null,fmt:o.fmt,red:'cli',inv,un:red.sala&&red.sala.un,ros:o.ro&&(inv?[o.ro[1],o.ro[0]]:o.ro)});entraCancha();if(S.tor&&o.t<2){if(!S.tor.lig)dueloTor();else if(red.sala&&red.sala.li&&!red.sala.li.fin)duelo(txLiga(red.sala.li))}S.t=o.t}
   if(o.fmt!==S.fmt)return;
   const v=red.inv,s=v?-1:1,E=i=>S.eq[v?1-i:i],pj=q=>q?E(q[0]).j[q[1]]:null,pi=v?Math.PI:0;
   if(w){const r=performance.now()/1000-fin_(w[6]);if(!red.hay&&w[6]!==red.eco0&&w[6]&&r>0&&r<2){red.rtt+=(r-red.rtt)*.2;red.ms.h=Math.round(red.rtt*1000)}red.eco0=w[6];yo.puesto=w[1];if(!(suya(yo)&&plan.tipo==='ataque'&&ctl.aire)){mira.x=w[3];mira.y=w[4]}yo.def=w[5]}
@@ -2189,15 +2190,28 @@ document.querySelectorAll('.modo[data-f]').forEach(q=>q.onclick=()=>{if(pref.fmt
 mudo=pref.mudo;visteUni();$('eqn').value=pref.eqn||'';$('eqn').oninput=()=>{pref.eqn=corto_($('eqn').value);visteUni();guarda()};
 function ctls(){const t=tac(),f=t?[['Palanca','Mueve a tu jugador. En el aire, y al sacar, apunta'],['Al sacar','Normal, flotante o remate: mantén y suelta en el verde'],['Defensa','Recibir, Colocar y Bloquear. Si la pelota está lejos, Recibir se tira solo. Bloquear salta en cuanto lo tocas, y en el aire la palanca mueve tus manos a un lado'],['Ataque','Saltar: si estás en el aire cuando colocan, te la pasan directa. Rematar: un toque salta y otro toque le pega. Finta la deja caer detrás del bloqueo. Antes de que coloquen, Rematar pide la pelota']]:[['Flechas o WASD','Mueven a tu jugador. En el aire, y al sacar, apuntan'],['Z o J','Recibir, y tirarse si la pelota está lejos. Al sacar: saque normal'],['X o K','Colocar. En el ataque: finta'],['C o L','Saltar en el ataque. Al sacar: flotante'],['Espacio','Saltar, y otra vez para rematar; antes de que coloquen, pide la pelota. En defensa, salta a bloquear, y en el aire las flechas mueven tus manos. Al sacar: saque remate'],['1 a 4','Elegir a quién colocar'],['Esc','Pausa']];
   $('ctl').innerHTML=f.map(([a,c])=>`<dt>${a}</dt><dd>${c}</dd>`).join('')}
-function entraCancha(){ver('');$('duelo').hidden=true;pausa=false;red.corte=false;fx.conf=[];fx.txt=[];aviso('');hudMarca();camara();hudVivo();gira();$('salir').textContent=S.red?'Salir de la sala':S.his||tut&&tut.his?'Volver a la historia':'Salir al inicio';if(document.activeElement)document.activeElement.blur()}
-/* Presentación al empezar un partido de liga: los dos equipos frente a frente. El saque espera a que se vaya. */
-const DUELO=2.6;let dueT=0;
-function duelo(l){
-  if(!l||l.fin)return;const D=$('duelo');if(S.red!=='cli')ra.t0=S.t+DUELO-.4;
-  const q=(i,c)=>{const n=el('div',{className:c,style:'--e:'+S.eq[i].cam});n.innerHTML=`<svg viewBox="-21 -26 42 52" aria-hidden="true">${escudo(i?S.tor.rv:0,0,0)}</svg><b></b>`;n.lastChild.textContent=S.eq[i].nom;return n};
-  D.replaceChildren(q(1,'du a'),el('i',{textContent:'VS'}),q(0,'du b'),el('p',{textContent:`Liga, ${DIV[l.d]}. Jornada ${l.j+1} de 7`}));D.hidden=false;
-  clearTimeout(dueT);dueT=setTimeout(()=>{D.hidden=true},DUELO*1000);
+function entraCancha(){ver('');cierraDuelo();pausa=false;red.corte=false;fx.conf=[];fx.txt=[];aviso('');hudMarca();camara();hudVivo();gira();$('salir').textContent=S.red?'Salir de la sala':S.his||tut&&tut.his?'Volver a la historia':'Salir al inicio';if(document.activeElement)document.activeElement.blur()}
+/* Presentación al empezar un partido de liga o de torneo: los dos equipos frente a frente, cada uno con la cara de un jugador.
+   Los paneles entran de golpe, los nombres caen letra a letra, el VS pega y al final se abren y aparece la cancha. El saque espera. */
+const DUELO=3.7;let dueT=[];
+function cierraDuelo(){dueT.forEach(clearTimeout);dueT=[];$('duelo').hidden=true;$('duelo').replaceChildren()}
+function duelo(tx,oro){
+  cierraDuelo();const D=$('duelo'),k=Math.min(2,DPR);if(S.red!=='cli')ra.t0=S.t+DUELO-.7;
+  const panel=(i,c)=>{
+    const e=S.eq[i],n=el('div',{className:'du '+c,style:`--e:${e.cam};--o:${tono(e.cam,.55)}`}),nom=el('b',{});nom.setAttribute('aria-label',e.nom);let t=0;
+    for(const w of e.nom.split(' ')){const g_=el('span',{});for(const l of w){const x=el('u',{textContent:l});x.style.animationDelay=(.42+i*.12+t++*.035).toFixed(3)+'s';g_.append(x)}nom.append(g_,' ')}
+    n.innerHTML=`<div class="ret"></div><div class="vel"></div><div class="tx"><svg viewBox="-21 -26 42 52" aria-hidden="true">${escudo(i?S.tor.rv:0,0,0)}</svg></div>`;n.lastChild.append(nom);return n};
+  const A=panel(1,'a'),B=panel(0,'b'),vs=el('div',{className:'gol'});
+  vs.innerHTML='<em></em><em></em>'+Array.from({length:16},(_,i)=>`<s style="--g:${i*22.5+(i*37%11)}deg;--l:${26+i*29%24}vw;--w:${.03*(i%4)}s"></s>`).join('')+(oro?COPA:'')+'<i>VS</i>';
+  D.className=oro?'oro':'';D.replaceChildren(A,B,el('div',{className:'destello'}),vs,el('p',{textContent:tx}));D.hidden=false;
+  // las dos caras, una detrás de otra para no trabar el teléfono
+  const caras=[[0,B],[1,A]],pinta=()=>{const c=caras.shift();if(!c||D.hidden)return;const[i,n]=c,e=S.eq[i],p=!i&&yo.ctl||e.zon.slice().sort((a,b)=>b.atk-a.atk)[0],w=Math.min(VW,640),h=Math.min(w*1.05,VH*.56),fo=document.createElement('canvas');if(!p)return pinta();
+    fo.width=w*k;fo.height=h*k;fondoLuce(fo.getContext('2d'),fo.width,fo.height,e.cam,i?.7:.3);const pon=o=>{n.firstChild.replaceChildren(o);n.classList.add('ya');pinta()};
+    if(en3())R3.retrato({p,fondo:fo,lado:i?1:-1,J:LUJ,k:p.h/1.85*(S.n<6?1.3:1.14),ge:i?6:3,listo:pon});else{caraPlana(fo,e,p,i);pon(fo)}};
+  pinta();son_('salto');
+  dueT=[setTimeout(()=>son_('bloqueo'),380),setTimeout(()=>{son_('remate');if(oro)son_('publico')},860),setTimeout(()=>son_('salto'),(DUELO-.5)*1000),setTimeout(cierraDuelo,DUELO*1000)];
 }
+const txLiga=l=>`Liga, ${DIV[l.d]}. Jornada ${l.j+1} de 7`,dueloTor=()=>duelo('Torneo. '+(S.tor.te?'Tercer lugar':S.tor.r===3?'¡Gran final!':RON[S.tor.r]),S.tor.r===3);
 const elencoRival=()=>[0,1,2,3,4,5,6].sort(()=>Math.random()-.5).slice(0,FMT[pref.fmt].n);
 function empieza(q,rev,to){
   if(S.red==='host'){S.red=null;S.modo='demo';inicio(true);ver('sala');mandaSala();publica();pintaSala();return}
@@ -2205,8 +2219,8 @@ function empieza(q,rev,to){
   usaTor(TG);usaLig(LG);q=q&&q.eq?q:null;let lg=q?q.to===2:to==='lig';if(lg&&(!lig||lig.fin)){lg=false;q=null}if(lg||to==='lig')to=false;else if(q)to=!!q.to;if(to&&(!tor||tor.fin)){to=false;q=null}audio();if(q)pref.fmt=q.fmt;else if(lg)pref.fmt=lig.f;else if(to)pref.fmt=tor.f;S.dif=q?q.dif:lg?1:to?[0,1,1,2][tor.r]:pref.dif;S.largo=q?q.largo:lg?0:to?(tor.r===3?1:0):pref.largo;S.parciales=q?q.par:[];S.listo=false;vistas={};pisA='';
   yo.eq=0;yo.ayuda=AYUDA;yo.puesto=q?q.pu:he?pref.fmt==='seis'?HSIT[he.rol]:0:todoEq()?null:pref.fmt==='seis'?miPj():0;us=[yo];nuevo(false,{tor:lg?{r:nivL(),rv:rivL(),lig:1}:to&&sTor(),he,ros:q?q.ros:rev?rev:pref.fmt==='seis'?null:[[he?HSIT[he.rol]:miPj()],elencoRival()]});S.listo=true;
   if(q){S.set=q.set;S.saca=q.saca;S.saca0=q.saca0;S.eq.forEach((e,i)=>{const o=q.eq[i];e.pts=o.pts;e.sets=o.sets;e.orden=o.orden;e.j.forEach((p,k)=>Object.assign(p.est2,o.est[k]))});formar()}else borraPartido();
-  entraCancha();if(lg&&!q)duelo(lig)}
-function inicio(q){limpio();$('duelo').hidden=true;if(q!==true)cierraRed();S.parciales=[];S.red=null;nuevo(true);ver('ini');pausa=false;camara();ofrece();pintaIni()}
+  entraCancha();if(S.tor&&!q)lg?duelo(txLiga(lig)):dueloTor()}
+function inicio(q){limpio();cierraDuelo();if(q!==true)cierraRed();S.parciales=[];S.red=null;nuevo(true);ver('ini');pausa=false;camara();ofrece();pintaIni()}
 const irse=()=>{const h=S.his||tut&&tut.his;inicio();if(h)abreHis()};
 function pon(v){pausa=v&&!S.red;if(v)limpio();$('pau').hidden=!v;$('pauT').textContent=S.red?'Menú':'Pausa';$('son').textContent='Sonido: '+(mudo?'no':'sí');if(v)$('seguir').focus({preventScroll:true});else if(document.activeElement)document.activeElement.blur()}
 /* Tus números: se guardan en el teléfono. h = últimos partidos [hora, modo, rival, ganaste, marcador, ronda del torneo o -1, en línea]. */
