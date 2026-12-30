@@ -42,7 +42,7 @@ const C_=c=>({value:new T.Color(c)});
 /* tela(est,E,o,x) es el acabado común de los personajes */
 export function piel(tela,est,E,p,e,arena,num,ge,fino,cab=''){ge.value.set(...GES[0]);
   const lib=p.rol==='LIB',ac=lib?e.cam:e.id?e.lib||'#ffd23c':e.cam===e.sho&&e.lib||'#ffffff',m=tela(est,E,{map:TX[cab+'c'],...(fino&&TX[cab+'r']?{normalMap:TX[cab+'r'],normalScale:new T.Vector2(.9,.9)}:{})},{tinte:'mix(vec3(.86,.89,1.1),vec3(1.1,.92,.89),pi_)',k:'modelo'+(fino?1:0)+(cab?'c':'')}),b=m.onBeforeCompile,
-    u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uRaya:C_(ac),uNum:{value:num},uZon:{value:TX[cab+'z']},uArena:{value:arena?1:0},uDib:{value:p.cab&&!arena?1:0},uTen:{value:new T.Vector4(...new T.Color(p.ten||e.sho).toArray(),p.ten?1:0)},uGe:ge};
+    u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uRaya:C_(ac),uNum:{value:num},uZon:{value:TX[cab+'z']},uArena:{value:arena?1:0},uDib:{value:p.dib&&!arena?1:0},uTen:{value:new T.Vector4(...new T.Color(p.ten||e.sho).toArray(),p.ten?1:0)},uGe:ge};
   m.onBeforeCompile=s=>{b(s);Object.assign(s.uniforms,u);
     s.vertexShader='uniform vec4 uGe;varying vec3 vR;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vR=position;if(position.z>1.6&&position.x>.03){float ay=abs(position.y),z=position.z,sy=sign(position.y);      // gestos: cejas, comisuras y mandíbula
@@ -56,11 +56,14 @@ vR=position;if(position.z>1.6&&position.x>.03){float ay=abs(position.y),z=positi
     if(vMapUv.x<-.5){c=uPiel*.8;pi_=1.;}else{
       vec3 te=z>1.017||abs(vR.y)>.3?uCam:z>.72?uSho:uCam;
       if(uArena>.5&&z<.72){zo.b+=zo.r+zo.g;zo.r=zo.g=0.;tx=mix(tx,vec3(.577,.356,.258)*mix(1.,d_,.25),smoothstep(.62,.55,z));}
-      if(uDib>.5){float ay=abs(vR.y);      // uniforme de los dibujos: cuello en V, medias cortas y blancas, sin franja en la cintura
+      ${cab?'':`if(uDib>.5){float ay=abs(vR.y);      // uniforme de los dibujos: cuello en V, medias cortas y blancas, sin franja en la cintura
         if(z<.8&&z>.125&&zo.b>.01)tx=mix(vec3(.577,.356,.258)*mix(1.,d_,.4),tx,smoothstep(.6,.8,z));
         if(z<.62){float me=smoothstep(.232,.238,z);if(z>.13){zo.g=0.;zo.r=max(zo.r,1.-zo.b);zo.b=mix(0.,1.,me);zo.r=1.-me;te=vec3(.8)*(1.-.12*smoothstep(.222,.226,z));tx=mix(tx,vec3(.577,.356,.258)*mix(1.,d_,.4),me);}}
         else if(z>.95&&z<1.09&&ay<.25)zo.g=0.,zo.r=max(zo.r,1.-zo.b);
-        if(vR.x>0.&&z>1.46&&z<1.6&&ay<.09){float v=(z-1.487-ay*.95)*.72,f=fwidth(v)+.0004,en=smoothstep(-f,f,v+.013),de=smoothstep(-f,f,v);if(z<1.545+ay*.35||zo.g>.2||de>.5){zo.g=mix(zo.g*step(1.52+ay*.3,z)*0.,1.,en);zo.r=1.-en;zo.g*=1.-de;zo.b=max(de,zo.b*step(zo.r,.5));tx=mix(tx,vec3(.577,.356,.258)*.93,de);}}}
+      }
+      // cuello en V: una sola línea desde el pecho hasta donde nace el cuello, y de ahí hacia atrás el ribete de siempre
+      if(vR.x>-.012&&z>1.44&&z<1.625&&abs(vR.y)<.115){float ay=abs(vR.y),v=(z-1.492-sqrt(ay*ay+.00001)*1.17)*.65,f=fwidth(v)*.7+.0003,en=smoothstep(-f,f,v+.0125),de=smoothstep(-f,f,v),q=smoothstep(-.012,.004,vR.x);vec3 n=vec3(1.-en,en*(1.-de),de);
+        tx=mix(tx,vec3(.577,.356,.258)*mix(1.,d_,.35),de*q);zo=mix(zo,n,q);}`}
       if(z>1.03&&abs(vR.y)<.19){vec2 q=vR.x<0.?vec2(.5-vR.y/.31,(z-1.225)/.31):vec2(.5+vR.y/.19,(z-1.27)/.19);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 n=texture2D(uNum,q);te=mix(te,n.rgb/max(n.a,.001),n.a);}}
       d_=mix(1.,d_,.55);c=mix(c,tx*pl,zo.b);c=mix(c,max(te,vec3(.018,.019,.025))*d_,zo.r);c=mix(c,uRaya*d_,zo.g);pi_=zo.b;
       if(z<.125){float r_=smoothstep(.03,.12,tx.r-max(tx.g,tx.b));c=mix(c,uCam*(.55+tx.r*1.6),r_);if(uTen.a>.5){float l=dot(tx,vec3(.3,.59,.11));r_=smoothstep(.075,.13,tx.r-max(tx.g,tx.b))*smoothstep(.03,.05,z);c=mix(mix(uTen.rgb*(.35+l*1.1),uRaya*(.6+l),r_),vec3(.75)*l*1.2,smoothstep(.026,.022,z));}}
