@@ -1345,34 +1345,42 @@ function caida(){
 const rep={on:false,buf:[],k:-1,ult:-9,t:0,fin:0,cx:0,cy:0,z:1,u:0,voz:[],to:null,n:0},RC=['x','y','z','vx','vy','vz','fase','cara','pose','pt','aire','caido','mano','man'];
 function repGraba(){
   if(S.modo!=='juego'||S.red||tut||ent||pref.rep===0||pausa)return;const B=rep.buf,l=B[B.length-1];if(l&&S.t<l.t)B.length=0;else if(l&&S.t-l.t<.02)return;
-  B.push({t:S.t,b:[b.x,b.y,b.z,b.vx,b.vy,b.vz,b.rot],en:b.en,o:{...onda},p:S.eq.map(e=>e.j.map(p=>RC.map(k=>p[k])))});while(B.length&&S.t-B[0].t>3)B.shift()}
-/* Tomas de la repetición. Cada una dice dónde se pone la cámara: w es el lado de quien ganó el punto, y la jugada. Solo en 3D: en 2D se repite desde tu lado. */
+  B.push({t:S.t,b:[b.x,b.y,b.z,b.vx,b.vy,b.vz,b.rot],en:b.en,o:{...onda},p:S.eq.map(e=>e.j.map(p=>RC.map(k=>p[k])))});while(B.length&&S.t-B[0].t>5)B.shift()}
+/* Tomas de la repetición. La jugada pasa una sola vez y la cámara corta en el momento: justo antes del golpe y, si la pelota vuela un rato, otra vez en el aire.
+   Cada toma dice dónde se pone la cámara: w es el lado de quien ganó el punto. Solo en 3D: en 2D se repite desde tu lado. */
 const TOM={
- grada:{t:'Desde la grada',f:.95,c:(w,y)=>[w*1.6,GRL*(S.fmt==='tres'?W+3.4:W+7),S.fmt==='tres'?4.2:4.6]},
- rival:{t:'Desde la cancha rival',f:.95,c:(w,y)=>[-w*(L+2.6),y*.35,3.1]},
- net:{t:'Junto a la net',f:.74,c:(w,y)=>[w*-1.7,(y>0?-1:1)*(W+.2),3.6]}},GRL=1,TOMS=[['grada','rival'],['rival','net'],['grada','net'],['net','rival']];
+ atras:{f:.95,c:(w,y)=>[w*(L+2.4),y*.35,3]},
+ frente:{f:.95,c:(w,y)=>[-w*(L+2.6),y*.35,3.1]},
+ derecha:{f:.95,c:(w,y)=>[w*1.6,W+(S.fmt==='tres'?3.4:7),S.fmt==='tres'?4.2:4.6]},
+ izquierda:{f:.95,c:(w,y)=>[w*1.6,-W-(S.fmt==='tres'?3.4:7),S.fmt==='tres'?4.2:4.6]},
+ net:{f:.74,c:(w,y)=>[w*-1.7,(y>0?-1:1)*(W+.2),3.6]},
+ alta:{f:.9,c:(w,y)=>[w*4.6,y*.5,8.4]},
+ piso:{f:.8,c:(w,y)=>[-w*4.6,y>0?y-2.6:y+2.6,.75]}},
+ TOMS=[['atras','derecha','frente'],['frente','atras','alta'],['izquierda','piso','atras'],['alta','net','derecha'],['atras','frente','izquierda'],['derecha','piso','alta'],['piso','izquierda','frente'],['frente','net','atras']];
 function camA(C,T,F){const n=v=>{const l=hyp(...v)||1;return v.map(q=>q/l)},f=n([T[0]-C[0],T[1]-C[1],T[2]-C[2]]),r=n([f[1],-f[0],0]),u=[r[1]*f[2],-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];return{C,f,r,u,F,cx:VW/2,cy:VH*.47,ver:true,ret:cam.ret}}
-function repToma(){const q=TOM[rep.to[rep.n]];rep.t=rep.ini=Math.max(rep.buf[0].t,ra.tf-(rep.n?1.05:1.35));rep.C=null;rep.foco=0;if(q){const h=rep.h,f=rep.buf.find(f=>f.t>=h.tg)||rep.buf[rep.buf.length-1];rep.y=f.p[h.s<0?0:1][h.i][1]}      // la cámara se coloca según dónde le pegó
-  $('repe').firstElementChild.textContent=q?q.t:'Repetición'}
+function repToma(){const h=rep.h,f=rep.buf.find(f=>f.t>=h.tg)||rep.buf[rep.buf.length-1];rep.C=null;rep.foco=0;rep.y=f.p[h.s<0?0:1][h.i][1];rep.t0=rep.t}      // la cámara se coloca según dónde le pegó
 function repToca(){            // ¿este punto merece repetirse?
   if(rep.on||S.modo!=='juego'||S.red||tut||ent||pref.rep===0||ra.fase!=='muerta'||S.fin||rep.buf.length<20)return;
   const n=S.hist.length,d=S.t-ra.tf;if(rep.k===n||d<(ra.finSet?1.7:1.62))return;rep.k=n;
   const of=ra.blq&&ra.blq.e===ra.gana?ra.blq:ra.ofe,bon=of&&of.e===ra.gana&&/remate|bloqueo|Bloqueo|As |Finta/.test(ra.txt);
   if(!bon||!(ra.finSet||n-rep.ult>=4&&(ra.golpes>=8||of.tipo==='bloqueo'||of.p.u)))return;
-  rep.ult=n;rep.t=Math.max(rep.buf[0].t,ra.tf-1.35);rep.ini=rep.t;rep.fin=ra.tf+.22;rep.on=true;rep.z=1;rep.w=ra.gana?ra.gana.s:-1;rep.h=of.p;if(!rep.voz.some(v=>v.p===of.p&&v.t>ra.tf-1.3))rep.voz.push({t:of.p.tg,p:of.p,s:unoDe(of.tipo==='bloqueo'?GRB:GRR)});rep.to=en3()?TOMS[(rep.vez=(rep.vez??Math.floor(Math.random()*4))+1)%4]:[''];rep.n=0;repToma();rep.u=performance.now();rep.foco=0;document.body.classList.add('repe');son_('susto',.5)}
+  rep.ult=n;rep.t=Math.max(rep.buf[0].t,ra.tf-1.35);rep.ini=rep.t;rep.fin=ra.tf+.22;rep.on=true;rep.z=1;rep.w=ra.gana?ra.gana.s:-1;rep.h=of.p;if(!rep.voz.some(v=>v.p===of.p&&v.t>ra.tf-1.3))rep.voz.push({t:of.p.tg,p:of.p,s:unoDe(of.tipo==='bloqueo'?GRB:GRR)});rep.n=0;rep.t=rep.ini=Math.max(rep.buf[0].t,Math.min(ra.tf-1.35,of.p.tg-.6));
+  {const c=clamp(of.p.tg-.1,rep.ini+.35,rep.fin-.4),q=(of.p.tg+ra.tf)/2+.05;rep.cor=[c];if(rep.fin-q>.32&&q-c>.32)rep.cor.push(q)}
+  rep.to=en3()?TOMS[rep.vez=((rep.vez??Math.floor(Math.random()*8))+1+Math.floor(Math.random()*3))%8]:[''];repToma();rep.u=performance.now();rep.foco=0;document.body.classList.add('repe');son_('susto',.5)}
 function repCorta(){if(!rep.on)return;rep.on=false;document.body.classList.remove('repe')}
 function repDibuja(dt){
-  rep.t+=dt*(rep.to.length<2?rep.t-rep.ini<.35?.62:.36:rep.n?.4:.66);if(rep.t>=rep.fin&&rep.n<rep.to.length-1){rep.n++;repToma()}if(rep.t>=rep.fin||rep.buf.length<2){repCorta();return dibuja(dt)}
+  {const h=rep.t-rep.h.tg;rep.t+=dt*(h>-.22&&h<.3?.32:rep.t>rep.fin-.45?.45:.72)}      // lento en el golpe y al caer; lo demás, con ritmo
+  if(rep.n<rep.to.length-1&&rep.t>=rep.cor[rep.n]){rep.n++;repToma()}if(rep.t>=rep.fin||rep.buf.length<2){repCorta();return dibuja(dt)}
   const B=rep.buf;let i=1;while(i<B.length-1&&B[i].t<rep.t)i++;const q=B[i],a=B[i-1],k=clamp((rep.t-a.t)/(q.t-a.t||1),0,1),js=S.eq.map(e=>e.j);
   const v={t:S.t,b:{...b},o:{...onda},cam,f:ra.fase,tx:fx.txt,co:fx.conf,p:js.map(j=>j.map(p=>RC.map(c=>p[c])))};
   S.t=rep.t;Object.assign(onda,q.o);['x','y','z','vx','vy','vz','rot'].forEach((c,n)=>b[c]=lerp(a.b[n],q.b[n],k));b.en=q.en;ra.fase='juego';fx.conf=[];
-  fx.txt=rep.voz.filter(v=>rep.t>=v.t&&rep.t<v.t+.62).map(v=>({p:v.p,s:v.s,gr:1,rep:1,d:9,t:rep.t-v.t}));      // lo que gritaron, en su momento
+  fx.txt=rep.voz.filter(v=>rep.t>=v.t&&rep.t<v.t+.62).slice(-1).map(v=>({p:v.p,s:v.s,gr:1,rep:1,d:9,t:rep.t-v.t}));      // lo que gritaron, en su momento
   js.forEach((j,e)=>j.forEach((p,n)=>RC.forEach((c,m)=>{const x=a.p[e][n][m],y=q.p[e][n][m];p[c]=m<7?lerp(x,y,k):y})));
   const to=TOM[rep.to[rep.n]];
   if(to){      // apunta entre quien hizo la jugada y la pelota, y abre lo justo para que quepan los dos
     const h=rep.h,A=[h.x,h.y,1.05+h.z*.8],B=[b.x,b.y,b.z],q=clamp((rep.t-h.tg)*3,0,1),T=A.map((v,i)=>lerp(v,B[i],.4+.2*q)),m=rep.C?1-Math.exp(-dt*7):1;
     rep.C??=[...T];T.forEach((v,i)=>rep.C[i]+=(v-rep.C[i])*m);const C=to.c(rep.w,rep.y);cam=camA(C,rep.C,1);let an=.01,al=.01;for(const v of[[h.x,h.y,h.z],[h.x,h.y,h.z+2.4],B]){const s=P(...v);an=Math.max(an,Math.abs(s.x-VW/2));al=Math.max(al,Math.abs(s.y-VH*.47))}
-    const F=clamp(Math.min(VW*.33/an,VH*.3/al),VH*.5,VH*to.f*1.25);rep.F=m===1?F:rep.F+(F-rep.F)*m;cam.F=rep.F}
+    const F=clamp(Math.min(VW*.33/an,VH*.3/al),VH*.5,VH*to.f*1.25);rep.F=m===1?F:rep.F+(F-rep.F)*m;cam.F=rep.F*(1+Math.min(.12,(rep.t-rep.t0)*.16))}      // se arrima un poquito mientras dura la toma
   else{rep.z+=(1.5-rep.z)*Math.min(1,dt*3);cam={...cam,F:cam.F*rep.z};const s=P(b.x*.75,b.y*.8,b.z*.5+.6),X=VW/2-s.x,Y=VH*.46-s.y,w=rep.foco?Math.min(1,dt*4):1;rep.foco=1;rep.cx+=(X-rep.cx)*w;rep.cy+=(Y-rep.cy)*w;cam.cx+=rep.cx;cam.cy+=rep.cy;}
   dibuja(dt*.4);
   S.t=v.t;Object.assign(b,v.b);Object.assign(onda,v.o);cam=v.cam;ra.fase=v.f;fx.txt=v.tx;fx.conf=v.co;js.forEach((j,e)=>j.forEach((p,n)=>RC.forEach((c,m)=>p[c]=v.p[e][n][m])))}
