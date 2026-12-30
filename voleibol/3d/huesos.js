@@ -25,13 +25,15 @@ export function huesos(J,mira=[0,0],punta=0){
   const ho=J.hom||.185,hi=add(add(c,ih,ho),up,-.03),hd=add(add(c,ih,-ho),up,-.03),ci=add(h,iz,.085),cd=add(h,iz,-.085);
   const pie=q=>{const r=L(q);return[r[0],r[1],r[2]+TOB]};
   const[ki,fi]=dobla(ci,pie(J.pi),.47,add(add([0,0,0],fr,1),iz,.12)),[kd,fd]=dobla(cd,pie(J.pd),.47,add(add([0,0,0],fr,1),iz,-.12));
-  const ab=J.ab||[0,0],qi=L(J.i),qd=L(J.d),[ei,mi]=dobla(hi,qi,BR,codo(hi,qi,1,fh,ih,ab[0]),AB),[ed,md]=dobla(hd,qd,BR,codo(hd,qd,-1,fh,ih,ab[1]),AB);
+  const ab=J.ab||[0,0],qi=L(J.i),qd=L(J.d),// brazos a la medida del dibujo: más cortos colgando, y completos al alcanzar la pelota arriba
+    bz=q=>J.bz?J.bz+(1-J.bz)*sua(0,.3,q[2]-hi[2]):1,fi_=bz(qi),fd_=bz(qd),[ei,mi]=dobla(hi,qi,BR*fi_,codo(hi,qi,1,fh,ih,ab[0]),AB*fi_),[ed,md]=dobla(hd,qd,BR*fd_,codo(hd,qd,-1,fh,ih,ab[1]),AB*fd_);
   const o=[[...ejes(up,fr),h],[...ejes(up,fh),c]];
   // cabeza: más derecha que el tronco, y mirando hacia donde le digan
   const cu=uni(add(up,[0,0,1],1.1)),[gy,gp]=mira,cg=Math.cos(gy),sg=Math.sin(gy),ic=[0,1,0],f0=uni(cruz(ic,cu)),fz=uni(add(add(add([0,0,0],f0,cg),ic,sg),cu,gp));
   const cx=ejes(uni(add(cu,fz,-dot(cu,fz))),fz);o.push([...cx,add(add(c,up,.1),cu,.105)]);
   const lim=(a,k,m)=>{const n=uni(cruz(sub(k,a),sub(m,k)));return[[...ejes(sub(k,a),n),a],[...ejes(sub(m,k),n),k]]};
   const[bi,ai]=lim(hi,ei,mi),[bd,ad]=lim(hd,ed,md),[ui,si]=lim(ci,ki,fi),[ud,sd]=lim(cd,kd,fd);
+  if(J.bz)for(const[b,f]of[[bi,fi_],[ai,fi_],[bd,fd_],[ad,fd_]])b[1]=b[1].map(v=>v*f);
   o.push(bi,bd,ai,ad,ui,ud,si,sd);
   const pu=J.pu||[0,0];for(const[f,s,g]of[[fi,si,pu[0]],[fd,sd,pu[1]]]){if(Math.abs(g)>.01){o.push([...ejes([Math.cos(g),0,-Math.sin(g)],[Math.sin(g),0,Math.cos(g)]),f]);continue}const pl=[1,0,0],ab=uni(s[1]),y=uni(add([fr[0],fr[1],0],ab,punta));o.push([...ejes(punta?y:pl[0]*fr[0]>=0?uni([Math.max(.2,fr[0]),0,punta?0:0]):[1,0,0],[0,0,1]),f])}
   return o}
@@ -43,10 +45,11 @@ export const MANO={ny:.092,fa:.036};         // dónde empiezan los dedos y a qu
 const eje=(h,p)=>[0,1,2].map(i=>h[3][i]+h[0][i]*p[0]+h[1][i]*p[1]+h[2][i]*p[2]);
 const giraY=([X,Y,Z],a,O)=>{const c=Math.cos(a),s=Math.sin(a);return[add(add([0,0,0],X,c),Z,-s),Y,add(add([0,0,0],X,s),Z,c),O]};
 const giraZ=([X,Y,Z],a,O)=>{const c=Math.cos(a),s=Math.sin(a);return[add(add([0,0,0],X,c),Y,s),add(add([0,0,0],X,-s),Y,c),Z,O]};
-export function manos(H,ma,g=1){
+export function manos(H,ma,g=1,suel){
   const r=[];for(let l=0;l<2;l++){const[t,c,ci=c,mu=0]=ma[l],F=H[5+l],gi=t?Math.atan2(dot(t,F[2]),-dot(t,F[0])):0,m=giraZ(giraY(F,gi,eje(F,[0,AB,0])),mu,eje(F,[0,AB,0]));r.push(m);
     for(const k of[c,ci]){const d=giraZ(m,k,eje(m,[0,MANO.ny*g,0]));r.push(d,giraZ(d,k*1.15,eje(d,[0,MANO.fa*g,0])))}}
+  if(suel)for(let l=0;l<2;l++){const c=ma[l][1],m=r[l*5];for(const e of[.1,.2]){const k=c+e*Math.min(1,Math.abs(c)*1.6+.25),d=giraZ(m,k,eje(m,[0,MANO.ny*g,0]));suel.push(d,giraZ(d,k*1.15,eje(d,[0,MANO.fa*g,0])))}}      // anular y meñique, cada uno un poco más cerrado
   return r}
 // cómo van las manos si la pose no lo dice: abiertas y de frente cuando están arriba, juntas al recibir, sueltas a los lados
 export function agarre(J){const j=sua(.24,.1,Math.hypot(J.i[0]-J.d[0],J.i[1]-J.d[1],J.i[2]-J.d[2]))*sua(1.5,1.2,J.i[2]);
-  return['i','d'].map((k,l)=>{if(J.m&&J.m[l])return J.m[l];const u=sua(J.c[2]-.1,J.c[2]+.22,J[k][2]);return[[u+.12,(l?1:-1)*(1-u*.75),-.1*u],.42-.3*u+.75*j,.3-.2*u+.85*j,0]})}
+  return['i','d'].map((k,l)=>{if(J.m&&J.m[l])return J.m[l];const u=sua(J.c[2]-.1,J.c[2]+.22,J[k][2]);return[[u+.12,(l?1:-1)*(1-u*.75),-.1*u],.5-.38*u+.67*j,.3-.2*u+.85*j,0]})}

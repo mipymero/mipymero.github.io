@@ -5,7 +5,7 @@ workers_dev = true
 preview_urls = false
 # el juego viaja dentro del propio Worker
 [build]
-command = "cp ../index.html pagina.txt && cp ../juego.js juego.txt && cp ../tres.js tres.txt && cp ../intro_rl.js intro.txt && cp ../app.webmanifest manifiesto.txt && cp ../icono-180.png i180.bin && cp ../icono-192.png i192.bin && cp ../icono-512.png i512.bin && cp ../icono-m512.png im512.bin"
+command = "cp ../index.html pagina.txt && cp ../juego.js juego.txt && cp ../tres.js tres.txt && cp ../intro_rl.js intro.txt && cp ../app.webmanifest manifiesto.txt && cp ../icono-180.png i180.bin && cp ../icono-192.png i192.bin && cp ../icono-512.png i512.bin && cp ../icono-m512.png im512.bin && for k in llega ruego capitan bruno; do cp ../dibujos/$k.webp d-$k.bin; done"
 [[durable_objects.bindings]]
 name = "SALAS"
 class_name = "Sala"

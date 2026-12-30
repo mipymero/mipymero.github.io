@@ -91,8 +91,8 @@ export function pelo(est){
       for(let i=0;i<n;i++){const a=i/(n-1)*Math.PI,x=-Math.cos(a)*W,y=Math.sin(a)*W*gr;p.push(C.x+A.x*x+N.x*y,C.y+A.y*x+N.y*y,C.z+A.z*x+N.z*y);const z=(k0+(k1-k0)*t)*(i===0||i===n-1?.8:1);c.push(z,z,z)}}
     for(let j=0;j<m;j++)for(let i=0;i<n-1;i++){const a=j*n+i;ix.push(a,a+n,a+1,a+1,a+n,a+n+1)}
     const e=new BufferGeometry();e.setAttribute('position',new Float32BufferAttribute(p,3));e.setAttribute('color',new Float32BufferAttribute(c,3));e.setIndex(ix);e.computeVertexNormals();g.push(e)};
-  if(est===10)g.push(oscu(casco(1.034),.9));
-  else if(est===11||est===12)mechones(g,r,oscu,est===12);
+  if(est===10)g.push(oscu(casco(1.018),.95));
+  else if(est>=11)mechones(g,r,oscu,est===12);
   else if(est===2){                 // rizos: resortes cortos, apretados a los lados y con volumen arriba
     g.push(oscu(casco(1.05),.5));
     for(let i=0;i<104;i++){const e=Math.asin(1-(i+.5)/104*1.34),a=i*2.39996,ca=Math.cos(a);if(e<linea(ca)+.02)continue;const al=suav(.15,.9,e),n=V(ca*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),o=V(...forma(a,Math.PI/2-e,1.03+.05*al)),u=V(r()-.5,r()-.5,r()-.5).cross(n).normalize(),v=n.clone().cross(u),

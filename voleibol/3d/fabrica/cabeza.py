@@ -34,6 +34,17 @@ C=open(AQ+'/../modelo/cuerpo.bin','rb').read();nj=struct.unpack('<I',C[:4])[0];I
 def corte(P,z):q=P[abs(P[:,2]-z)<.02];return q[:,0].min(),q[:,0].max(),q[:,1].min(),q[:,1].max()
 print('escala',ESC);[print(z,'juego',np.round(corte(PO,z),3),'nuevo',np.round(corte(V,z),3)) for z in(1.8,1.77,1.6)]
 V[:,1]-=sum(corte(V,1.79)[2:])/2;V[:,0]+=sum(corte(PO,1.79)[:2])/2-sum(corte(V,1.79)[:2])/2
+# otra persona a partir de la misma cabeza: quij (ancho de la mandíbula), corta (alto de la cara de los ojos abajo), ojox (tamaño de los ojos), nariz (ancho), cachete
+if 'corta' in op:k_=float(op['corta']);q_=V[:,2]<1.733;V[q_,2]=1.733+(V[q_,2]-1.733)*np.where(V[q_,2]>1.6,k_,1)-np.where(V[q_,2]>1.6,0,(1-k_)*0)
+if 'quij' in op:k_=float(op['quij']);V[:,1]*=1+(k_-1)*su(1.70,1.63,V[:,2])*su(-.06,.0,V[:,0])*su(1.585,1.6,V[:,2])
+if 'cachete' in op:V[:,1]*=1+(float(op['cachete'])-1)*np.exp(-((V[:,2]-1.69)/.022)**2)*su(-.02,.03,V[:,0])
+if 'nariz' in op:V[:,1]*=1+(float(op['nariz'])-1)*np.exp(-((V[:,2]-1.688)/.016)**2)*su(.024,.016,abs(V[:,1]))*su(.04,.06,V[:,0])
+if 'boca' in op:q_=su(.05,.03,abs(V[:,1]))*np.exp(-((V[:,2]-1.655)/.013)**2)*su(.03,.05,V[:,0]);V[:,2]+=(V[:,2]-1.655)*(float(op['boca'])-1)*q_
+if 'sonrie' in op:ay_=abs(V[:,1]);q_=np.exp(-((ay_-.027)/.013)**2-((V[:,2]-1.655)/.014)**2)*su(.0,.03,V[:,0]);V[:,2]+=float(op['sonrie'])*q_;V[:,1]+=np.sign(V[:,1])*abs(float(op['sonrie']))*.6*q_
+if 'ceja' in op:ay_=abs(V[:,1]);V[:,2]+=float(op['ceja'])*(1-ay_/.042).clip(-1,1)*np.exp(-((V[:,2]-1.752)/.012)**2)*su(.0,.03,V[:,0])      # positivo: cejas abiertas; negativo: más ceñudo
+if 'ojox' in op:
+    for s_ in(1,-1):
+        d_=np.hypot((V[:,1]-s_*.034)/1.25,V[:,2]-1.732);q_=(float(op['ojox'])-1)*su(.026,.008,d_)*su(.02,.04,V[:,0]);V[:,1]+=(V[:,1]-s_*.034)*q_*.5;V[:,2]+=(V[:,2]-1.732)*q_
 if 'fino' in op:      # mandíbula en punta y cuello más delgado, como en los dibujos
     k_=float(op['fino']);a_=1-k_*su(1.69,1.605,V[:,2])*su(-.05,.03,V[:,0]);V[:,1]*=a_;c_=float(op.get('cuellof',.12));f_=1-c_*su(1.655,1.615,V[:,2])*su(.045,.0,V[:,0])*su(1.555,1.585,V[:,2]);V[:,1]*=f_
 if 'orejas' in op:      # orejas grandes: se acercan a la cabeza y se achican
@@ -86,7 +97,7 @@ for t,(a,b_,c) in enumerate(f):
 yy,xx=np.where(tri>=0);t=tri[yy,xx];l=bA[yy,xx].astype(np.float64);mz=lambda A:(A[f[t]]*l[:,:,None]).sum(1);Pp=mz(P);Np=no(mz(N))
 r=np.random.default_rng(3);ar=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1);M=2500000;k=r.choice(len(F),M,p=ar/ar.sum());a,b_=r.random(M),r.random(M);mk=a+b_>1;a[mk],b_[mk]=1-a[mk],1-b_[mk];w=np.stack([1-a-b_,a,b_],1)[:,:,None]
 D=(V[F[k]]*w).sum(1);DN=no((NN[F[k]]*w).sum(1));tu=(T[F[k]]*w).sum(1);h_,w_=TEX.shape[:2];DC=TEX[(tu[:,1]%1*h_).astype(int).clip(0,h_-1),(tu[:,0]%1*w_).astype(int).clip(0,w_-1)].astype(np.float64)
-if PT:      # la cara de la foto, puesta encima siguiendo los puntos de referencia; lo demás, piel limpia con solo las sombras chicas del original
+if PT and 'foto' in op:      # la cara de la foto, puesta encima siguiendo los puntos de referencia; lo demás, piel limpia con solo las sombras chicas del original
     from scipy.interpolate import RBFInterpolator
     from scipy.ndimage import gaussian_filter as gf
     FO_=np.asarray(Image.open(op['foto']).convert('RGB')).astype(float);hf,wf=FO_.shape[:2];lu=FO_@[.3,.59,.11];mm=np.median(FO_[(lu>150)&(FO_[:,:,0]-FO_[:,:,2]>50)],0);lm=mm@[.3,.59,.11];pb=(FO_[:,:,0]-FO_[:,:,2]>45)&(lu>lm*.72)
@@ -106,7 +117,7 @@ tt,bt=Tt[t],Bt[t];tt=no(tt-Np*(tt*Np).sum(1,keepdims=True));bt=no(bt-Np*(bt*Np).
 X,Y,z=Pp.T;ay=abs(Y);li=lambda c:np.where(c<=10.3,c/255/12.92,((np.maximum(c,0)/255+.055)/1.055)**2.4);sr=lambda c:np.where(c<.0031,c*12.92,1.055*np.maximum(c,1e-6)**(1/2.4)-.055)*255
 fr=(X>.03);sat=(CO.max(1)-CO.min(1))/np.maximum(CO.max(1),1);med=np.median(CO[(z>1.77)|((X<0)&(z>1.62))],0);print('piel',med)
 osc=su(.74,.6,CO@[.3,.59,.11]/(med@[.3,.59,.11]));ojo=fr&(abs(z-1.733)<.0135)&(ay>.008)&(ay<.062);cej=fr&(z>1.735)&(z<1.772)&(ay<.072)
-if PT:osc=su(.5,.32,CO@[.3,.59,.11]/(med@[.3,.59,.11]))      # la foto ya viene limpia: ceja es solo lo muy oscuro
+if PT and 'foto' in op:osc=su(.5,.32,CO@[.3,.59,.11]/(med@[.3,.59,.11]))      # la foto ya viene limpia: ceja es solo lo muy oscuro
 
 bl=su(.3,.2,sat)*su(75,105,CO.max(1));pi_=np.ones(len(z));pi_[ojo]=(1-np.maximum(bl,osc))[ojo];pi_[cej]=np.minimum(pi_,1-osc)[cej]
 abajo=su(1.6,1.56,z)[:,None];CO=CO*(1-abajo)+med*abajo;pi_=np.maximum(pi_,abajo[:,0])

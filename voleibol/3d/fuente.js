@@ -37,7 +37,7 @@ export function arranca(){
   /* Viñeta de cerca de un jugador: se dibuja una sola vez, sola con su fondo, y se copia a un canvas normal. */
   let foto=null;const m0=new T.Matrix4(),p0=new T.Matrix4();
   function retrata({p,fondo,lado,J,k,ge,listo}){
-    const q=js.get(p);if(!q)return;m0.copy(cam.matrixWorld);p0.copy(cam.projectionMatrix);
+    const q=js.get(p);if(!q)return;q.linea(true);m0.copy(cam.matrixWorld);p0.copy(cam.projectionMatrix);
     const A=fondo.width/fondo.height,H=Math.min(h,Math.round(w/A)),X=p.x,Y=p.y,z=J.c[2]*k+.27*k,C=[X+2.1,Y+lado*.62,z-.16],l=Math.hypot(2.1,.62,.1),f=[-2.1/l,-lado*.62/l,.1/l],rl=Math.hypot(f[1],f[0]),d=[f[1]/rl,-f[0]/rl,0],u=[d[1]*f[2],-d[0]*f[2],d[0]*f[1]-d[1]*f[0]];
     const F=.56*H*l/(.4*k),cx=w*(lado>0?.7:.3),cy=H*.47,n=.3,g=40;
     const vis=esc.children.map(o=>[o,o.visible]),fo=esc.background,ni=esc.fog,luz=[];for(const o of esc.children){if(!o.isLight&&o!==q.g)o.visible=false;if(o.isDirectionalLight){luz.push([o,o.position.clone(),o.target.position.clone()]);if(luz.length===1){o.position.set(X+3,Y-lado*2.4,z+2.6);o.target.position.set(X,Y,z);o.target.updateMatrixWorld()}}}
@@ -69,6 +69,7 @@ export function arranca(){
       // la misma cámara que usa el juego para apuntar y dibujar guías
       if(libre)c=libre(VW,VH);const n=c.n||1.5,f=c.lejos||420,F=c.F,m=cam.matrixWorld;m.set(c.r[0],c.u[0],-c.f[0],c.C[0],c.r[1],c.u[1],-c.f[1],c.C[1],c.r[2],c.u[2],-c.f[2],c.C[2],0,0,0,1);cam.matrix.copy(m);cam.matrixWorldInverse.copy(m).invert();
       cam.projectionMatrix.set(2*F/VW,0,1-2*(c.cx+sx)/VW,0,0,2*F/VH,2*(c.cy+sy)/VH-1,0,0,0,-(f+n)/(f-n),-2*f*n/(f-n),0,0,-1,0);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();if(mundo.techo)mundo.techo.visible=c.C[2]<6.8;
+      js.forEach(q=>{const e=q.g.children.length&&q.p,o=c.C;q.linea(F*.25/Math.max(1,Math.hypot(e.x-o[0],e.y-o[1],e.z+1.6-o[2]))>42)});
       if(foto){const f_=foto;foto=null;retrata(f_);cam.matrixWorld.copy(m0);cam.matrix.copy(m0);cam.matrixWorldInverse.copy(m0).invert();cam.projectionMatrix.copy(p0);cam.projectionMatrixInverse.copy(p0).invert()}
       r.render(esc,cam);
       // cuadros por segundo de verdad, solo jugando (el menú va a media velocidad a propósito). Busca 60: si no llega a 48 baja un escalón, y si bajar no sirvió de nada (teléfono en ahorro de energía, pantalla lenta) lo devuelve y no insiste

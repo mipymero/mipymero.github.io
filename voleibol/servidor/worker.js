@@ -9,6 +9,11 @@ import I180 from './i180.bin';
 import I192 from './i192.bin';
 import I512 from './i512.bin';
 import IM512 from './im512.bin';
+import D_LLEGA from './d-llega.bin';
+import D_RUEGO from './d-ruego.bin';
+import D_CAPI from './d-capitan.bin';
+import D_BRUNO from './d-bruno.bin';
+const DIBU={'/dibujos/llega.webp':D_LLEGA,'/dibujos/ruego.webp':D_RUEGO,'/dibujos/capitan.webp':D_CAPI,'/dibujos/bruno.webp':D_BRUNO};      // los dibujos de la historia
 import{Cuenta,cuentas,CASAS}from'./cuentas.js';
 const ICO={'/icono-180.png':I180,'/icono-192.png':I192,'/icono-512.png':I512,'/icono-m512.png':IM512,'/apple-touch-icon.png':I180,'/apple-touch-icon-precomposed.png':I180,'/favicon.ico':I192};
 export{Cuenta};
@@ -31,6 +36,7 @@ export default{
     if(p==='/juego.js')return new Response(JUEGO,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
     if(p==='/intro_rl.js')return new Response(INTRO,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
     if(p==='/app.webmanifest')return new Response(MANIF,{headers:{...CAB,'content-type':'application/manifest+json; charset=utf-8'}});
+    if(Object.hasOwn(DIBU,p))return new Response(DIBU[p],{headers:{...CAB,'cache-control':'public, max-age=86400','content-type':'image/webp'}});
     if(Object.hasOwn(ICO,p))return new Response(ICO[p],{headers:{...CAB,'cache-control':'public, max-age=3600','content-type':'image/png'}});
     return new Response('No existe',{status:404});
   }
