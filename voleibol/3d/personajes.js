@@ -14,7 +14,7 @@ export function tela(est,E,o={},x={}){       // x: {tinte, vert, frag} para lo p
     s.fragmentShader='uniform float uBorde,uMin;\n'+(x.vert?'varying vec3 vL;\n':'')+s.fragmentShader.replace('#include <opaque_fragment>',(x.frag||'')+BORDE.replace('TINTE',x.tinte||'vec3(1.)'))};return m}
 const TIPIEL='vec3(1.12,.9,.88)',TIPELO='vec3(.86,.88,1.15)';
 // brillo del pelo en aro, quebrado como en los dibujos
-const HALO=`{float an_=atan(vL.y,vL.x),zz_=.092+.012*sin(an_*13.)+.006*sin(an_*31.);float h_=smoothstep(.017,.004,abs(vL.z-zz_))*smoothstep(.0,.45,normal.y+.35);outgoingLight+=(diffuseColor.rgb*1.5+vec3(.075,.08,.11))*h_*.16;}\n`;
+const HALO=`{float an_=atan(vL.y,vL.x),zz_=.092+.012*sin(an_*13.)+.006*sin(an_*31.);float h_=smoothstep(.017,.004,abs(vL.z-zz_))*smoothstep(.0,.45,normal.y+.35);outgoingLight+=(diffuseColor.rgb*1.5+vec3(.075,.08,.11))*h_*.05;}\n`;
 const C_=c=>({value:new T.Color(c)});
 function ropa(est,E,p,e,arena,num,fem){
   const m=tela(est,E,{},{tinte:'mix(vec3(.82,.86,1.16),vec3(1.12,.9,.88),pi_)',k:'ropa'}),b=m.onBeforeCompile,lib=p.rol==='LIB',ac=lib?e.cam:e.id?e.lib||'#ffd23c':e.cam===e.sho&&e.lib||'#ffffff',u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uZap:C_(e.id?'#f2f2f5':'#f6f6fa'),uZa2:C_(lib?e.lib:e.cam),uRaya:C_(ac),uNum:{value:num},uArena:{value:arena?1:0}};
