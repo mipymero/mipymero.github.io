@@ -1613,7 +1613,7 @@ function empiezaRed(){
   const li=red.sala.li;if(li){if(lig.fin){otraTemp(red.sala.fmt);red.sala.li=lig;mandaSala();pintaSala();return}sientaTodos();red.sala.largo=0}
   const d=donde(miId);if(!d)return;if(d[0]===1){red.sala.as.reverse();d[0]=0}     // quien crea la sala juega siempre de este lado
   yo.eq=0;yo.puesto=d[1];yo.nom=nombre();us=[yo];red.sala.as.forEach((q,e)=>q.forEach((id,i)=>{if(id&&id!==miId)us.push(persona(id,e,i))}));
-  red.ev=[];audio();S.dif=to&&tor.r===3?2:1;S.largo=red.sala.largo;S.parciales=[];vistas={};pisA='';nuevo(false,{tor:li?{r:nivL(),rv:rivL(),lig:1}:to&&sTor(),fmt:red.sala.fmt,red:'host',ros:red.sala.as.map(q=>{const v=[];q.forEach((id,i)=>{let k=id?red.sala.pj[id]??-1:-1;if(v.includes(k))k=-1;v.push(k)});return v})});us.forEach(u=>S.eq[u.eq].j[u.puesto].nom=u.nom);if(red.sala.en)abreEnt(red.sala.en.d,red.sala.en.r);publica();entraCancha();if(ent)pintaEnt();
+  red.ev=[];audio();S.dif=to&&tor.r===3?2:1;S.largo=red.sala.largo;S.parciales=[];vistas={};pisA='';nuevo(false,{tor:li?{r:nivL(),rv:rivL(),lig:1}:to&&sTor(),fmt:red.sala.fmt,red:'host',ros:red.sala.as.map(q=>{const v=[];q.forEach((id,i)=>{let k=id?red.sala.pj[id]??-1:-1;if(v.includes(k))k=-1;v.push(k)});return v})});us.forEach(u=>S.eq[u.eq].j[u.puesto].nom=u.nom);if(red.sala.en)abreEnt(red.sala.en.d,red.sala.en.r);publica();entraCancha();if(li)duelo(lig);if(ent)pintaEnt();
 }
 function foto(){
   const J=p=>[num(p.x),num(p.y),num(p.z),num(p.vx,1),num(p.vy,1),num(p.vz,1),num(p.cara),POS.indexOf(p.pose),num(S.t-p.pt,1),num(p.caido),p.mano&&S.t<p.mano.h?1:0,p.man?num(p.man):0];
@@ -1644,7 +1644,7 @@ function llegaFoto(o){
   const w=o.w&&o.w[miId];if(!FMT[o.fmt])return;
   if(S.fin&&!o.fin)S.red=null;S.largo=o.lg?1:0;   // revancha
   if(S.red!=='cli'){ // empieza el partido para quien entró
-    const inv=!!(w&&w[0]);red.inv=inv;red.evV=o.ev.length?o.ev[o.ev.length-1][0]:0;yo.eq=0;yo.puesto=w?w[1]:0;us=[yo];audio();vistas={};pisA='';nuevo(false,{tor:Array.isArray(o.to)?{r:clamp(o.to[0]|0,0,3),rv:clamp(o.to[1]|0,1,RIV.length),te:o.to[2]?1:0,...(o.to[3]?{lig:1}:{})}:null,fmt:o.fmt,red:'cli',inv,un:red.sala&&red.sala.un,ros:o.ro&&(inv?[o.ro[1],o.ro[0]]:o.ro)});entraCancha();S.t=o.t}
+    const inv=!!(w&&w[0]);red.inv=inv;red.evV=o.ev.length?o.ev[o.ev.length-1][0]:0;yo.eq=0;yo.puesto=w?w[1]:0;us=[yo];audio();vistas={};pisA='';nuevo(false,{tor:Array.isArray(o.to)?{r:clamp(o.to[0]|0,0,3),rv:clamp(o.to[1]|0,1,RIV.length),te:o.to[2]?1:0,...(o.to[3]?{lig:1}:{})}:null,fmt:o.fmt,red:'cli',inv,un:red.sala&&red.sala.un,ros:o.ro&&(inv?[o.ro[1],o.ro[0]]:o.ro)});entraCancha();if(S.tor&&S.tor.lig&&o.t<2)duelo(red.sala&&red.sala.li);S.t=o.t}
   if(o.fmt!==S.fmt)return;
   const v=red.inv,s=v?-1:1,E=i=>S.eq[v?1-i:i],pj=q=>q?E(q[0]).j[q[1]]:null,pi=v?Math.PI:0;
   if(w){const r=performance.now()/1000-fin_(w[6]);if(!red.hay&&w[6]!==red.eco0&&w[6]&&r>0&&r<2){red.rtt+=(r-red.rtt)*.2;red.ms.h=Math.round(red.rtt*1000)}red.eco0=w[6];yo.puesto=w[1];if(!(suya(yo)&&plan.tipo==='ataque'&&ctl.aire)){mira.x=w[3];mira.y=w[4]}yo.def=w[5]}
@@ -2189,7 +2189,15 @@ document.querySelectorAll('.modo[data-f]').forEach(q=>q.onclick=()=>{if(pref.fmt
 mudo=pref.mudo;visteUni();$('eqn').value=pref.eqn||'';$('eqn').oninput=()=>{pref.eqn=corto_($('eqn').value);visteUni();guarda()};
 function ctls(){const t=tac(),f=t?[['Palanca','Mueve a tu jugador. En el aire, y al sacar, apunta'],['Al sacar','Normal, flotante o remate: mantén y suelta en el verde'],['Defensa','Recibir, Colocar y Bloquear. Si la pelota está lejos, Recibir se tira solo. Bloquear salta en cuanto lo tocas, y en el aire la palanca mueve tus manos a un lado'],['Ataque','Saltar: si estás en el aire cuando colocan, te la pasan directa. Rematar: un toque salta y otro toque le pega. Finta la deja caer detrás del bloqueo. Antes de que coloquen, Rematar pide la pelota']]:[['Flechas o WASD','Mueven a tu jugador. En el aire, y al sacar, apuntan'],['Z o J','Recibir, y tirarse si la pelota está lejos. Al sacar: saque normal'],['X o K','Colocar. En el ataque: finta'],['C o L','Saltar en el ataque. Al sacar: flotante'],['Espacio','Saltar, y otra vez para rematar; antes de que coloquen, pide la pelota. En defensa, salta a bloquear, y en el aire las flechas mueven tus manos. Al sacar: saque remate'],['1 a 4','Elegir a quién colocar'],['Esc','Pausa']];
   $('ctl').innerHTML=f.map(([a,c])=>`<dt>${a}</dt><dd>${c}</dd>`).join('')}
-function entraCancha(){ver('');pausa=false;red.corte=false;fx.conf=[];fx.txt=[];aviso('');hudMarca();camara();hudVivo();gira();$('salir').textContent=S.red?'Salir de la sala':S.his||tut&&tut.his?'Volver a la historia':'Salir al inicio';if(document.activeElement)document.activeElement.blur()}
+function entraCancha(){ver('');$('duelo').hidden=true;pausa=false;red.corte=false;fx.conf=[];fx.txt=[];aviso('');hudMarca();camara();hudVivo();gira();$('salir').textContent=S.red?'Salir de la sala':S.his||tut&&tut.his?'Volver a la historia':'Salir al inicio';if(document.activeElement)document.activeElement.blur()}
+/* Presentación al empezar un partido de liga: los dos equipos frente a frente. El saque espera a que se vaya. */
+const DUELO=2.6;let dueT=0;
+function duelo(l){
+  if(!l||l.fin)return;const D=$('duelo');if(S.red!=='cli')ra.t0=S.t+DUELO-.4;
+  const q=(i,c)=>{const n=el('div',{className:c,style:'--e:'+S.eq[i].cam});n.innerHTML=`<svg viewBox="-21 -26 42 52" aria-hidden="true">${escudo(i?S.tor.rv:0,0,0)}</svg><b></b>`;n.lastChild.textContent=S.eq[i].nom;return n};
+  D.replaceChildren(q(1,'du a'),el('i',{textContent:'VS'}),q(0,'du b'),el('p',{textContent:`Liga, ${DIV[l.d]}. Jornada ${l.j+1} de 7`}));D.hidden=false;
+  clearTimeout(dueT);dueT=setTimeout(()=>{D.hidden=true},DUELO*1000);
+}
 const elencoRival=()=>[0,1,2,3,4,5,6].sort(()=>Math.random()-.5).slice(0,FMT[pref.fmt].n);
 function empieza(q,rev,to){
   if(S.red==='host'){S.red=null;S.modo='demo';inicio(true);ver('sala');mandaSala();publica();pintaSala();return}
@@ -2197,8 +2205,8 @@ function empieza(q,rev,to){
   usaTor(TG);usaLig(LG);q=q&&q.eq?q:null;let lg=q?q.to===2:to==='lig';if(lg&&(!lig||lig.fin)){lg=false;q=null}if(lg||to==='lig')to=false;else if(q)to=!!q.to;if(to&&(!tor||tor.fin)){to=false;q=null}audio();if(q)pref.fmt=q.fmt;else if(lg)pref.fmt=lig.f;else if(to)pref.fmt=tor.f;S.dif=q?q.dif:lg?1:to?[0,1,1,2][tor.r]:pref.dif;S.largo=q?q.largo:lg?0:to?(tor.r===3?1:0):pref.largo;S.parciales=q?q.par:[];S.listo=false;vistas={};pisA='';
   yo.eq=0;yo.ayuda=AYUDA;yo.puesto=q?q.pu:he?pref.fmt==='seis'?HSIT[he.rol]:0:todoEq()?null:pref.fmt==='seis'?miPj():0;us=[yo];nuevo(false,{tor:lg?{r:nivL(),rv:rivL(),lig:1}:to&&sTor(),he,ros:q?q.ros:rev?rev:pref.fmt==='seis'?null:[[he?HSIT[he.rol]:miPj()],elencoRival()]});S.listo=true;
   if(q){S.set=q.set;S.saca=q.saca;S.saca0=q.saca0;S.eq.forEach((e,i)=>{const o=q.eq[i];e.pts=o.pts;e.sets=o.sets;e.orden=o.orden;e.j.forEach((p,k)=>Object.assign(p.est2,o.est[k]))});formar()}else borraPartido();
-  entraCancha()}
-function inicio(q){limpio();if(q!==true)cierraRed();S.parciales=[];S.red=null;nuevo(true);ver('ini');pausa=false;camara();ofrece();pintaIni()}
+  entraCancha();if(lg&&!q)duelo(lig)}
+function inicio(q){limpio();$('duelo').hidden=true;if(q!==true)cierraRed();S.parciales=[];S.red=null;nuevo(true);ver('ini');pausa=false;camara();ofrece();pintaIni()}
 const irse=()=>{const h=S.his||tut&&tut.his;inicio();if(h)abreHis()};
 function pon(v){pausa=v&&!S.red;if(v)limpio();$('pau').hidden=!v;$('pauT').textContent=S.red?'Menú':'Pausa';$('son').textContent='Sonido: '+(mudo?'no':'sí');if(v)$('seguir').focus({preventScroll:true});else if(document.activeElement)document.activeElement.blur()}
 /* Tus números: se guardan en el teléfono. h = últimos partidos [hora, modo, rival, ganaste, marcador, ronda del torneo o -1, en línea]. */
@@ -2776,7 +2784,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=6d1dc377').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=b454a26c').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Estilo'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.est==='arcade'||f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
