@@ -28,6 +28,7 @@ export function revela({T,r,cv,esc,K,js,mundo,pel,net,Jugador3D,pon},o){
   r.setPixelRatio(1);r.setSize(w,h,false);pon(-1,-1,0);for(const k of'ACN')Q[k].setSize(w,h);
   js.forEach(q=>q.g.visible=false);const us=[];
   for(const a of o.ac){let q=js.get(a.p);if(!q){q=new Jugador3D(K,a.p,a.e,false);js.set(a.p,q)}q.g.visible=true;us.push(q);q.gesto(a.ge||0,512);q.ojo=[0,0];const m=a.mi||[o.c[0],o.c[1],o.c[2]];q.ul=null;q.mov.value.set(...(a.vi||[0,0,0]));for(let i=0;i<2;i++)q.pon(a.J,a.x,a.y,a.z||0,a.g,a.k,m[0],m[1],m[2],0);const J=a.J;q.ojo=[0,0];const f=(q_,l)=>Math.max(-l,Math.min(l,q_)),d=Math.hypot(m[0]-a.x,m[1]-a.y),an=((Math.atan2(m[1]-a.y,m[0]-a.x)-a.g+Math.PI*3)%(Math.PI*2))-Math.PI;q.ojo=[f(an,1.05),Math.max(-.35,Math.min(.95,(m[2]-(a.z||0)-1.7*a.k)/Math.max(d,.5)))];q.pon(J,a.x,a.y,a.z||0,a.g,a.k,m[0],m[1],m[2],0)}
+  pel.scale.setScalar(.64);      // en las fotos mide lo de verdad (22 cm); en el partido va agrandada para verla desde arriba
   if(o.pel){pel.visible=true;pel.position.set(...o.pel);pel.quaternion.setFromEuler(new T.Euler(.5,.4,.9))}else pel.visible=false;
   net.visible=o.red!==0;for(const m of net.userData.c)m.visible=o.red!==0;if(mundo.techo)mundo.techo.visible=o.c[2]<7;
   const n=.12,l=60,c=new T.PerspectiveCamera(o.c[6]||34,w/h,n,l);c.up.set(0,0,1);c.position.set(o.c[0],o.c[1],o.c[2]);c.lookAt(o.c[3],o.c[4],o.c[5]);if(o.c[7])c.rotateZ(o.c[7]);if(o.cy)c.setViewOffset(w,h,0,h*o.cy,w,h);c.updateMatrixWorld(true);c.updateProjectionMatrix();
@@ -37,7 +38,7 @@ export function revela({T,r,cv,esc,K,js,mundo,pel,net,Jugador3D,pon},o){
   r.setRenderTarget(Q.C);r.render(esc,c);                                  // todo, y de paso las sombras
   r.shadowMap.autoUpdate=false;us.forEach(q=>q.g.visible=false);const bl=pel.visible;pel.visible=false;r.setRenderTarget(Q.A);r.render(esc,c);
   const vis=esc.children.map(q=>[q,q.visible]);esc.children.forEach(q=>q.visible=false);us.forEach(q=>q.g.visible=true);pel.visible=bl;esc.background=null;esc.overrideMaterial=Q.nm;r.setRenderTarget(Q.N);const ca=r.getClearAlpha();r.setClearAlpha(0);r.clear();r.render(esc,c);r.setClearAlpha(ca);
-  esc.overrideMaterial=null;esc.background=fo;vis.forEach(([q,v])=>q.visible=v);pel.visible=true;net.visible=true;for(const m of net.userData.c)m.visible=true;js.forEach(q=>q.g.visible=true);
+  pel.scale.setScalar(1);esc.overrideMaterial=null;esc.background=fo;vis.forEach(([q,v])=>q.visible=v);pel.visible=true;net.visible=true;for(const m of net.userData.c)m.visible=true;js.forEach(q=>q.g.visible=true);
   const u=Q.m.uniforms,e=h/1500;u.tA.value=Q.A.texture;u.tC.value=Q.C.texture;u.tN.value=Q.N.texture;u.tD.value=Q.N.depthTexture;u.px.value=new T.Vector2(Math.max(.7,e)/w,Math.max(.7,e)/h);u.luz.value=new T.Vector2(...(o.luz||[.75,.65]));u.tono.value=new T.Color(o.tono||'#f4f4ff');u.des.value=o.des??9;u.cerca.value=n;u.lejos.value=l;u.osc.value=o.osc??1.05;u.filo.value=o.filo??9;u.solo.value=o.solo?1:0;
   r.setRenderTarget(null);r.setViewport(0,0,w,h);r.render(Q.ec,Q.cc);const s=document.createElement('canvas');s.width=w;s.height=h;s.getContext('2d').drawImage(cv,0,0);
   if(o.solo){                       // recortada: una segunda pasada dice qué es fondo y qué es persona; la luz del juego vuelve a su sitio
