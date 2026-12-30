@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="2048" height="2048" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="#e9ab7d"/>
+<defs>
+<clipPath id="o"><path d="M342 350 Q360 322 402 318 Q444 318 470 360 Q440 378 402 377 Q362 372 342 350Z"/></clipPath>
+<g id="ojo">
+ <path d="M342 350 Q360 322 402 318 Q444 318 470 360 Q440 378 402 377 Q362 372 342 350Z" fill="#fbf8f4"/>
+ <g clip-path="url(#o)"><rect x="330" y="310" width="150" height="20" fill="#cfc6cc"/>
+ <ellipse cx="412" cy="345" rx="27" ry="31" fill="#3a2219"/><ellipse cx="412" cy="348" rx="23" ry="27" fill="#7a4a2c"/><path d="M389 352 Q412 385 435 352 Q412 366 389 352Z" fill="#b47a45"/><ellipse cx="412" cy="344" rx="12" ry="14" fill="#1b0f0d"/></g>
+ <path d="M322 352 Q346 312 402 304 Q452 304 476 364 Q446 326 402 324 Q362 326 344 352 Q334 350 322 352Z" fill="#1d1418"/>
+ <path d="M366 374 Q402 386 446 374" stroke="#5a2f24" stroke-width="4" fill="none" stroke-linecap="round"/>
+ </g>
+<path id="cej" d="M318 306 Q350 277 386 273 L484 312 Q491 324 483 336 L384 300 Q350 295 318 306Z" fill="#1d181d"/></defs>
+<path d="M484 336 L500 352 L494 410 L474 364Z" fill="#cf8a5f"/>
+<use xlink:href="#ojo" transform="translate(0 62) scale(1 .82)"/><use xlink:href="#ojo" transform="translate(1024 62) scale(-1 .82)"/><use xlink:href="#cej" transform="translate(0 2)"/><use xlink:href="#cej" transform="translate(1024 2) scale(-1 1)"/>
+<circle cx="404" cy="339" r="5.500" fill="#fff"/><circle cx="604" cy="339" r="5.500" fill="#fff"/>
+<path d="M500 292 q4 14 0 26 M526 290 q-4 14 0 26" stroke="#b56d46" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M516 356 L552 462 Q548 482 516 486 Q528 470 524 440Z" fill="#cf8a5f"/>
+<path d="M552 446 Q562 470 540 481 Q528 486 514 484" stroke="#7d3f2b" stroke-width="5.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M480 480 q8 6 18 3" stroke="#7d3f2b" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M442 562 Q474 544 512 549 Q552 544 586 562" stroke="#6d2f25" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M486 590 Q514 598 542 590" stroke="#b56d46" stroke-width="6" fill="none" stroke-linecap="round"/>
+</svg>

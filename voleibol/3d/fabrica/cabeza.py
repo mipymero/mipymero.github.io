@@ -34,6 +34,8 @@ C=open(AQ+'/../modelo/cuerpo.bin','rb').read();nj=struct.unpack('<I',C[:4])[0];I
 def corte(P,z):q=P[abs(P[:,2]-z)<.02];return q[:,0].min(),q[:,0].max(),q[:,1].min(),q[:,1].max()
 print('escala',ESC);[print(z,'juego',np.round(corte(PO,z),3),'nuevo',np.round(corte(V,z),3)) for z in(1.8,1.77,1.6)]
 V[:,1]-=sum(corte(V,1.79)[2:])/2;V[:,0]+=sum(corte(PO,1.79)[:2])/2-sum(corte(V,1.79)[:2])/2
+if 'fino' in op:      # mandíbula en punta y cuello más delgado, como en los dibujos
+    k_=float(op['fino']);a_=1-k_*su(1.69,1.605,V[:,2])*su(-.05,.03,V[:,0]);V[:,1]*=a_;c_=float(op.get('cuellof',.12));f_=1-c_*su(1.655,1.615,V[:,2])*su(.045,.0,V[:,0])*su(1.555,1.585,V[:,2]);V[:,1]*=f_
 if 'orejas' in op:      # orejas grandes: se acercan a la cabeza y se achican
     k_=float(op['orejas']);w0=corte(V,1.79)[3]*float(op.get('sien',.97));ay=abs(V[:,1]);q=(ay>w0)&(V[:,2]>1.62)&(V[:,2]<1.775);print('orejas',q.sum(),'sien',w0,'hasta',ay[q].max());f_=su(0,.012,ay-w0)*q;V[:,2]+=(1.705-V[:,2])*(1-k_)*.7*f_;V[q,1]=np.sign(V[q,1])*(w0+(ay[q]-w0)*k_)
 # el cuello de abajo se amolda al del cuerpo, para que entre justo en la camiseta
@@ -88,8 +90,8 @@ if PT:      # la cara de la foto, puesta encima siguiendo los puntos de referenc
     from scipy.interpolate import RBFInterpolator
     from scipy.ndimage import gaussian_filter as gf
     FO_=np.asarray(Image.open(op['foto']).convert('RGB')).astype(float);hf,wf=FO_.shape[:2];lu=FO_@[.3,.59,.11];mm=np.median(FO_[(lu>150)&(FO_[:,:,0]-FO_[:,:,2]>50)],0);lm=mm@[.3,.59,.11];pb=(FO_[:,:,0]-FO_[:,:,2]>45)&(lu>lm*.72)
-    B_=gf(pb*1.,38)+1e-3;lo=np.stack([gf(FO_[:,:,i]*pb,38)/B_ for i in range(3)],-1);FL=FO_*(mm/np.maximum(lo,30))**.9
-    a_=np.array(PT['modelo'],float);b_2=np.array(PT['foto'],float);U0=(V0[F[k]]*w).sum(1);uf=RBFInterpolator(a_,b_2,kernel='thin_plate_spline',smoothing=1e-9)(U0);ux,uy=uf[:,0].clip(0,wf-1.01),uf[:,1].clip(0,hf-1.01);i_,j_=ux.astype(int),uy.astype(int);fx,fy=(ux-i_)[:,None],(uy-j_)[:,None]
+    B_=gf(pb*1.,38)+1e-3;lo=np.stack([gf(FO_[:,:,i]*pb,38)/B_ for i in range(3)],-1);FL=FO_*(mm/np.maximum(lo,30))**.9 if op.get('dibujo')!='1' else FO_
+    a_=np.array(PT['modelo'],float);b_2=np.array(PT['foto'],float)*wf/1024;U0=(V0[F[k]]*w).sum(1);uf=RBFInterpolator(a_,b_2,kernel='thin_plate_spline',smoothing=1e-9)(U0);ux,uy=uf[:,0].clip(0,wf-1.01),uf[:,1].clip(0,hf-1.01);i_,j_=ux.astype(int),uy.astype(int);fx,fy=(ux-i_)[:,None],(uy-j_)[:,None]
     cf=(FL[j_,i_]*(1-fx)+FL[j_,i_+1]*fx)*(1-fy)+(FL[j_+1,i_]*(1-fx)+FL[j_+1,i_+1]*fx)*fy
     cx_=np.array(PT['ovalo'],float);e_=np.hypot((U0[:,0]-cx_[0])/cx_[2],(U0[:,1]-cx_[1])/np.where(U0[:,1]>cx_[1],cx_[3],cx_[4]));pes=(su(1.,.84,e_)*su(.05,.3,DN[:,0]))[:,None]
     j=np.random.default_rng(5).choice(M,60000);_,iq=cKDTree(D[j]).query(D[j],k=160,workers=-1);lj=DC[j]@[.3,.59,.11];me=np.median(lj[iq],1);_,iq=cKDTree(D[j]).query(D,k=3,workers=-1);ra=np.clip(DC@[.3,.59,.11]/me[iq].mean(1),.8,1.03)[:,None]

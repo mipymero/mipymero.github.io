@@ -4,7 +4,7 @@ import BIN from'./modelo/cuerpo.bin';import LEJ from'./modelo/lejos.bin';import 
 // cabezas con cara propia (fabrica/cabeza.py): malla, color, relieve y zonas de cada una
 import CUE from'./modelo/cuello.bin';import VIC from'./modelo/cab-victor.bin';import VIC1 from'./modelo/cab-victor-c.webp';import VIC2 from'./modelo/cab-victor-r.webp';import VIC3 from'./modelo/cab-victor-z.webp';
 import DAM from'./modelo/cab-damian.bin';import DAM1 from'./modelo/cab-damian-c.webp';import DAM2 from'./modelo/cab-damian-r.webp';import DAM3 from'./modelo/cab-damian-z.webp';
-const CENO={damian:1.25};      // cuánto frunce el ceño cada cara estando tranquila
+const CENO={damian:.95};      // cuánto frunce el ceño cada cara estando tranquila
 const CABS={victor:[VIC,VIC1,VIC2,VIC3],damian:[DAM,DAM1,DAM2,DAM3]};
 const L=new DataView(BIN.buffer,BIN.byteOffset),nj=L.getUint32(0,true),INF=JSON.parse(new TextDecoder().decode(BIN.subarray(4,4+nj))),{n,t:nt,tenis,gi:GI}=INF,cop=(C,a,l)=>new C(BIN.slice(a,a+l*C.BYTES_PER_ELEMENT).buffer);
 const cop2=(B,a,l)=>new Uint16Array(B.slice(a,a+l*2).buffer);let q=4+nj;const inv=cop(Float32Array,q,25*12);q+=25*48;const pos=Float32Array.from(cop(Int16Array,q,n*3),v=>v/16000);q+=n*6;q+=(4-q%4)%4;
@@ -40,14 +40,16 @@ export function malla(arena,fem,poca,sinCab){      // poca: la mitad de polígon
 const mat=i=>{const a=inv.subarray(i*12,i*12+12);return new T.Matrix4().set(...a,0,0,0,1)};
 // el lugar de cada hueso en el modelo, y de paso el cuerpo de atleta: brazos, piernas y tronco finos, cabeza más chica. gr: 0 delgado … 1 fornido
 export const CABE=.925;
-export const reposo=(fem,gr=0)=>Array.from({length:25},(_,i)=>{const m=mat(i);if(fem){const k=i===0||i===1||i===2||i>22||i>10&&i<13?(i>22?.86:i===2?.965:i<2?.93:.93):i<7?.86:i<11?.93:.9;m.premultiply(new T.Matrix4().makeScale(k,i<13||i>22?(i===2?.965:1):.95,i<2?1:k))}
+// tipos de cuerpo: ca cabeza, ci cadera y cintura, to pecho, br brazos, ma manos, pi piernas, ho dónde quedan los hombros
+export const TIPOS={fino:{ca:.89,ci:.9,to:.93,br:.83,ma:.86,pi:.84,ho:.186},atleta:{ca:.89,ci:.95,to:1,br:.95,ma:.9,pi:.93,ho:.196},robusto:{ca:.86,ci:1.03,to:1.15,br:1.17,ma:.98,pi:1.06,ho:.216},enorme:{ca:.84,ci:1.14,to:1.28,br:1.36,ma:1.08,pi:1.2,ho:.236},menudo:{ca:.95,ci:.92,to:.93,br:.86,ma:.86,pi:.9,ho:.18}};
+export const reposo=(fem,gr=0,tipo)=>Array.from({length:25},(_,i)=>{const m=mat(i),t=TIPOS[tipo];if(t){const k=i===0?t.ci:i===1?t.to:i===2?t.ca:i<7?t.br:i<11?t.pi:i<13?(t.pi+1)/2:t.ma;m.premultiply(new T.Matrix4().makeScale(k,i===2?k:1,i===1?1+(k-1)*.6:k));return m}if(fem){const k=i===0||i===1||i===2||i>22||i>10&&i<13?(i>22?.86:i===2?.965:i<2?.93:.93):i<7?.86:i<11?.93:.9;m.premultiply(new T.Matrix4().makeScale(k,i<13||i>22?(i===2?.965:1):.95,i<2?1:k))}
   else{const f=v=>v+(1.03-v)*gr;if(i===2)m.premultiply(new T.Matrix4().makeScale(CABE,CABE,CABE));else m.premultiply(new T.Matrix4().makeScale(f(i<2?.93:i<5?.83:i<7||i>22?.84:i<9?.85:i<11?.84:i<13?.93:.93),1,f(i<2?.92:i<5?.83:i<7||i>22?.84:i<9?.87:i<11?.86:i<13?1:.93)))}return m});
 const C_=c=>({value:new T.Color(c)});
 /* tela(est,E,o,x) es el acabado común de los personajes */
 // cejas: el color del pelo, más oscuro, y siempre más oscuras que la piel
 const ceja=p=>{const l=c=>c.r*.3+c.g*.59+c.b*.11,c=new T.Color(p.pc).multiplyScalar(.32),m=l(new T.Color(p.piel))*.22;return l(c)>m?c.multiplyScalar(m/l(c)):c};
 export function piel(tela,est,E,p,e,arena,num,ge,fino,cab=''){ge.value.set(...GES[0]);
-  const lib=p.rol==='LIB',ac=lib?e.cam:e.id?e.lib||'#ffd23c':e.cam===e.sho&&e.lib||'#ffffff',m=tela(est,E,{map:TX[cab+'c'],...(fino&&TX[cab+'r']?{normalMap:TX[cab+'r'],normalScale:new T.Vector2(.9,.9)}:{})},{tinte:'mix(vec3(.86,.89,1.1),vec3(1.1,.92,.89),pi_)',k:'modelo'+(fino?1:0)+(cab?'c':'')}),b=m.onBeforeCompile,
+  const lib=p.rol==='LIB',ac=lib?e.cam:e.id?e.lib||'#ffd23c':e.cam===e.sho&&e.lib||'#ffffff',m=tela(est,E,{map:TX[cab+'c'],...(fino&&TX[cab+'r']&&!(p.cel&&cab)?{normalMap:TX[cab+'r'],normalScale:new T.Vector2(.9,.9)}:{})},{tinte:'mix(vec3(.86,.89,1.1),vec3(1.1,.92,.89),pi_)',k:'modelo'+(fino?1:0)+(cab?'c':''),cel:p.cel,um:cab?.86:1.05,som:'mix(vec3(.62,.6,.8),vec3(.8,.62,.55),pi_)'}),b=m.onBeforeCompile,
     u={uCam:C_(lib?e.lib:e.cam),uSho:C_(e.sho),uPiel:C_(p.piel),uRaya:C_(ac),uNum:{value:num},uZon:{value:TX[cab+'z']},uArena:{value:arena?1:0},uDib:{value:p.dib&&!arena?1:0},uTen:{value:new T.Vector4(...new T.Color(p.ten||e.sho).toArray(),p.ten?1:0)},uGe:ge,uCej:{value:ceja(p)},uCe:{value:CENO[cab]||0}};
   if('roughness'in m)m.roughness=.72;
   m.onBeforeCompile=s=>{b(s);Object.assign(s.uniforms,u);
