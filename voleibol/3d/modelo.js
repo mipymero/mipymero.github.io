@@ -31,20 +31,22 @@ export function piel(tela,est,E,p,e,arena,num,ge,fino){ge.value.set(...GES[0]);
   m.onBeforeCompile=s=>{b(s);Object.assign(s.uniforms,u);
     s.vertexShader='uniform vec4 uGe;varying vec3 vR;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 vR=position;if(position.z>1.6&&position.x>.03){float ay=abs(position.y),z=position.z,sy=sign(position.y);      // gestos: cejas, comisuras y mandíbula
-  transformed.z-=uGe.x*.0075*(1.-ay/.045)*exp(-pow((z-1.748)/.013,2.));
+  transformed.z-=uGe.x*.017*max(0.,1.-ay/.042)*smoothstep(.0,.012,ay)*exp(-pow((z-1.752)/.014,2.));
   float bo=exp(-pow((ay-.027)/.013,2.)-pow((z-1.655)/.014,2.));transformed.z+=uGe.y*.0075*bo;transformed.y+=sy*abs(uGe.y)*.004*bo;
   transformed.z+=max(uGe.y,0.)*.004*exp(-pow((ay-.042)/.016,2.)-pow((z-1.69)/.016,2.));
-  transformed.z-=uGe.z*.015*smoothstep(1.659,1.648,z);transformed.z+=uGe.w*.004*exp(-pow((z-1.724)/.006,2.)-pow((ay-.031)/.02,2.));}`);
+  transformed.z-=uGe.z*.0125*smoothstep(1.657,1.641,z);transformed.z+=uGe.w*.004*exp(-pow((z-1.724)/.006,2.)-pow((ay-.031)/.02,2.));}`);
     s.fragmentShader='uniform vec3 uCam,uSho,uPiel,uRaya;uniform sampler2D uNum,uZon;uniform float uArena;uniform vec4 uGe;varying vec3 vR;float pi_=0.;\n'+s.fragmentShader.replace('#include <color_fragment>',`
-    vec3 tx=diffuseColor.rgb,c=tx,zo=smoothstep(.36,.64,texture2D(uZon,vMapUv).rgb),pl=uPiel*.8/vec3(.577,.356,.258);float z=vR.z,d_=tx.g/.2158;
+    vec3 tx=diffuseColor.rgb,c=tx,zo=smoothstep(.36,.64,texture2D(uZon,vMapUv).rgb),pl=uPiel*.8/vec3(.577,.356,.258);float z=vR.z,d_=tx.g/.2158;if(z>1.606){zo.b=texture2D(uZon,vMapUv).b;zo.b=max(zo.b,smoothstep(.05,.15,tx.r-tx.b)*smoothstep(.06,.2,tx.r)*max(smoothstep(1.7375,1.7415,z),smoothstep(.013,.009,abs(vR.y))));}
     if(vMapUv.x<-.5){c=uPiel*.8;pi_=1.;}else{
       vec3 te=z>1.017||abs(vR.y)>.3?uCam:z>.72?uSho:uCam;
       if(uArena>.5&&z<.72){zo.b+=zo.r+zo.g;zo.r=zo.g=0.;tx=mix(tx,vec3(.577,.356,.258)*mix(1.,d_,.25),smoothstep(.62,.55,z));}
       if(z>1.03&&abs(vR.y)<.19){vec2 q=vR.x<0.?vec2(.5-vR.y/.31,(z-1.225)/.31):vec2(.5+vR.y/.19,(z-1.27)/.19);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 n=texture2D(uNum,q);te=mix(te,n.rgb/max(n.a,.001),n.a);}}
       d_=mix(1.,d_,.55);c=mix(c,tx*pl,zo.b);c=mix(c,max(te,vec3(.018,.019,.025))*d_,zo.r);c=mix(c,uRaya*d_,zo.g);pi_=zo.b;
       if(z<.125){float r_=smoothstep(.03,.12,tx.r-max(tx.g,tx.b));c=mix(c,uCam*(.55+tx.r*1.6),r_);}
-      if(uGe.z>.05&&vR.x>.05&&z<1.67&&z>1.63){vec2 q=vec2(vR.y/.0165,(z-1.652)/(.0056*min(1.,uGe.z+.2)));float r=dot(q,q);if(r<1.){c=mix(vec3(.16,.02,.02),vec3(.8,.76,.7),smoothstep(.15,.3,q.y)*smoothstep(1.,.8,r));}}
+      if(uGe.z>.05&&vR.x>.05&&z<1.67&&z>1.63){      // boca abierta: nace en la línea de los labios; el labio de abajo baja con la mandíbula
+        float u=vR.y/.0225,a=max(0.,1.-u*u),zt=1.6566+.0016*a,zb=1.6560-.0118*min(1.,uGe.z+.15)*sqrt(a),f=.0007+fwidth(z),en=smoothstep(-f,f,zt-z)*smoothstep(-f,f,z-zb)*step(abs(u),1.);
+        vec3 in_=mix(vec3(.05,.008,.008),vec3(.17,.04,.035),smoothstep(zb+.005,zb+.0008,z)*.8);in_=mix(in_,vec3(.44,.4,.35)*(.45+.55*a),smoothstep(-f*.6,f*.6,z-(zt-.0036*sqrt(a)))*smoothstep(.0,.35,a));c=mix(c,in_,en);}
     }
     diffuseColor.rgb=c;`)};return m}
 // gestos: [cejas (+ enojo, - pena), sonrisa, boca abierta, ojos entrecerrados]
-export const GES=[[-.4,.15,0,0],[.8,.3,1,.5],[.7,.7,.0,.4],[.2,.7,0,.2],[-.25,1,.55,.7],[-1,-.8,0,.2],[1,-.4,.35,.6]];
+export const GES=[[-.85,.2,0,0],[.35,.45,1,.4],[.5,.8,0,.4],[-.3,.8,0,.2],[-1.1,1.1,.6,.6],[-1.4,-.8,0,.2],[.7,-.3,.3,.5]];

@@ -1140,6 +1140,7 @@ function polvo(q){cola('po',[q.x,q.y,q.z]);if(quieto||pref.ligero)return;for(let
 /* Viñeta de quien hizo el punto: se abre de un tajo, con su cara de cerca, el apodo letra a letra y la frase. */
 const DLU=1.6,LUJ={h:[0,0,.95],c:[.05,0,1.46],i:[.3,-.3,1.16],d:[.3,.36,1.6],pi:[.05,-.15,0],pd:[-.05,.15,0]};
 function luce(ei,pi,fr){cola('luce',[ei,pi,fr]);const e=S.eq[ei],p=e.j[pi];if(S.modo!=='juego')return;
+  {const a=$('aviso');a.classList.add('arr');a.style.setProperty('--ar',Math.max(66,Math.round(VH*(VW>VH?.5:.41)-altoLuce()*.63-46))+'px')}       // el cartel sube: abajo va la viñeta, que ya dice quién fue
   const q=fx.luce={e,p,f:p.fr[fr]||p.fr[0],t:0,im:null,s:ei?-1:1},w=Math.min(VW,560),h=altoLuce(),k=Math.min(2,DPR),fo=document.createElement('canvas');fo.width=w*k;fo.height=h*k;fondoLuce(fo.getContext('2d'),fo.width,fo.height,e.cam,ei?.7:.3);
   const plano=()=>{const c=fo.getContext('2d'),H=fo.height,X=fo.width*(ei?.72:.28),r=H*.3;c.fillStyle=tono(e.cam,.7);silueta_(c,X,H*.8,r*1.5,H*.5);c.fillStyle=tono(p.piel,.76);c.fillRect(X-r*.4,H*.55,r*.8,r*.9);cabezaDib(c,X,H*.44,r,p,.35*(ei?-1:1),.92,ei?.85:-.85,'festeja');q.im=fo};
   if(en3())R3.retrato({p,fondo:fo,lado:ei?1:-1,J:LUJ,k:p.h/1.85*(S.n<6?1.3:1.14),ge:[3,1,2,3][p.fes_]||1,listo(o){q.im=o}});else plano()}
