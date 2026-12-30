@@ -254,7 +254,7 @@ function sacar(tipo,fz){
 /* El medidor del saque: un semicírculo con el verde en el centro, amarillo a sus lados y rojo en las puntas. La aguja va y vuelve.
    El verde cambia con el saque: ancho en el normal (el seguro), mediano en el remate y finito en el flotante. */
 const ZS={a:[.13,.36],c:[.036,.2],d:[.068,.25]},KS={normal:'a',flota:'c',salto:'d'};     // medio ancho del verde y del amarillo
-const zonaS=(f,k)=>{const d=Math.abs(f-.5),[v,a]=ZS[k]||ZS.a;return d<=v?2:d<=a?1:0},SAQ_=['Mal saque','Regular','¡Saque perfecto!'];
+const zonaS=(f,k)=>{const d=Math.abs(f-.5),[v,a]=ZS[k]||ZS.a;return d<=v?2:d<=a?1:0},SAQ_=['¡Muy mal!','¡Casi!','¡Saque perfecto!'];
 /* Ritmo de la aguja: segundos que tarda en llegar al verde. Cada saque trae otro, siempre bien distinto del anterior, para que nadie se lo aprenda.
    Solo cambia la espera: el verde se cruza siempre igual de rápido (CRZ, recorridos por segundo), así un ritmo lento no lo regala. En el tutorial es fijo. */
 const LLEG=[.3,.45,.6,.75,.9,1.05,1.2],CRZ=1/.85;
@@ -469,14 +469,17 @@ function control(){           // qué jugador maneja cada persona
 function recibir(p,cal,zam){
   const sv=ra.golpes===1&&ra.zo===2&&ra.tipo!=='normal',e=plan.e,manda=plan.tipo==='manda',v=hyp(b.vx,b.vy,b.vz),dur=clamp((v-9)/12,0,1);   // dur: lo duro que venía
   toca(e,p,'recibe');p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.12};p.pose=zam?'plancha':'recibe';p.pt=S.t;p.est2.d++;
-  spin0();son(v>12?'defensa':'golpe',.5+dur*.5);if(dur>.45){polvo(b);if(cal>.35){voz(p,'¡Arriba!');son('susto')}}
+  spin0();son(v>12?'defensa':'golpe',.5+dur*.5);if(dur>.45){polvo(b);if(cal>.35){voz(p,unoDe(GRD));son('susto')}}else if(zam&&cal>=.14&&!manda)voz(p,unoDe(GRD));
   if(manda){lanza(globo(b,{x:-e.s*rnd(5.2,L-1),y:rnd(-3,3)*W/4.5+gauss()*(1-cal),z:R},rnd(3.4,4),.5))}
   else if(cal<.14){           // se le va
     const a=Math.atan2(b.vy,b.vx)+gauss()*.9,d=sv?rnd(3.5,7.5):rnd(3.5,7);lanza(globo(b,{x:b.x+Math.cos(a)*d,y:b.y+Math.sin(a)*d,z:.3},sv?rnd(1.7,2.8):rnd(2.4,3.6)+dur,sv?.2:.5));     // un saque en el verde sale más bajo, pero un compañero rápido la puede salvar
     voz(p,'¡Ay!');
   }else{
     const er=lerp(2.6,.15,clamp(cal,0,1)),m={x:e.s*Math.max(.35,1+gauss()*er*.55+(1-cal)*1.3),y:-e.s*(-.7)+gauss()*er,z:2.1};
-    m.y=clamp(m.y,-W-1,W+1);if(cal<.3&&rnd()<.3)m.x=-e.s*rnd(.5,3);
+    if(zam&&S.n<6&&gente(e)&&ra.toq[e.i]<3){      // desde el piso la levanta hacia la net, pero solo hasta donde un compañero pueda llegar
+      const ap=lerp(3,3.6,clamp(cal+.15,0,1))+dur*1.15,T=Math.sqrt(2*(ap-b.z)/G)+Math.sqrt(2*(ap-.6)/G),h=e.zon.filter(q=>q!==p).sort((a,c)=>hyp(a.x-b.x,a.y-b.y)-hyp(c.x-b.x,c.y-b.y))[0];
+      if(h){const al=(h.vel*Math.max(.15,T-demora(h)-.2)+.6)*rnd(.9,1.3),d=hyp(m.x-h.x,m.y-h.y);if(d>al){m.x=h.x+(m.x-h.x)*al/d;m.y=h.y+(m.y-h.y)*al/d}}}
+    else m.y=clamp(m.y,-W-1,W+1);if(cal<.3&&rnd()<.3)m.x=-e.s*rnd(.5,3);
     lanza(globo(b,m,lerp(3,3.6,clamp(cal+.15,0,1))+dur*1.15,.35+dur*.9));
   }
   trasToque();
@@ -583,8 +586,8 @@ function rematar(p,finta){
     lanza(recto(b,q,lerp(14,hu&&plan.dos?34:31,cal*cal)*(p.car==='canon'?1.08:1)*lerp(.88,1.06,p.atk)*(ry?S.n<6?1.03:.95:1)*(hu?1:tac_(e).vel)*(hu||ry?1:lerp(.76,1.02,Math.min(1,hab(e)*1.25))),30,cal>.85?rnd(-.015,.12):rnd(-.15,.12)));
     son('remate',clamp(hyp(b.vx,b.vy,b.vz)/27,.5,1));if(p.u===yo)S.km=Math.max(S.km||0,Math.round(hyp(b.vx,b.vy,b.vz)*3.6));impacto(b,ry?1:cal);
     if(ry){onoma({x:b.x,y:b.y,z:b.z+1.1},'¡RELÁMPAGO!');if(!S.red)hielo=Math.max(hielo,.11)}
-    else if(cal>.9){if(hu)cartel('¡Perfecto!',p.u)}
-    else if(hu)cartel(cal>.72?'Bien':S.t<plan.t-.03||p.vz<0?'Temprano':'Tarde',p.u);
+    else if(hu)cartel(unoDe(cal>.9?MSG[2]:cal>.72?MSG[1]:plan.flojo?MSF:S.t<plan.t-.03||p.vz<0?MSP:MSG[0]),p.u);
+    if(!plan.flojo&&!ry&&(hu||rnd()<.6))voz(p,unoDe(GRR));
   }
   // reacción de la defensa
   // lo que se repite, el rival lo va leyendo (fi: fintas, ray: relámpagos, sg: de segunda); al cambiar de jugada se le olvida
@@ -727,6 +730,8 @@ function cae(){
 }
 const DUR=.02;                 // cuánto cuesta cada m/s de más en un remate duro
 /* Si ya no llega de pie a q, se tira. La tirada larga es para quien corre hacia la pelota; parado, solo alcanza lo cercano. */
+// quien ya se tiró puede volver a tirarse en cuanto deja de resbalar, sin esperar a levantarse (en playa y 3x3, y solo en equipos con personas)
+const puedeTirarse=(p,e)=>!p.aire&&!(p.esp>0)&&(!p.caido||S.n<6&&p.caido<.56&&gente(e));
 function seTira(p,q,falta){
   const u=p.u,hu=!!u,X=q.x-p.x,Y=q.y-p.y,dd=hyp(X,Y),va=!hu||tut||u.ayuda>1||(u.inp.x*X+u.inp.y*Y)/(dd||1)>.3;
   if(!(dd-.62>p.vel*Math.max(falta,0)&&dd<(va?S.n<6?2.9:2:1.25)))return false;
@@ -743,7 +748,7 @@ function ejecuta(dt){
     const libreMano=!hu||(S.dif===0&&!tut&&!S.red&&!plan.fuera)||plan.zam,listo=hu&&inp.a&&inp.pa<=ra.ult.p.tg,pul=hu&&(listo||(S.t-inp.pa<(u.ayuda?.95:.5)&&inp.pa>ra.ult.p.tg));   // listo: ya tenía Recibir apretado antes del golpe
     if(pul&&plan.pul===undefined&&(!listo||falta<.03))plan.pul=listo?.2:plan.t-inp.pa;
     const quiere=libreMano||pul;
-    if(!p.caido&&!p.aire&&!(p.esp>0)&&falta<(S.n<6?.4:.27)&&falta>-.05&&(hu?pul:quiere)){   // no llega de pie: con Recibir se tira solo
+    if(puedeTirarse(p,e)&&falta<(S.n<6?.4:.27)&&falta>-.05&&(hu?pul:quiere)){   // no llega de pie: con Recibir se tira solo
       seTira(p,plan,falta);
     }
     if(falta<=.005&&b.z<=plan.z+.06&&d<(plan.zam?hu?1.25:1:.78)&&quiere){
@@ -760,13 +765,16 @@ function ejecuta(dt){
     if(falta<-tarde){replan();return}
   }else if(plan.tipo==='pase'){
     if(hu&&!tut&&!enEj()&&!plan.no2&&plan.pul===undefined&&inp.pd>ra.ult.p.tg&&inp.pd>inp.pb){segundo(p,u);return}
-    const toco_=!hu||plan.pul!==undefined||inp.pb>ra.ult.p.tg||(u.ayuda>1&&!tut&&!enEj());      // una persona tiene que tocar Colocar; si no, la pelota sigue cayendo
+    const pc_=hu?Math.max(inp.pb,inp.pa):0,toco_=!hu||plan.pul!==undefined||pc_>ra.ult.p.tg||(u.ayuda>1&&!tut&&!enEj());      // una persona tiene que tocar Colocar; si no, la pelota sigue cayendo
     if(hu){
       if(u===yo){const x=-e.s*inp.x,y=-e.s*inp.y;if(enEj()||clavado(p,u.ayuda))plan.eleg=marca(e,plan,x,y)}   // en línea, la elección del otro llega ya hecha
-      if(inp.pb>ra.ult.p.tg&&plan.pul===undefined)plan.pul=plan.t-inp.pb;
-      if(!plan.zam&&!p.caido&&!p.aire&&!(p.esp>0)&&inp.pb>ra.ult.p.tg&&S.t-inp.pb<.95&&hyp(plan.x-p.x,plan.y-p.y)-.62>p.vel*Math.max(falta,0)){     // no llega: con Colocar también se tira, y la levanta desde el piso
+      if(pc_>ra.ult.p.tg&&plan.pul===undefined)plan.pul=plan.t-pc_;
+    }
+    // no llega: con Colocar o Recibir también se tira, y la levanta desde el piso. El compañero de una persona se tira solo
+    if(!plan.zam&&puedeTirarse(p,e)&&(hu?pc_>ra.ult.p.tg&&S.t-pc_<.95:S.n<6&&gente(e)&&!tut&&!enEj())&&hyp(plan.x-p.x,plan.y-p.y)-.62>p.vel*Math.max(falta,0)){
         const c=pred.c.find(c=>c.vz<0&&c.z<=.7&&pred.t0+c.t>S.t),t=c?pred.t0+c.t-S.t:9;
         if(c&&c.z>.22&&c.x*e.s>.05&&t<(S.n<6?.4:.27)&&seTira(p,c,t))Object.assign(plan,{t:pred.t0+c.t,x:c.x,y:c.y,z:c.z,bajo:true})}
+    if(hu){
       const h=plan.eleg==='3'&&plan.pul===undefined&&hayRayo(plan)&&plan.op[3];
       if(h&&!h.u&&!h.aire&&falta<.8&&delantero(e,h)){const a=lxy(e,plan).ly,c=lxy(e,h).ly,l=c>=a?1:-1;ir(e,h,2.3,a+l*clamp(Math.abs(c-a),1,2.4));if(falta<=.3&&falta>.05&&vaRayo(h)&&Math.abs(h.x)<3.4&&!e.zon.some(q=>q.u&&enRayo(q)))saltaRayo(h)}
     }
@@ -871,7 +879,7 @@ function mueve(e,p,dt){
     if(p.z<=0){p.z=0;p.aire=false;p.vx=p.vy=0;p.esp=Math.max(p.esp,.14);if(p.pose==='bloquea'||p.pose==='carga')p.pose='listo';if(plan&&ra.fase==='juego'&&plan.e!==e&&!(e.blq&&plan.tipo==='ataque'))ir(e,p,...base(e,p))}
     return;
   }
-  if(p.caido>0){p.caido-=dt*(S.n<6&&p.caido<.55?1.5:1);const k=Math.max(0,p.caido-.55)/.4;const x0=p.x,y0=p.y;p.x+=(p.dvx||0)*(k>0?1:0)*dt;p.y+=(p.dvy||0)*(k>0?1:0)*dt;topaF(e,p,x0,y0);if(p.x*e.s<.3)p.x=e.s*.3;p.vx=p.vy=0;if(p.caido<=0){p.caido=0;p.pose='listo'}return}
+  if(p.caido>0){p.caido-=dt*(S.n<6&&p.caido<.55?plan&&plan.p===p&&p.u?2.4:1.5:1);const k=Math.max(0,p.caido-.55)/.4;const x0=p.x,y0=p.y;p.x+=(p.dvx||0)*(k>0?1:0)*dt;p.y+=(p.dvy||0)*(k>0?1:0)*dt;topaF(e,p,x0,y0);if(p.x*e.s<.3)p.x=e.s*.3;p.vx=p.vy=0;if(p.caido<=0){p.caido=0;p.pose='listo'}return}
   let tx=p.tx,ty=p.ty,vm=p.vel;const u=p.u,mio=!!u,solo=mio&&u.puesto!==null,inp=mio?u.inp:null,act=plan&&plan.p===p&&plan.e===e;
   if(ra.fase==='juego'){
     if(act){
@@ -1214,8 +1222,16 @@ function cabezaDib(c,x,y,r,p,fx,fd,rr,nm){  // fx: hacia la derecha de la pantal
 const fx={part:[],txt:[],marca:null,est:[],lin:0,sac:0,conf:[]};
 function impacto(q,f){cola('imp',[+q.x.toFixed(2),+q.y.toFixed(2),+q.z.toFixed(2),f]);if(!S.red&&S.modo==='juego')hielo=.03+.06*f;if(quieto||pref.ligero)return;fx.lin=f;fx.sac=f*7;for(let i=0;i<10;i++){const a=rnd(6.28);fx.part.push({x:q.x,y:q.y,z:q.z,a,v:rnd(60,190)*f,t:0,d:rnd(.2,.4)})}}
 function onoma(q,t){cola('ono',[q.x,q.y,q.z,t]);fx.txt.push({x:q.x,y:q.y,z:q.z+.5,t:0,d:.75,s:t,on:1})}
-function voz(p,s){cola('voz',[p.s<0?0:1,p.i,s]);if(S.modo==='juego'&&p.s<0)fx.txt.push({p,t:0,d:.8,s})}
-function cartel(s,u=yo){if(u!==yo){cola('car',[s,u.id]);return}fx.txt.push({x:b.x,y:b.y,z:Math.max(b.z,.6)+.5,t:0,d:.9,s,ca:s==='¡Perfecto!'||s==='Regular'?'#ffd23c':s==='¡Saque perfecto!'?'#5dff9b':s==='Mal saque'?'#ff6b6b':'#fff'})}
+function voz(p,s){cola('voz',[p.s<0?0:1,p.i,s]);const gr=GRI.has(s);if(S.modo==='juego'&&(p.s<0||gr))fx.txt.push({p,t:0,d:gr?1.1:.8,s,gr})}
+const CZ=['#ff4757','#ffc928','#2ee07a'],unoDe=q=>q[Math.floor(Math.random()*q.length)];
+/* Lo que sale al rematar, y lo que grita cada quien */
+const MSG=[['¡Muy mal!','¡Te faltó tiempo!','¡Muy tarde!'],['¡Casi!','¡Por poquito!','¡Casi, casi!'],['¡Remate perfecto!','¡Qué remate!','¡Imparable!']],MSP=['¡Muy pronto!','¡Te adelantaste!'],MSF=['¡Te faltó pegarle!'],
+ GRR=['¡Toma!','¡Guárdala!','¡Ahí te va!','¡Cógela!','¡Pa’ ti!'],GRD=['¡Aquí estoy!','¡La tengo!','¡Por aquí no!','¡Eso no es nada!'],GRI=new Set([...GRR,...GRD]);
+const colM=s=>s==='¡Perfecto!'||s==='Regular'||MSG[1].includes(s)?'#ffd23c':s==='¡Saque perfecto!'||MSG[2].includes(s)?'#5dff9b':MSG[0].includes(s)||MSP.includes(s)||MSF.includes(s)?'#ff6b6b':'#fff';
+function cartel(s,u=yo){if(u!==yo){cola('car',[s,u.id]);return}const n=MSG.findIndex(q=>q.includes(s)),m=n>=0?n:MSP.includes(s)||MSF.includes(s)?0:-1;      // cómo salió el remate: va debajo del círculo, que se queda de ese color
+  if(m>=0&&u.ctl){anR.n=m;anR.fin=performance.now()+1000;fx.txt.push({x:u.ctl.x,y:u.ctl.y,z:0,t:0,d:1,s,ca:colM(s),pie:1});return}
+  fx.txt.push({x:b.x,y:b.y,z:Math.max(b.z,.6)+.5,t:0,d:.9,s,ca:colM(s)})}
+const anR={n:0,fin:0};
 let hielo=0;                 // el golpe fuerte congela la imagen un instante
 function polvo(q){cola('po',[q.x,q.y,q.z]);if(quieto||pref.ligero)return;for(let i=0;i<7;i++)fx.part.push({x:q.x,y:q.y,z:q.z,a:rnd(6.28),v:rnd(30,80),t:0,d:rnd(.15,.3)})}
 /* Viñeta de quien hizo el punto: se abre de un tajo, con su cara de cerca, el apodo letra a letra y la frase. */
@@ -1366,16 +1382,15 @@ function dibuja(dt){
   if(ent)pintaDianas();
   if(ju&&solo&&ctl&&!mia&&!tut&&ra.fase==='juego'&&plan&&ctl.gx!==undefined&&!ctl.aire&&hyp(ctl.gx-ctl.x,ctl.gy-ctl.y)>1){g.globalAlpha=.55;aroPiso(ctl.gx,ctl.gy,.34,'#fff',2);g.globalAlpha=1}
   // momento del remate: rojo, amarillo o verde a los pies de quien remata. Solo lo ve su equipo
-  const pr=ju&&ra.fase==='juego'&&plan&&plan.tipo==='ataque'&&plan.e===S.eq[yo.eq]&&(plan.p.u||plan.p.nom)?plan.p:null;if(pr){const n=momRem(pr),x=pr.x,y=pr.y;aroPiso(x,y,.62,['#ff4757','#ffc928','#2ee07a'][n],7);
+  const pr=ju&&ra.fase==='juego'&&plan&&plan.tipo==='ataque'&&plan.e===S.eq[yo.eq]&&(plan.p.u||plan.p.nom)?plan.p:null;if(pr){const n=momRem(pr),x=pr.x,y=pr.y;aroPiso(x,y,.6,CZ[n],11);
     momB={x,y,n}}else momB=null;
+  if(ju&&ctl&&!momB){const n=performance.now();if(n<me_.cla)aroPiso(ctl.x,ctl.y,.6,CZ[zonaS(me_.f,me_.kk)],11);else if(n<anR.fin)aroPiso(ctl.x,ctl.y,.6,CZ[anR.n],11)}      // recién sacó o remató: el círculo dice cómo le salió
   const apunta=ju&&ctl&&((ra.saq===ctl&&(ra.fase==='saque'||ra.fase==='lanza'))||(mia&&plan.tipo==='ataque'&&(!solo||ctl.aire)));
   if(apunta){const a=.34+Math.sin(performance.now()/130)*.04;aroPiso(mira.x,mira.y,a,'#ffd23c',4);aroPiso(mira.x,mira.y,.08,'#fff',3)}
   // de atrás hacia delante, con la net en medio
   const it=todos.map(({e,p})=>({x:p.x,d:P(p.x,p.y,1).d,f:()=>jugador(e,p,dt)}));it.push({x:b.x,d:P(b.x,b.y,b.z).d-.35,f:pelota});
   it.sort((a,c)=>c.d-a.d);it.filter(o=>o.x>0).forEach(o=>o.f());if(!d3)net();it.filter(o=>o.x<=0).forEach(o=>o.f());if(d3)R3.termina(S,cam,onda,ra,VW,VH,DPR,dt,sx,sy);
   if(!rep.on)fueraDeVista();
-  if(momB){const q=P(momB.x,momB.y,0),k=clamp(q.k*.36,17,30),y=clamp(q.y+q.k*.34+8,0,VH-16),x=clamp(q.x,k*2,VW-k*2);g.fillStyle='#1b1813e6';g.beginPath();g.roundRect(x-k*1.5-5,y-9,k*3+10,18,9);g.fill();
-    [0,1,2].forEach(i=>{const on=i===momB.n;g.globalAlpha=on?1:.28;g.fillStyle=['#ff4757','#ffc928','#2ee07a'][i];g.beginPath();g.roundRect(x+(i-1.5)*k+1.5,y-(on?6:3),k-3,on?12:6,on?6:3);g.fill()});g.globalAlpha=1}
   // el puesto se lee solo entre puntos, en letra suelta bajo los pies
   if(ju&&S.n===6&&!enEj()&&(ra.fase==='pre'||ra.fase==='saque'))S.eq[0].zon.forEach(p=>{const q=P(p.x,p.y,0);g.font="800 12px 'M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fffc';g.fillText(p.rol,q.x,q.y+q.k*.2+9)});
   const pico=(p,col,z)=>{if(!p.cz)return;const x=p.cz.x,y=p.cz.y-p.K*.36;if(z>10){g.fillStyle='#0004';g.beginPath();g.moveTo(x-z-2.5,y-z*1.3-2);g.lineTo(x+z+2.5,y-z*1.3-2);g.lineTo(x,y+3.5);g.closePath();g.fill()}g.fillStyle=col;g.beginPath();g.moveTo(x-z,y-z*1.3);g.lineTo(x+z,y-z*1.3);g.lineTo(x,y);g.closePath();g.fill()};
@@ -1392,8 +1407,9 @@ function dibuja(dt){
   fx.part=fx.part.filter(q=>(q.t+=dt)<q.d);g.lineCap='round';fx.part.forEach(q=>{const s=P(q.x,q.y,q.z),d=q.v*q.t+12,k=1-q.t/q.d;g.strokeStyle='#fff';g.lineWidth=4*k;g.beginPath();g.moveTo(s.x+Math.cos(q.a)*d,s.y+Math.sin(q.a)*d);g.lineTo(s.x+Math.cos(q.a)*(d+22*k),s.y+Math.sin(q.a)*(d+22*k));g.stroke()});
   fx.txt=fx.txt.filter(q=>(q.t+=dt)<q.d);fx.txt.forEach(q=>{
     let s=q.p?q.p.cz&&{x:q.p.cz.x+q.p.K*.6,y:q.p.cz.y-q.p.K*.75}:P(q.x,q.y,q.z);if(!s)return;const e=Math.min(1,q.t*9);
-    if(q.p){g.font="800 13px 'M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.fillStyle='#fff';g.fillText(q.s,clamp(s.x,30,VW-30),s.y-12);return}
-    g.save();const ray=q.on&&q.s.length>9,mg=ray?138:70;g.translate(clamp(s.x,mg,VW-mg),Math.max(90,s.y-20-q.t*18));if(q.on)g.rotate(-.1);const z=1.5-.5*e;g.scale(z,z);if(ray)g.scale(.68,.68);g.font=q.on?"400 26px 'Dela Gothic One',Impact,sans-serif":"400 20px 'Dela Gothic One',Impact,sans-serif";g.textAlign='center';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#1a142099';g.strokeText(q.s,0,q.on?-20:0);g.fillStyle=ray?'#ffd23c':q.ca||'#ff6a1f';g.fillText(q.s,0,q.on?-20:0);g.restore()});
+    if(q.p){g.textAlign='center';if(q.gr){const k=1.25-.25*e,x=clamp(s.x,72,VW-72),y=Math.max(70,s.y-14-q.t*10);g.save();g.translate(x,y);g.scale(k,k);g.globalAlpha=clamp((q.d-q.t)*5,0,1);g.font="800 17px 'M PLUS Rounded 1c',sans-serif";g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#1a1420cc';g.strokeText(q.s,0,0);g.fillStyle=q.p.s<0?'#fff':'#ffd9b0';g.fillText(q.s,0,0);g.restore();return}
+      g.font="800 13px 'M PLUS Rounded 1c',sans-serif";g.fillStyle='#fff';g.fillText(q.s,clamp(s.x,30,VW-30),s.y-12);return}
+    g.save();const ray=q.on&&q.s.length>9,mg=ray?138:q.pie?152:70;if(q.pie)g.translate(clamp(s.x,Math.min(mg,VW/2),Math.max(VW-mg,VW/2)),Math.min(VH-150,s.y+54));else g.translate(clamp(s.x,mg,VW-mg),Math.max(90,s.y-20-q.t*18));if(q.on)g.rotate(-.1);const z=1.5-.5*e;g.scale(z,z);if(ray)g.scale(.68,.68);g.font=q.on?"400 26px 'Dela Gothic One',Impact,sans-serif":"400 20px 'Dela Gothic One',Impact,sans-serif";g.textAlign='center';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#1a142099';g.strokeText(q.s,0,q.on?-20:0);g.fillStyle=ray?'#ffd23c':q.ca||'#ff6a1f';g.fillText(q.s,0,q.on?-20:0);g.restore()});
   // líneas de velocidad
   if(fx.lin>.05){fx.lin*=Math.exp(-dt*5);const q=P(b.x,b.y,b.z),D=hyp(VW,VH);g.fillStyle=`rgba(255,255,255,${fx.lin*.18})`;for(let i=0;i<34;i++){const a=i/34*6.283+rnd(.12),r=D*rnd(.3,.45);g.beginPath();g.moveTo(q.x+Math.cos(a)*r,q.y+Math.sin(a)*r);g.lineTo(q.x+Math.cos(a-.02)*D,q.y+Math.sin(a-.02)*D);g.lineTo(q.x+Math.cos(a+.02)*D,q.y+Math.sin(a+.02)*D);g.fill()}}
   if(!rep.on)pintaLuce(dt);
@@ -1690,7 +1706,7 @@ function llegaFoto(o){
 }
 function suceso(t,a,s,v){
   if(t==='son')son_(a[0],a[1]);else if(t==='imp')impacto({x:a[0]*s,y:a[1]*s,z:a[2]},a[3]);else if(t==='ono')onoma({x:a[0]*s,y:a[1]*s,z:a[2]},String(a[3]).slice(0,12));
-  else if(t==='voz'){const e=S.eq[v?1-a[0]:a[0]];if(e&&e.j[a[1]])voz(e.j[a[1]],String(a[2]).slice(0,14))}
+  else if(t==='voz'){const e=S.eq[v?1-a[0]:a[0]];if(e&&e.j[a[1]])voz(e.j[a[1]],String(a[2]).slice(0,18))}
   else if(t==='car'){if(a[1]===miId)cartel(String(a[0]).slice(0,40))}else if(t==='mk')marcaPiso(a[0]*s,a[1]*s,a[2]);
   else if(t==='av')aviso(String(a[0]).slice(0,40),String(a[1]||'').slice(0,40));else if(t==='gana')emite('gana',v?1-a[0]:a[0]);else if(t==='po')polvo({x:a[0]*s,y:a[1]*s,z:a[2]});else if(t==='luce'){const e=S.eq[v?1-a[0]:a[0]];if(e&&e.j[a[1]])luce(e.i,a[1],a[2]|0)}
 }
@@ -2818,7 +2834,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=e9c7005b').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=56a0d6f5').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Estilo'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.est==='arcade'||f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
