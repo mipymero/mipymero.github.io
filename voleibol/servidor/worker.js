@@ -2,6 +2,7 @@
 // Hay un objeto Sala por código, y uno más ("vestibulo") con la lista de salas abiertas.
 import PAGINA from './pagina.txt';
 import JUEGO from './juego.txt';
+import INTRO from './intro.txt';   // la intro de la marca
 import TRES from './tres.txt';   // la versión en 3D (/3d)
 import MANIF from './manifiesto.txt';   // nombre y carátula al guardar el juego en la pantalla de inicio
 import I180 from './i180.bin';
@@ -28,6 +29,7 @@ export default{
     if(p==='/3d/')return Response.redirect(u.origin+'/3d'+u.search,302);
     if(p==='/tres.js'){let h=0;for(let i=0;i<TRES.length;i+=7)h=h*31+TRES.charCodeAt(i)|0;const et='W/"'+TRES.length+'-'+(h>>>0)+'"',c={...CAB,etag:et,'content-type':'text/javascript; charset=utf-8'};return q.headers.get('if-none-match')===et?new Response(null,{status:304,headers:c}):new Response(TRES,{headers:c})}
     if(p==='/juego.js')return new Response(JUEGO,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
+    if(p==='/intro_rl.js')return new Response(INTRO,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
     if(p==='/app.webmanifest')return new Response(MANIF,{headers:{...CAB,'content-type':'application/manifest+json; charset=utf-8'}});
     if(Object.hasOwn(ICO,p))return new Response(ICO[p],{headers:{...CAB,'cache-control':'public, max-age=3600','content-type':'image/png'}});
     return new Response('No existe',{status:404});

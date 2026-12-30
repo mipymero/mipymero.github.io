@@ -1419,7 +1419,7 @@ function fondo(){
 /* Música del menú: cuatro acordes, bajo, guitarra punteada y un ritmo suave. Se compone sola, sin archivos, y se calla al jugar. */
 let mus=null;const ACO=[[43,[59,62,66,69]],[40,[59,62,64,67]],[36,[55,59,64,67]],[38,[57,60,62,66]]],PUN=[0,2,1,3,2,1,3,0],ME={0:78,3:76,6:74,10:71,14:74,16:76,19:74,22:71,26:67,32:71,35:72,38:74,42:76,46:79,48:78,52:74,56:69,60:72};
 function musica(){
-  const v=S.modo==='demo'&&!mudo&&pref.mus!==0&&!document.hidden&&ac&&ac.state==='running';
+  const v=!window.enIntro&&S.modo==='demo'&&!mudo&&pref.mus!==0&&!document.hidden&&ac&&ac.state==='running';
   if(!mus){if(!v)return;const o=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=3400;o.gain.value=0;o.connect(f).connect(ac.destination);mus={o,n:0,t:0,on:false}}
   if(v!==mus.on){mus.on=v;mus.o.gain.cancelScheduledValues(ac.currentTime);mus.o.gain.setTargetAtTime(v?.5:0,ac.currentTime,v?.6:.12);if(v)mus.t=0}
   if(!v)return;const c=ac.currentTime,paso=60/92/4;if(mus.t<c){mus.t=c+.08}
@@ -2733,7 +2733,7 @@ function cuPonTodo(v,d,m){     // deja el teléfono igual que el resultado m; tr
     if(q[1]!==cuLee(k)){cuPon(k,q[1]);c=true}
     cu.t[k]=q[0];cu.h[k]=resu(cuLee(k));if(!d[k]||d[k][1]!==q[1])cu.s=true}
   cuG();return c}
-const cuRe=()=>{limpio();location.reload()};
+const cuRe=()=>{const i=window.enIntro;if(i&&i.va){i.luego=cuRe;return}limpio();if(!i)try{sessionStorage.setItem('remate-intro','1')}catch{}location.reload()};      // con la intro en marcha espera a que acabe; después no la repite
 function cuTrae(r){            // llegó una copia más nueva de la cuenta: se junta con lo de aquí
   if(!cuQuieto())return false;cuMira();if(!cu)return false;const a=cuDoc(),m={};for(const k of CKS){const q=cuJunta(k,a[k],r.d[k]);if(q)m[k]=q}
   if(cuPonTodo(r.v,r.d,m)){cuRe();return true}return false}
