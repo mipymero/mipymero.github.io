@@ -22,7 +22,7 @@ const gira=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);return[v[0]*c-v[1]*s,v[0]*s
 // J.g = [giro de la cadera, giro de los hombros]: el tronco se tuerce, no se mueve en bloque
 export function huesos(J,mira=[0,0],punta=0){
   const L=q=>[q[0],-q[1],q[2]],h=L(J.h),c=L(J.c),up=uni(sub(c,h)),[gc,gh]=J.g||[0,0],iz=gira([0,1,0],gc),fr=uni(cruz(iz,up)),ih=gira([0,1,0],gh),fh=uni(cruz(ih,up));
-  const ho=J.hom||.185,hi=add(add(c,ih,ho),up,-.03),hd=add(add(c,ih,-ho),up,-.03),ci=add(h,iz,.085),cd=add(h,iz,-.085);
+  const ho=J.hom||.185,cla=(l,q)=>{const s=J.bz?sua(-.15,.42,q[2]-J.c[2]):0;return add(add(c,ih,l*(ho-.03*s)),up,-.03+.055*s)},hi=cla(1,J.i),hd=cla(-1,J.d),ci=add(h,iz,.085),cd=add(h,iz,-.085);
   const pie=q=>{const r=L(q);return[r[0],r[1],r[2]+TOB]};
   const[ki,fi]=dobla(ci,pie(J.pi),.47,add(add([0,0,0],fr,1),iz,.12)),[kd,fd]=dobla(cd,pie(J.pd),.47,add(add([0,0,0],fr,1),iz,-.12));
   const ab=J.ab||[0,0],qi=L(J.i),qd=L(J.d),// brazos a la medida del dibujo: más cortos colgando, y completos al alcanzar la pelota arriba

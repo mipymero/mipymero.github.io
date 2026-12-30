@@ -19,6 +19,12 @@ const uv=cop(Uint16Array,q,n*2);q+=n*4;const idx=cop(Uint16Array,q,nt*3);q+=nt*6
     const G_=new Map();for(const i of su)if(H.get(i)[1]>.132){const k=ra(ll(i));G_.has(k)||G_.set(k,[]);G_.get(k).push(i)}
     const g=[...G_.values()].filter(v=>v.length>8).map(v=>[v.reduce((a,i)=>a+H.get(i)[2],0)/v.length*(l?-1:1),v]).sort((a,c)=>a[0]-c[0]);if(g.length!==3)continue;
     for(const i of su){const h=H.get(i);let d=9,f=0;g.forEach(([,v],k)=>{for(const q of v){const o=H.get(q),e=Math.hypot(o[0]-h[0],o[1]-h[1],o[2]-h[2]);if(e<d){d=e;f=k}}});if(f)for(let j=0;j<4;j++){const a=si[i*4+j]-b-1;if(a===0||a===1)si[i*4+j]=25+l*4+(f-1)*2+a}}}}
+/* El hombro: entre el pecho y el brazo va un hueso que gira la mitad (33 y 34), y el arranque del brazo sube con él pero sin torcerse (35 y 36).
+   Así, con los brazos arriba, el hombro queda redondo y la manga no se retuerce. */
+{const V=new T.Vector3(),MA=i=>new T.Matrix4().set(...inv.subarray(i*12,i*12+12),0,0,0,1);
+  for(let l=0;l<2;l++){const A=3+l,M=MA(A),J=new T.Vector3().setFromMatrixPosition(M.clone().invert());for(let i=0;i<n;i++){const P={};for(let j=0;j<4;j++)if(sw[i*4+j])P[si[i*4+j]]=(P[si[i*4+j]]||0)+sw[i*4+j];const a=P[A]||0,c=P[1]||0;if(!a)continue;
+    V.set(pos[i*3],pos[i*3+1],pos[i*3+2]).applyMatrix4(M);const s=a+c,t=a/s,y=Math.max(0,Math.min(1,(V.y-.05)/.17)),u=y*y*(3-2*y),b=s*Math.max(0,2*t-1);const o=((pos[i*3+1]-J.y)*(l?-1:1)+pos[i*3+2]-J.z)*.7071,h=Math.max(0,Math.min(1,(o+.05)/.07)),br=b*h+a*(1-h);P[1]=s*Math.max(0,1-2*t)*h+c*(1-h);P[33+l]=s*(1-Math.abs(2*t-1))*h;P[35+l]=br*(1-u);P[A]=br*u;
+    const q=Object.entries(P).filter(e=>e[1]>.5).sort((x,y)=>y[1]-x[1]).slice(0,4),k=255/q.reduce((m,e)=>m+e[1],0);for(let j=0;j<4;j++){si[i*4+j]=q[j]?+q[j][0]:0;sw[i*4+j]=q[j]?Math.round(q[j][1]*k):0}}}}
 export const GIRO0=GI,G=1.1;
 const TX={};const carga=(k,u,s)=>new Promise(ok=>{const i=new Image();i.onload=()=>{const x=new T.Texture(i);x.flipY=false;if(s)x.colorSpace=T.SRGBColorSpace;x.anisotropy=4;x.needsUpdate=true;TX[k]=x;ok()};i.onerror=()=>ok();i.src=u});
 export const listo=Promise.all([carga('c',COL,1),carga('r',REL),carga('z',ZON),...Object.entries(CABS).flatMap(([k,v])=>[carga(k+'c',v[1],1),carga(k+'r',v[2]),carga(k+'z',v[3])])]);
@@ -49,10 +55,12 @@ export function malla(arena,fem,poca,sinCab){      // poca: la mitad de polígon
   const f=(k,a,s)=>g.setAttribute(k,new T.BufferAttribute(a,s));f('position',P,3);f('normal',N,3);f('uv',U,2);f('skinIndex',new Uint16Array(S),4);f('skinWeight',W,4);g.setIndex(new T.BufferAttribute(I,1));return GE[k]=g}
 const mat=i=>{const a=inv.subarray(i*12,i*12+12);return new T.Matrix4().set(...a,0,0,0,1)};
 // el lugar de cada hueso en el modelo, y de paso el cuerpo de atleta: brazos, piernas y tronco finos, cabeza más chica. gr: 0 delgado … 1 fornido
+// brazo colgado del pecho tal como está en el modelo: de ahí se mide cuánto lo levantaron
+export const COLG=[3,4].map(i=>mat(1).multiply(mat(i).invert()));
 export const CABE=.925;
 // tipos de cuerpo: ca cabeza, ci cadera y cintura, to pecho, br brazos, ma manos, pi piernas, ho dónde quedan los hombros
 export const TIPOS={fino:{ca:.89,ci:.82,to:.92,br:.8,ma:.85,pi:.8,ho:.184},atleta:{ca:.89,ci:.84,to:.95,br:.85,ma:.87,pi:.85,ho:.189},robusto:{ca:.88,ci:.86,to:.99,br:.9,ma:.9,pi:.88,ho:.194},enorme:{ca:.86,ci:.93,to:1.08,br:1.04,ma:.98,pi:.96,ho:.21},menudo:{ca:.95,ci:.85,to:.9,br:.8,ma:.85,pi:.83,ho:.178}};
-export const reposo=(fem,gr=0,tipo)=>Array.from({length:33},(_,i)=>{if(i>24)i=i-25&1?15+(i>28)*5:14+(i>28)*5;const m=mat(i),t=TIPOS[tipo];if(t){const k=i===0?t.ci:i===1?t.to:i===2?t.ca:i<7?t.br:i<11?t.pi:i<13?(t.pi+1)/2:t.ma;m.premultiply(new T.Matrix4().makeScale(k,i===2?k:i>12?k*1.02:1,i===1?1+(k-1)*.6:k));return m}if(fem){const k=i===0||i===1||i===2||i>22||i>10&&i<13?(i>22?.86:i===2?.965:i<2?.93:.93):i<7?.86:i<11?.93:.9;m.premultiply(new T.Matrix4().makeScale(k,i<13||i>22?(i===2?.965:1):.95,i<2?1:k))}
+export const reposo=(fem,gr=0,tipo)=>Array.from({length:37},(_,i)=>{const h_=i===33||i===34;if(i>32)i=i&1?3:4;if(i>24)i=i-25&1?15+(i>28)*5:14+(i>28)*5;const m=mat(i),t=TIPOS[tipo];if(t){const k=i===0?t.ci:i===1?t.to:i===2?t.ca:i<7?(h_?(t.br*.55+.45*t.to):t.br):i<11?t.pi:i<13?(t.pi+1)/2:t.ma;m.premultiply(new T.Matrix4().makeScale(k,i===2?k:i>12?k*1.02:1,i===1?1+(k-1)*.6:k));return m}if(fem){const k=i===0||i===1||i===2||i>22||i>10&&i<13?(i>22?.86:i===2?.965:i<2?.93:.93):i<7?.86:i<11?.93:.9;m.premultiply(new T.Matrix4().makeScale(k,i<13||i>22?(i===2?.965:1):.95,i<2?1:k))}
   else{const f=v=>v+(1.03-v)*gr;if(i===2)m.premultiply(new T.Matrix4().makeScale(CABE,CABE,CABE));else m.premultiply(new T.Matrix4().makeScale(f(i<2?.93:i<5?.83:i<7||i>22?.84:i<9?.85:i<11?.84:i<13?.93:.93),1,f(i<2?.92:i<5?.83:i<7||i>22?.84:i<9?.87:i<11?.86:i<13?1:.93)))}return m});
 const C_=c=>({value:new T.Color(c)});
 /* tela(est,E,o,x) es el acabado común de los personajes */
@@ -85,6 +93,7 @@ vR=position;if(position.z>1.6&&position.x>.03){float ay=abs(position.y),z=positi
       if(vR.x>-.012&&z>1.44&&z<1.625&&abs(vR.y)<.115){float ay=abs(vR.y),v=(z-1.492-sqrt(ay*ay+.00001)*1.17)*.65,f=(fw_.y+fw_.x*1.17)*.45+.0003,en=smoothstep(-f,f,v+.0125),de=smoothstep(-f,f,v),q=smoothstep(-.012,.004,vR.x);vec3 n=vec3(1.-en,en*(1.-de),de);
         tx=mix(tx,vec3(.577,.356,.258)*mix(1.,pb_,.35)*.96,de*q);zo=mix(zo,n,q);}`}
       if(z>1.03&&abs(vR.y)<.19){vec2 q=vR.x<0.?vec2(.5-vR.y/.31,(z-1.225)/.31):vec2(.5+vR.y/.19,(z-1.27)/.19);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){float e_=vR.x<0.?1./.31:1./.19;vec2 sg=vec2(vR.x<0.?-e_:e_,e_);vec4 n=textureGrad(uNum,q,dx_*sg,dy_*sg);te=mix(te,n.rgb/max(n.a,.001),n.a);}}
+      if(z>1.29&&z<1.42&&abs(vR.y)>.158){float k_=smoothstep(.203,.199,abs(vR.y));zo.r=max(zo.r,k_*(1.-zo.b));zo.g*=1.-k_;}      // el ribete de la manga no entra en la axila: ahí se veía torcido al subir el brazo
       d_=mix(1.,d_,.55);c=mix(c,tx*pl,zo.b);c=mix(c,max(te,vec3(.018,.019,.025))*d_,zo.r);c=mix(c,uRaya*d_,zo.g);pi_=zo.b;${cab?'if(z>1.7&&z<1.75)c*=mix(1.,.72+.28*min(1.,dot(uPiel,vec3(.3,.59,.11))*1.7),1.-zo.b);c=mix(c,uCej*smoothstep(.012,.05,dot(tx,vec3(.33))),smoothstep(1.7335,1.7375,z)*(1.-zo.b)*step(.02,vR.x));':''}
       if(z<.125){float r_=smoothstep(.03,.12,tx.r-max(tx.g,tx.b));c=mix(c,uCam*(.55+tx.r*1.6),r_);if(uTen.a>.5){float l=dot(tx,vec3(.3,.59,.11));r_=smoothstep(.075,.13,tx.r-max(tx.g,tx.b))*smoothstep(.03,.05,z);c=mix(mix(uTen.rgb*(.35+l*1.1),uRaya*(.6+l),r_),vec3(.75)*l*1.2,smoothstep(.026,.022,z));}}
       float zq_=z-uBo.x-uBo.y*vR.y*vR.y;if(uGe.z>.05&&vR.x>.05&&zq_<1.67&&zq_>1.63){float z=zq_;      // boca abierta: nace en la línea de los labios; el labio de abajo baja con la mandíbula
