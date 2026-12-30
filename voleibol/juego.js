@@ -1140,6 +1140,7 @@ function polvo(q){cola('po',[q.x,q.y,q.z]);if(quieto||pref.ligero)return;for(let
 /* Viñeta de quien hizo el punto: se abre de un tajo, con su cara de cerca, el apodo letra a letra y la frase. */
 const DLU=1.6,LUJ={h:[0,0,.95],c:[.05,0,1.46],i:[.3,-.3,1.16],d:[.3,.36,1.6],pi:[.05,-.15,0],pd:[-.05,.15,0]};
 function luce(ei,pi,fr){cola('luce',[ei,pi,fr]);const e=S.eq[ei],p=e.j[pi];if(S.modo!=='juego')return;
+  {const a=$('aviso');a.classList.add('arr');a.style.setProperty('--ar',Math.max(66,Math.round(VH*(VW>VH?.5:.41)-altoLuce()*.63-46))+'px')}       // el cartel sube: abajo va la viñeta, que ya dice quién fue
   const q=fx.luce={e,p,f:p.fr[fr]||p.fr[0],t:0,im:null,s:ei?-1:1},w=Math.min(VW,560),h=altoLuce(),k=Math.min(2,DPR),fo=document.createElement('canvas');fo.width=w*k;fo.height=h*k;fondoLuce(fo.getContext('2d'),fo.width,fo.height,e.cam,ei?.7:.3);
   const plano=()=>{const c=fo.getContext('2d'),H=fo.height,X=fo.width*(ei?.72:.28),r=H*.3;c.fillStyle=tono(e.cam,.7);silueta_(c,X,H*.8,r*1.5,H*.5);c.fillStyle=tono(p.piel,.76);c.fillRect(X-r*.4,H*.55,r*.8,r*.9);cabezaDib(c,X,H*.44,r,p,.35*(ei?-1:1),.92,ei?.85:-.85,'festeja');q.im=fo};
   if(en3())R3.retrato({p,fondo:fo,lado:ei?1:-1,J:LUJ,k:p.h/1.85*(S.n<6?1.3:1.14),ge:[3,1,2,3][p.fes_]||1,listo(o){q.im=o}});else plano()}
@@ -2689,7 +2690,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=d8ffe5f1').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=6b8c1ffe').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Estilo'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.est==='arcade'||f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
