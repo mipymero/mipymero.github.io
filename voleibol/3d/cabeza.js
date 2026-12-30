@@ -51,16 +51,16 @@ const PEL={};
    mechón: [giro donde acaba, altura donde acaba, ancho, volumen, cuánto se levanta la punta, dónde empieza (0 remolino), capa, curva] */
 function mechones(g,r,oscu,raya){
   let W;const V=(...a)=>new Vector3(...a),nace=(a,e)=>W=V(Math.cos(a)*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),CP=raya?[1.04,1.09,1.13,1.17]:[1.05,1.13,1.2,1.24],
-  mechon=(a,e,w,vo,pu,t0,ca,cu=0,k=1)=>{const F=V(Math.cos(a)*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),om=Math.acos(Math.max(-1,Math.min(1,W.dot(F)))),so=Math.sin(om)||1,m=7,q=[];
+  mechon=(a,e,w,vo,pu,t0,ca,cu=0,k=1)=>{const F=V(Math.cos(a)*Math.cos(e),Math.sin(a)*Math.cos(e),Math.sin(e)),om=Math.acos(Math.max(-1,Math.min(1,W.dot(F)))),so=Math.sin(om)||1,m=7,q=[],uv=[];
     for(let j=0;j<=m;j++){const t=t0+(1-t0)*j/m,u=j/m,d=W.clone().multiplyScalar(Math.sin((1-t)*om)/so).addScaledVector(F,Math.sin(t*om)/so),l=V().crossVectors(W,F).normalize();d.addScaledVector(l,cu*Math.sin(u*Math.PI*.5)*Math.sin(u*Math.PI*.5)).normalize();
       const A=Math.atan2(d.y,d.x),E=Math.asin(Math.max(-1,Math.min(1,d.z))),h=CP[ca]+vo*Math.sin(Math.min(1,.12+u*.95)*Math.PI)-(ca>1?.05*u:0)+pu*1.75*u*u*u*u*u;q.push([V(...forma(A,Math.PI/2-E,h)),d])}
     const n=5,p=[],c=[],ix=[],T_=V(),L=V();
     for(let j=0;j<=m;j++){const u=j/m,[C,N]=q[j];T_.copy(q[Math.min(m,j+1)][0]).sub(q[Math.max(0,j-1)][0]).normalize();L.crossVectors(T_,N).normalize();
       const X=w*(u<.55?.5+.5*Math.sin(u/.55*Math.PI/2):Math.pow(Math.max(0,1-((u-.55)/.45)**1.5),.9)+.015);
-      for(let i=0;i<n;i++){const x=i/(n-1)*2-1,y=(1-x*x)*X*.5;p.push(C.x+L.x*x*X+N.x*y,C.y+L.y*x*X+N.y*y,C.z+L.z*x*X+N.z*y);
+      for(let i=0;i<n;i++){const x=i/(n-1)*2-1,y=(1-x*x)*X*.5;p.push(C.x+L.x*x*X+N.x*y,C.y+L.y*x*X+N.y*y,C.z+L.z*x*X+N.z*y);uv.push(x*X,X);
         const z=k*[.66,.84,1,1.08][ca]*(i===0||i===n-1?.4:i===2?1.16:.95)*(.72+.42*Math.sin(Math.min(1,u*1.15+.1)*Math.PI*.62))*(u>.75?.86:1);c.push(z,z,z*(1+.05*(1.1-z)))}}
     for(let j=0;j<m;j++)for(let i=0;i<n-1;i++){const a=j*n+i;ix.push(a,a+n,a+1,a+1,a+n,a+n+1)}
-    const e_=new BufferGeometry();e_.setAttribute('position',new Float32BufferAttribute(p,3));e_.setAttribute('color',new Float32BufferAttribute(c,3));e_.setIndex(ix);e_.computeVertexNormals();g.push(e_)};
+    const e_=new BufferGeometry();e_.setAttribute('position',new Float32BufferAttribute(p,3));e_.setAttribute('color',new Float32BufferAttribute(c,3));e_.setAttribute('uv',new Float32BufferAttribute(uv,2));e_.setIndex(ix);e_.computeVertexNormals();g.push(e_)};
   nace(0,1.12);g.push(oscu(casco(1.03),.5));
   if(raya){           // corto, con la raya casi al centro: los mechones salen de la frente hacia los lados y hacia atrás
     const o=x=>(r()-.5)*x;
