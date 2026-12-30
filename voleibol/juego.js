@@ -165,7 +165,7 @@ function elenco(F,q){const v=[];for(const k of[...(q||[]).slice(0,F.n),...F.js,0
 function nuevo(demo,cf={}){
   if(!cf.tuto)cierraTuto();cierraEnt();
   for(const u of us){for(const k of'abcd'){u.inp[k]=false;u.inp['p'+k]=-9}u.pide=-9;u.def=null}   // el reloj vuelve a cero: los toques del partido anterior no cuentan
-  rep.buf.length=0;rep.k=-1;rep.ult=-9;repCorta();S.modo=demo?'demo':'juego';S.t=0;onda.a=0;onda.t=0;S.km=0;S.set=1;S.hist=[];S.cnt=S.cnt||{};S.fin=false;S.red=cf.red||null;S.tor=cf.tor||null;S.his=cf.his||null;S.nv=cf.nv||null;S.meta=cf.meta||0;
+  rep.buf.length=0;rep.voz.length=0;rep.k=-1;rep.ult=-9;repCorta();S.modo=demo?'demo':'juego';S.t=0;onda.a=0;onda.t=0;S.km=0;S.set=1;S.hist=[];S.cnt=S.cnt||{};S.fin=false;S.red=cf.red||null;S.tor=cf.tor||null;S.his=cf.his||null;S.nv=cf.nv||null;S.meta=cf.meta||0;
   S.fmt=cf.fmt||pref.fmt;const F=FMT[S.fmt];S.n=F.n;L=F.L;W=F.W;S.arena=!!F.arena;
   S.he=!!cf.he;const mio_=cf.eqs?cf.eqs[0]:cf.he?{...EQ[0],j:EQ[0].j.map((p,k)=>k===HSIT[cf.he.rol]?{...p,...cf.he}:p)}:cf.un?{...EQ[0],nom:cf.un[0],cam:cf.un[1],sho:cf.un[2],lib:cf.un[3]}:EQ[0],lista=(cf.eqs?cf.eqs:cf.tor?[mio_,equipoT(cf.tor.rv)]:cf.inv?[EQ[1],mio_]:[mio_,EQ[1]]).map(e=>e!==mio_&&lejosC(e.cam,mio_.cam)<95?{...e,ori:e,cam:['#c8452c','#0f8a55','#47508f','#c65a00'].sort((a,c)=>lejosC(c,mio_.cam)-lejosC(a,mio_.cam))[0]}:e);   // si los dos visten parecido, el rival se cambia
   S.eq=lista.map((e,i)=>{
@@ -617,7 +617,7 @@ function bloquea(){           // manos contra pelota, al cruzar la net
     const vx=b.vx;
     if(al<.12){b.vx=vx*.28;b.vy=b.vy*.4+gauss();b.vz=rnd(3.6,5.6);voz(p,'¡Toque!')}
     else if(bo>.74){b.vx=vx*rnd(-.15,.35);b.vy=Math.sign(dy)*rnd(3,6);b.vz=rnd(.5,3)}
-    else{b.x=D.s*-.12*1;b.vx=-vx*rnd(.12,.36);b.vy=b.vy*.3+dy*3;b.vz=-rnd(2,6);impacto(b,.9);onoma(b,'¡TOC!');u.e.zon.forEach(k=>{k.esp=Math.max(k.esp,rnd(.2,.55))})}
+    else{b.x=D.s*-.12*1;b.vx=-vx*rnd(.12,.36);b.vy=b.vy*.3+dy*3;b.vz=-rnd(2,6);impacto(b,.9);onoma(b,'¡TOC!');voz(p,unoDe(GRB));u.e.zon.forEach(k=>{k.esp=Math.max(k.esp,rnd(.2,.55))})}
     if(p.u&&!tut&&!ent&&al>=.12&&b.vx*D.s<0&&!gente(u.e)&&rnd()>SALVA)seco(u.e);
     b.t=0;b.sus=al<.12?.7:0;D.zon.concat(u.e.zon).forEach(k=>{k.esp=Math.max(k.esp,.1)});
     trasToque();return;
@@ -1222,11 +1222,11 @@ function cabezaDib(c,x,y,r,p,fx,fd,rr,nm){  // fx: hacia la derecha de la pantal
 const fx={part:[],txt:[],marca:null,est:[],lin:0,sac:0,conf:[]};
 function impacto(q,f){cola('imp',[+q.x.toFixed(2),+q.y.toFixed(2),+q.z.toFixed(2),f]);if(!S.red&&S.modo==='juego')hielo=.03+.06*f;if(quieto||pref.ligero)return;fx.lin=f;fx.sac=f*7;for(let i=0;i<10;i++){const a=rnd(6.28);fx.part.push({x:q.x,y:q.y,z:q.z,a,v:rnd(60,190)*f,t:0,d:rnd(.2,.4)})}}
 function onoma(q,t){cola('ono',[q.x,q.y,q.z,t]);fx.txt.push({x:q.x,y:q.y,z:q.z+.5,t:0,d:.75,s:t,on:1})}
-function voz(p,s){cola('voz',[p.s<0?0:1,p.i,s]);const gr=GRI.has(s);if(S.modo==='juego'&&(p.s<0||gr))fx.txt.push({p,t:0,d:gr?1.1:.8,s,gr})}
+function voz(p,s){cola('voz',[p.s<0?0:1,p.i,s]);const gr=GRI.has(s);if(gr&&!S.red){rep.voz.push({t:S.t,p,s});if(rep.voz.length>8)rep.voz.shift()}if(S.modo==='juego'&&(p.s<0||gr))fx.txt.push({p,t:0,d:gr?1.1:.8,s,gr})}
 const CZ=['#ff4757','#ffc928','#2ee07a'],unoDe=q=>q[Math.floor(Math.random()*q.length)];
 /* Lo que sale al rematar, y lo que grita cada quien */
 const MSG=[['¡Muy mal!','¡Te faltó tiempo!','¡Muy tarde!'],['¡Casi!','¡Por poquito!','¡Casi, casi!'],['¡Remate perfecto!','¡Qué remate!','¡Imparable!']],MSP=['¡Muy pronto!','¡Te adelantaste!'],MSF=['¡Te faltó pegarle!'],
- GRR=['¡Toma!','¡Guárdala!','¡Ahí te va!','¡Cógela!','¡Pa’ ti!'],GRD=['¡Aquí estoy!','¡La tengo!','¡Por aquí no!','¡Eso no es nada!'],GRI=new Set([...GRR,...GRD]);
+ GRR=['¡Toma!','¡Guárdala!','¡Ahí te va!','¡Cógela!','¡Pa’ ti!'],GRD=['¡Aquí estoy!','¡La tengo!','¡Por aquí no!','¡Eso no es nada!'],GRB=['¡Por aquí no!','¡Cerrado!','¡Pa’ tu casa!'],GRI=new Set([...GRR,...GRD,...GRB]);
 const colM=s=>s==='¡Perfecto!'||s==='Regular'||MSG[1].includes(s)?'#ffd23c':s==='¡Saque perfecto!'||MSG[2].includes(s)?'#5dff9b':MSG[0].includes(s)||MSP.includes(s)||MSF.includes(s)?'#ff6b6b':'#fff';
 function cartel(s,u=yo){if(u!==yo){cola('car',[s,u.id]);return}const n=MSG.findIndex(q=>q.includes(s)),m=n>=0?n:MSP.includes(s)||MSF.includes(s)?0:-1;      // cómo salió el remate: va debajo del círculo, que se queda de ese color
   if(m>=0&&u.ctl){anR.n=m;anR.fin=performance.now()+1000;fx.txt.push({x:u.ctl.x,y:u.ctl.y,z:0,t:0,d:1,s,ca:colM(s),pie:1});return}
@@ -1340,24 +1340,38 @@ function caida(){
   for(const[c,w]of[['#1a142066',4],[Math.abs(cd.x)>L+R||Math.abs(cd.y)>W+R?'#ff8a94':'#ffffffe0',2]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(q[0].x,q[0].y);g.lineTo(q[1].x,q[1].y);g.moveTo(q[2].x,q[2].y);g.lineTo(q[3].x,q[3].y);g.stroke()}}
 /* Repetición en cámara lenta. Mientras juegas se guardan los últimos segundos de lo que se ve; tras un puntazo se vuelve a dibujar despacio y de cerca.
    La simulación espera. Solo jugando contra bots: en línea nadie puede parar el partido de los demás. */
-const rep={on:false,buf:[],k:-1,ult:-9,t:0,fin:0,cx:0,cy:0,z:1,u:0},RC=['x','y','z','vx','vy','vz','fase','cara','pose','pt','aire','caido','mano','man'];
+const rep={on:false,buf:[],k:-1,ult:-9,t:0,fin:0,cx:0,cy:0,z:1,u:0,voz:[],to:null,n:0},RC=['x','y','z','vx','vy','vz','fase','cara','pose','pt','aire','caido','mano','man'];
 function repGraba(){
   if(S.modo!=='juego'||S.red||tut||ent||pref.rep===0||pausa)return;const B=rep.buf,l=B[B.length-1];if(l&&S.t<l.t)B.length=0;else if(l&&S.t-l.t<.02)return;
   B.push({t:S.t,b:[b.x,b.y,b.z,b.vx,b.vy,b.vz,b.rot],en:b.en,o:{...onda},p:S.eq.map(e=>e.j.map(p=>RC.map(k=>p[k])))});while(B.length&&S.t-B[0].t>3)B.shift()}
+/* Tomas de la repetición. Cada una dice dónde se pone la cámara: w es el lado de quien ganó el punto, y la jugada. Solo en 3D: en 2D se repite desde tu lado. */
+const TOM={
+ grada:{t:'Desde la grada',f:.95,c:(w,y)=>[w*1.6,GRL*(S.fmt==='tres'?W+3.4:W+7),S.fmt==='tres'?4.2:4.6]},
+ rival:{t:'Desde la cancha rival',f:.95,c:(w,y)=>[-w*(L+2.6),y*.35,3.1]},
+ net:{t:'Junto a la net',f:.74,c:(w,y)=>[w*-1.7,(y>0?-1:1)*(W+.2),3.6]}},GRL=1,TOMS=[['grada','rival'],['rival','net'],['grada','net'],['net','rival']];
+function camA(C,T,F){const n=v=>{const l=hyp(...v)||1;return v.map(q=>q/l)},f=n([T[0]-C[0],T[1]-C[1],T[2]-C[2]]),r=n([f[1],-f[0],0]),u=[r[1]*f[2],-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];return{C,f,r,u,F,cx:VW/2,cy:VH*.47,ver:true,ret:cam.ret}}
+function repToma(){const q=TOM[rep.to[rep.n]];rep.t=rep.ini=Math.max(rep.buf[0].t,ra.tf-(rep.n?1.05:1.35));rep.C=null;rep.foco=0;if(q){const h=rep.h,f=rep.buf.find(f=>f.t>=h.tg)||rep.buf[rep.buf.length-1];rep.y=f.p[h.s<0?0:1][h.i][1]}      // la cámara se coloca según dónde le pegó
+  $('repe').firstElementChild.textContent=q?q.t:'Repetición'}
 function repToca(){            // ¿este punto merece repetirse?
   if(rep.on||S.modo!=='juego'||S.red||tut||ent||pref.rep===0||ra.fase!=='muerta'||S.fin||rep.buf.length<20)return;
   const n=S.hist.length,d=S.t-ra.tf;if(rep.k===n||d<(ra.finSet?1.7:1.62))return;rep.k=n;
   const of=ra.blq&&ra.blq.e===ra.gana?ra.blq:ra.ofe,bon=of&&of.e===ra.gana&&/remate|bloqueo|Bloqueo|As |Finta/.test(ra.txt);
   if(!bon||!(ra.finSet||n-rep.ult>=4&&(ra.golpes>=8||of.tipo==='bloqueo'||of.p.u)))return;
-  rep.ult=n;rep.t=Math.max(rep.buf[0].t,ra.tf-1.35);rep.ini=rep.t;rep.fin=ra.tf+.22;rep.on=true;rep.z=1;rep.u=performance.now();rep.foco=0;document.body.classList.add('repe');son_('susto',.5)}
+  rep.ult=n;rep.t=Math.max(rep.buf[0].t,ra.tf-1.35);rep.ini=rep.t;rep.fin=ra.tf+.22;rep.on=true;rep.z=1;rep.w=ra.gana?ra.gana.s:-1;rep.h=of.p;if(!rep.voz.some(v=>v.p===of.p&&v.t>ra.tf-1.3))rep.voz.push({t:of.p.tg,p:of.p,s:unoDe(of.tipo==='bloqueo'?GRB:GRR)});rep.to=en3()?TOMS[(rep.vez=(rep.vez??Math.floor(Math.random()*4))+1)%4]:[''];rep.n=0;repToma();rep.u=performance.now();rep.foco=0;document.body.classList.add('repe');son_('susto',.5)}
 function repCorta(){if(!rep.on)return;rep.on=false;document.body.classList.remove('repe')}
 function repDibuja(dt){
-  rep.t+=dt*(rep.t-rep.ini<.35?.62:.36);if(rep.t>=rep.fin||rep.buf.length<2){repCorta();return dibuja(dt)}
+  rep.t+=dt*(rep.to.length<2?rep.t-rep.ini<.35?.62:.36:rep.n?.4:.66);if(rep.t>=rep.fin&&rep.n<rep.to.length-1){rep.n++;repToma()}if(rep.t>=rep.fin||rep.buf.length<2){repCorta();return dibuja(dt)}
   const B=rep.buf;let i=1;while(i<B.length-1&&B[i].t<rep.t)i++;const q=B[i],a=B[i-1],k=clamp((rep.t-a.t)/(q.t-a.t||1),0,1),js=S.eq.map(e=>e.j);
   const v={t:S.t,b:{...b},o:{...onda},cam,f:ra.fase,tx:fx.txt,co:fx.conf,p:js.map(j=>j.map(p=>RC.map(c=>p[c])))};
-  S.t=rep.t;Object.assign(onda,q.o);['x','y','z','vx','vy','vz','rot'].forEach((c,n)=>b[c]=lerp(a.b[n],q.b[n],k));b.en=q.en;ra.fase='juego';fx.txt=[];fx.conf=[];
+  S.t=rep.t;Object.assign(onda,q.o);['x','y','z','vx','vy','vz','rot'].forEach((c,n)=>b[c]=lerp(a.b[n],q.b[n],k));b.en=q.en;ra.fase='juego';fx.conf=[];
+  fx.txt=rep.voz.filter(v=>rep.t>=v.t&&rep.t<v.t+.62).map(v=>({p:v.p,s:v.s,gr:1,rep:1,d:9,t:rep.t-v.t}));      // lo que gritaron, en su momento
   js.forEach((j,e)=>j.forEach((p,n)=>RC.forEach((c,m)=>{const x=a.p[e][n][m],y=q.p[e][n][m];p[c]=m<7?lerp(x,y,k):y})));
-  rep.z+=(1.5-rep.z)*Math.min(1,dt*3);cam={...cam,F:cam.F*rep.z};const s=P(b.x*.75,b.y*.8,b.z*.5+.6),X=VW/2-s.x,Y=VH*.46-s.y,w=rep.foco?Math.min(1,dt*4):1;rep.foco=1;rep.cx+=(X-rep.cx)*w;rep.cy+=(Y-rep.cy)*w;cam.cx+=rep.cx;cam.cy+=rep.cy;
+  const to=TOM[rep.to[rep.n]];
+  if(to){      // apunta entre quien hizo la jugada y la pelota, y abre lo justo para que quepan los dos
+    const h=rep.h,A=[h.x,h.y,1.05+h.z*.8],B=[b.x,b.y,b.z],q=clamp((rep.t-h.tg)*3,0,1),T=A.map((v,i)=>lerp(v,B[i],.4+.2*q)),m=rep.C?1-Math.exp(-dt*7):1;
+    rep.C??=[...T];T.forEach((v,i)=>rep.C[i]+=(v-rep.C[i])*m);const C=to.c(rep.w,rep.y);cam=camA(C,rep.C,1);let an=.01,al=.01;for(const v of[[h.x,h.y,h.z],[h.x,h.y,h.z+2.4],B]){const s=P(...v);an=Math.max(an,Math.abs(s.x-VW/2));al=Math.max(al,Math.abs(s.y-VH*.47))}
+    const F=clamp(Math.min(VW*.33/an,VH*.3/al),VH*.5,VH*to.f*1.25);rep.F=m===1?F:rep.F+(F-rep.F)*m;cam.F=rep.F}
+  else{rep.z+=(1.5-rep.z)*Math.min(1,dt*3);cam={...cam,F:cam.F*rep.z};const s=P(b.x*.75,b.y*.8,b.z*.5+.6),X=VW/2-s.x,Y=VH*.46-s.y,w=rep.foco?Math.min(1,dt*4):1;rep.foco=1;rep.cx+=(X-rep.cx)*w;rep.cy+=(Y-rep.cy)*w;cam.cx+=rep.cx;cam.cy+=rep.cy;}
   dibuja(dt*.4);
   S.t=v.t;Object.assign(b,v.b);Object.assign(onda,v.o);cam=v.cam;ra.fase=v.f;fx.txt=v.tx;fx.conf=v.co;js.forEach((j,e)=>j.forEach((p,n)=>RC.forEach((c,m)=>p[c]=v.p[e][n][m])))}
 addEventListener('pointerdown',()=>{if(rep.on&&performance.now()-rep.u>350)repCorta()},true);
@@ -1407,7 +1421,9 @@ function dibuja(dt){
   fx.part=fx.part.filter(q=>(q.t+=dt)<q.d);g.lineCap='round';fx.part.forEach(q=>{const s=P(q.x,q.y,q.z),d=q.v*q.t+12,k=1-q.t/q.d;g.strokeStyle='#fff';g.lineWidth=4*k;g.beginPath();g.moveTo(s.x+Math.cos(q.a)*d,s.y+Math.sin(q.a)*d);g.lineTo(s.x+Math.cos(q.a)*(d+22*k),s.y+Math.sin(q.a)*(d+22*k));g.stroke()});
   fx.txt=fx.txt.filter(q=>(q.t+=dt)<q.d);fx.txt.forEach(q=>{
     let s=q.p?q.p.cz&&{x:q.p.cz.x+q.p.K*.6,y:q.p.cz.y-q.p.K*.75}:P(q.x,q.y,q.z);if(!s)return;const e=Math.min(1,q.t*9);
-    if(q.p){g.textAlign='center';if(q.gr){const k=1.25-.25*e,x=clamp(s.x,72,VW-72),y=Math.max(70,s.y-14-q.t*10);g.save();g.translate(x,y);g.scale(k,k);g.globalAlpha=clamp((q.d-q.t)*5,0,1);g.font="800 17px 'M PLUS Rounded 1c',sans-serif";g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#1a1420cc';g.strokeText(q.s,0,0);g.fillStyle=q.p.s<0?'#fff':'#ffd9b0';g.fillText(q.s,0,0);g.restore();return}
+    if(q.p){g.textAlign='center';if(q.rep){      // en la repetición sale en un globo de historieta
+      const k=Math.min(1,.5+q.t*7),x0=q.p.cz.x,y0=Math.max(150,q.p.cz.y-q.p.K*.3);g.save();g.font="800 21px 'M PLUS Rounded 1c',sans-serif";const a=g.measureText(q.s).width+30,x=clamp(x0+a*.3,a/2+10,VW-a/2-10);g.translate(x,y0-34);g.scale(k,k);g.lineJoin='round';g.beginPath();g.roundRect(-a/2,-21,a,42,20);g.moveTo(x0-x-3,19);g.lineTo(x0-x-6,36);g.lineTo(x0-x+15,19);g.strokeStyle='#1b1813';g.lineWidth=6;g.stroke();g.fillStyle='#fff';g.fill();g.fillStyle='#1b1813';g.textBaseline='middle';g.fillText(q.s,0,1);g.restore();return}
+      if(q.gr){const k=1.25-.25*e,x=clamp(s.x,72,VW-72),y=Math.max(70,s.y-14-q.t*10);g.save();g.translate(x,y);g.scale(k,k);g.globalAlpha=clamp((q.d-q.t)*5,0,1);g.font="800 17px 'M PLUS Rounded 1c',sans-serif";g.lineJoin='round';g.lineWidth=4;g.strokeStyle='#1a1420cc';g.strokeText(q.s,0,0);g.fillStyle=q.p.s<0?'#fff':'#ffd9b0';g.fillText(q.s,0,0);g.restore();return}
       g.font="800 13px 'M PLUS Rounded 1c',sans-serif";g.fillStyle='#fff';g.fillText(q.s,clamp(s.x,30,VW-30),s.y-12);return}
     g.save();const ray=q.on&&q.s.length>9,mg=ray?138:q.pie?152:70;if(q.pie)g.translate(clamp(s.x,Math.min(mg,VW/2),Math.max(VW-mg,VW/2)),Math.min(VH-150,s.y+54));else g.translate(clamp(s.x,mg,VW-mg),Math.max(90,s.y-20-q.t*18));if(q.on)g.rotate(-.1);const z=1.5-.5*e;g.scale(z,z);if(ray)g.scale(.68,.68);g.font=q.on?"400 26px 'Dela Gothic One',Impact,sans-serif":"400 20px 'Dela Gothic One',Impact,sans-serif";g.textAlign='center';g.lineJoin='round';g.lineWidth=3;g.strokeStyle='#1a142099';g.strokeText(q.s,0,q.on?-20:0);g.fillStyle=ray?'#ffd23c':q.ca||'#ff6a1f';g.fillText(q.s,0,q.on?-20:0);g.restore()});
   // líneas de velocidad
@@ -2834,11 +2850,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=56a0d6f5').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=5fbf2d18').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Estilo'}),el('div',{},...Object.entries(m.ESTILOS).map(([k,e])=>bo('est',k,e.nom))),el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.est==='arcade'||f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
   $('pau').firstElementChild.append(c);pinta();setInterval(()=>{if(!$('pau').hidden)pinta()},700);
 }).catch(e=>console.warn('Sin 3D:',e));
-window.__r={momRem,get momB(){return momB},ritmo,aguja,LLEG,FOTOS,revelaFoto,hisVa,hisHecho,abreHis,sigueEsc,hLee,CAPS,get his(){return his},get esc(){return esc},abreCre,heroe,get cre(){return cre},get hi(){return hi},luce,rep,repGraba,get lig(){return lig},abreLig,cierraLiga,nuevaLiga,get mus(){return mus},get ac(){return ac},audio,cuadro,replan0(){trasToque()},TAC,mis,get tor(){return tor},usaTor,nuevoTorneo,abreTor,foto,S,b,tick,nuevo,yo,us:()=>us,red,fx,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,recto,globo,libre,DIF,pref,para(v){pausa=v},get tut(){return tut},TUT,abreTuto,dale,get ent(){return ent},EJ,abreEnt,cambiaEj,empiezaEnt,get cam(){return cam},get cs(){return cs},P,baja,sube,empieza,FMT};
+window.__r={TOM,TOMS,repToma,repToca,momRem,get momB(){return momB},ritmo,aguja,LLEG,FOTOS,revelaFoto,hisVa,hisHecho,abreHis,sigueEsc,hLee,CAPS,get his(){return his},get esc(){return esc},abreCre,heroe,get cre(){return cre},get hi(){return hi},luce,rep,repGraba,get lig(){return lig},abreLig,cierraLiga,nuevaLiga,get mus(){return mus},get ac(){return ac},audio,cuadro,replan0(){trasToque()},TAC,mis,get tor(){return tor},usaTor,nuevoTorneo,abreTor,foto,S,b,tick,nuevo,yo,us:()=>us,red,fx,get ra(){return ra},get plan(){return plan},get ctl(){return ctl},inp,mira,recto,globo,libre,DIF,pref,para(v){pausa=v},get tut(){return tut},TUT,abreTuto,dale,get ent(){return ent},EJ,abreEnt,cambiaEj,empiezaEnt,get cam(){return cam},get cs(){return cs},P,baja,sube,empieza,FMT};
 }
