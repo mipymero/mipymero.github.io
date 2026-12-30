@@ -1574,21 +1574,22 @@ function medioClaude(c){
 }
 /* --- quien crea la sala --- */
 const LET='ABCDEFGHJKMNPQRSTUVWXYZ';
-async function creaSala(cod,en,to){
+async function creaSala(cod,en,to,li){
   const m=await medio();if(!m)return diOnl('No llego al servidor. Si estás en Cuba, activa el VPN y prueba otra vez.');
   cierraRed();red.host=true;red.cod=cod||Array.from({length:4},()=>LET[Math.random()*LET.length|0]).join('');
   if(to){usaTor(TGO);if(!tor||tor.fin)nuevoTorneo()}
-  red.sala={f:'sala',un:[EQ[0].nom,EQ[0].cam,EQ[0].sho,EQ[0].lib],...(en?{en:{d:en.d,r:en.r}}:{}),...(to?{to:tor}:{}),fmt:to?tor.f:en?en.f:pref.fmt,largo:pref.largo?1:0,as:null,nom:{[miId]:nombre()},pj:{[miId]:miPj()}};asientos();
+  if(li){usaLig(LGO);if(!lig)nuevaLiga()}
+  red.sala={f:'sala',un:[EQ[0].nom,EQ[0].cam,EQ[0].sho,EQ[0].lib],...(en?{en:{d:en.d,r:en.r}}:{}),...(to?{to:tor}:{}),...(li?{li:lig}:{}),fmt:to?tor.f:li?lig.f:en?en.f:pref.fmt,largo:pref.largo?1:0,as:null,nom:{[miId]:nombre()},pj:{[miId]:miPj()}};asientos();
   red.t=m.abre(red.cod,true,{abierto(){publica();mandaSala()},llega:recibeCli,sale:seFue,ms(id,v){red.ms[id]=Math.round(v)},error(e){salaFuera(e)}});ver('sala');pintaSala();
 }
 function asientos(){const n=FMT[red.sala.fmt].n===6?7:FMT[red.sala.fmt].n,v=red.sala.as?red.sala.as.flat().filter(Boolean):[miId];red.sala.as=[Array(n).fill(0),Array(n).fill(0)];v.forEach(sienta);sientaTodos()}
 function sientaTodos(){Object.keys(red.sala.nom).forEach(id=>{if(!donde(id))sienta(id)})}      // quien se quedó sin puesto toma el que se libere
-const ladosDe=()=>red.sala.to?[0]:[0,1];      // en el torneo todas las personas van en el mismo equipo
+const ladosDe=()=>red.sala.to||red.sala.li?[0]:[0,1];      // en el torneo y en la liga todas las personas van en el mismo equipo
 function sienta(id){for(const e of ladosDe())for(let i=0;i<red.sala.as[e].length;i++)if(!red.sala.as[e][i]){red.sala.as[e][i]=id;return true}return false}
 function donde(id){for(const e of[0,1]){const i=red.sala.as[e].indexOf(id);if(i>=0)return[e,i]}return null}
 function mueveA(id,e,i){const s=red.sala.as;if(!s[e]||s[e][i]!==0||!ladosDe().includes(e))return;const d=donde(id);if(d)s[d[0]][d[1]]=0;s[e][i]=id;mandaSala();pintaSala()}
 function libres(){return ladosDe().flatMap(e=>red.sala.as[e]).filter(q=>!q).length}
-function publica(){if(red.host&&red.t){red.pub=performance.now();red.t.publica(S.red&&!ent?null:{c:red.cod,fmt:red.sala.fmt,n:(red.sala.en?'*':red.sala.to?'+':'')+nombre(),l:libres()})}}
+function publica(){if(red.host&&red.t){red.pub=performance.now();red.t.publica(S.red&&!ent?null:{c:red.cod,fmt:red.sala.fmt,n:(red.sala.en?'*':red.sala.to?'+':red.sala.li?'#':'')+nombre(),l:libres()})}}
 const msDe=(s,id)=>{const v=red.host?red.ms[id]:id===miId?red.ms.h:s.ms&&s.ms[id];return v?`, ${Math.max(10,Math.round(v/10)*10)} ms`:''};
 function mandaSala(){if(red.host&&red.t&&!S.red)red.t.manda({h:1,...red.sala,ms:red.ms,x:++red.env},true)}
 function seFue(id){if(!red.sala)return;delete red.sala.nom[id];delete red.ms[id];const d=donde(id);if(d)red.sala.as[d[0]][d[1]]=0;if(!S.red)sientaTodos();
@@ -1609,9 +1610,10 @@ function persona(id,e,i){return{id,nom:red.sala.nom[id],eq:e,puesto:i,inp:nuevoI
 function entra(id){const d=donde(id);if(!d)return;const u=persona(id,...d),p=S.eq[d[0]].j[d[1]];us.push(u);p.du=u;p.nom=u.nom;control();aviso('',u.nom+' entró al partido')}
 function empiezaRed(){
   const to=red.sala.to;if(to){if(tor.fin){nuevoTorneo(red.sala.fmt);red.sala.to=tor;mandaSala();pintaSala();return}sientaTodos();red.sala.largo=tor.r===3?1:0}
+  const li=red.sala.li;if(li){if(lig.fin){otraTemp(red.sala.fmt);red.sala.li=lig;mandaSala();pintaSala();return}sientaTodos();red.sala.largo=0}
   const d=donde(miId);if(!d)return;if(d[0]===1){red.sala.as.reverse();d[0]=0}     // quien crea la sala juega siempre de este lado
   yo.eq=0;yo.puesto=d[1];yo.nom=nombre();us=[yo];red.sala.as.forEach((q,e)=>q.forEach((id,i)=>{if(id&&id!==miId)us.push(persona(id,e,i))}));
-  red.ev=[];audio();S.dif=to&&tor.r===3?2:1;S.largo=red.sala.largo;S.parciales=[];vistas={};pisA='';nuevo(false,{tor:to&&sTor(),fmt:red.sala.fmt,red:'host',ros:red.sala.as.map(q=>{const v=[];q.forEach((id,i)=>{let k=id?red.sala.pj[id]??-1:-1;if(v.includes(k))k=-1;v.push(k)});return v})});us.forEach(u=>S.eq[u.eq].j[u.puesto].nom=u.nom);if(red.sala.en)abreEnt(red.sala.en.d,red.sala.en.r);publica();entraCancha();if(ent)pintaEnt();
+  red.ev=[];audio();S.dif=to&&tor.r===3?2:1;S.largo=red.sala.largo;S.parciales=[];vistas={};pisA='';nuevo(false,{tor:li?{r:nivL(),rv:rivL(),lig:1}:to&&sTor(),fmt:red.sala.fmt,red:'host',ros:red.sala.as.map(q=>{const v=[];q.forEach((id,i)=>{let k=id?red.sala.pj[id]??-1:-1;if(v.includes(k))k=-1;v.push(k)});return v})});us.forEach(u=>S.eq[u.eq].j[u.puesto].nom=u.nom);if(red.sala.en)abreEnt(red.sala.en.d,red.sala.en.r);publica();entraCancha();if(ent)pintaEnt();
 }
 function foto(){
   const J=p=>[num(p.x),num(p.y),num(p.z),num(p.vx,1),num(p.vy,1),num(p.vz,1),num(p.cara),POS.indexOf(p.pose),num(S.t-p.pt,1),num(p.caido),p.mano&&S.t<p.mano.h?1:0,p.man?num(p.man):0];
@@ -1621,7 +1623,7 @@ function foto(){
    p:S.eq.map(e=>e.j.map(J)),z:S.eq.map(e=>e.zon.map(p=>p.i)),m:[S.eq[0].pts,S.eq[1].pts,S.eq[0].sets,S.eq[1].sets,S.set],
    pl:q?[q.tipo,q.e.i,q.p.i,num(q.t,3),num(q.x),num(q.y),num(q.z),num(q.tj||0,3),q.eleg||0,q.op?Object.fromEntries(Object.entries(q.op).map(([k,p])=>[k,p.i])):0,q.salto?1:0,q.fuera?1:0,q.bajo?1:0,num(q.p.ax||0),num(q.p.ay||0),q.rayo?1:0,q.zam?1:0]:0,
    w:Object.fromEntries(us.map(u=>[u.id,[u.eq,u.puesto,u.nom,num(u.mira.x),num(u.mira.y),u.def,red.eco[u.id]||0,num(u.ctl?.gx||0),num(u.ctl?.gy||0)]])),ca:ra.carga?num(ra.carga.f):-1,ck:ra.carga?ra.carga.k:KS[ra.tipo]||'a',fz:num(ra.fz||0),ev:red.ev.map(e=>[e[0],e[2],e[3]])};
-  if(S.tor)o.to=[S.tor.r,S.tor.rv,S.tor.te?1:0];if(ent)o.en=fotoEnt();if(S.fin)o.fin=red.fin;return o;
+  if(S.tor)o.to=[S.tor.r,S.tor.rv,S.tor.te?1:0,S.tor.lig?1:0];if(ent)o.en=fotoEnt();if(S.fin)o.fin=red.fin;return o;
 }
 /* --- quien entra --- */
 async function entraSala(cod){
@@ -1630,7 +1632,7 @@ async function entraSala(cod){
   cierraRed();red.host=false;red.cod=cod;red.sala=null;diOnl('Entrando…');
   red.t=m.abre(cod,false,{abierto(){mandaYo(true)},llega(_,o){if(!red.t||!o||!(o.x>red.ult))return;red.ult=o.x;red.lleg=performance.now();o.f==='sala'?llegaSala(o):llegaFoto(o)},sale(){},ms(_,v){red.hay=true;red.ms.h=Math.round(v);red.rtt=v/1000},error(e){salaFuera(e)}});
 }
-function llegaSala(o){if(!FMT[o.fmt]||!Array.isArray(o.as))return;o.to=o.to?torDe(o.to):null;o.un=Array.isArray(o.un)&&o.un.slice(1,4).filter(c=>/^#[0-9a-f]{6}$/i.test(c)).length===3?[corto(o.un[0])||'Equipo',...o.un.slice(1,4)]:null;red.sala=o;if(S.red){S.red=null;inicio(true)}ver('sala');pintaSala()}
+function llegaSala(o){if(!FMT[o.fmt]||!Array.isArray(o.as))return;o.to=o.to?torDe(o.to):null;o.li=o.li?ligDe(o.li):null;{const a=red.sala&&red.sala.li;if(o.li&&o.li.fin==='campeon'&&a&&!a.fin){pref.ligas=(pref.ligas|0)+1;guarda()}}o.un=Array.isArray(o.un)&&o.un.slice(1,4).filter(c=>/^#[0-9a-f]{6}$/i.test(c)).length===3?[corto(o.un[0])||'Equipo',...o.un.slice(1,4)]:null;red.sala=o;if(S.red){S.red=null;inicio(true)}ver('sala');pintaSala()}
 const cta={a:0,b:0,c:0,d:0},tPul=[0,0,0,0];
 function mandaYo(ya){
   if(!red.t||red.host)return;const n=performance.now(),k=['a','b','c','d'].reduce((s,q,i)=>s|(inp[q]?1<<i:0),0);
@@ -1642,7 +1644,7 @@ function llegaFoto(o){
   const w=o.w&&o.w[miId];if(!FMT[o.fmt])return;
   if(S.fin&&!o.fin)S.red=null;S.largo=o.lg?1:0;   // revancha
   if(S.red!=='cli'){ // empieza el partido para quien entró
-    const inv=!!(w&&w[0]);red.inv=inv;red.evV=o.ev.length?o.ev[o.ev.length-1][0]:0;yo.eq=0;yo.puesto=w?w[1]:0;us=[yo];audio();vistas={};pisA='';nuevo(false,{tor:Array.isArray(o.to)?{r:clamp(o.to[0]|0,0,3),rv:clamp(o.to[1]|0,1,RIV.length),te:o.to[2]?1:0}:null,fmt:o.fmt,red:'cli',inv,un:red.sala&&red.sala.un,ros:o.ro&&(inv?[o.ro[1],o.ro[0]]:o.ro)});entraCancha();S.t=o.t}
+    const inv=!!(w&&w[0]);red.inv=inv;red.evV=o.ev.length?o.ev[o.ev.length-1][0]:0;yo.eq=0;yo.puesto=w?w[1]:0;us=[yo];audio();vistas={};pisA='';nuevo(false,{tor:Array.isArray(o.to)?{r:clamp(o.to[0]|0,0,3),rv:clamp(o.to[1]|0,1,RIV.length),te:o.to[2]?1:0,...(o.to[3]?{lig:1}:{})}:null,fmt:o.fmt,red:'cli',inv,un:red.sala&&red.sala.un,ros:o.ro&&(inv?[o.ro[1],o.ro[0]]:o.ro)});entraCancha();S.t=o.t}
   if(o.fmt!==S.fmt)return;
   const v=red.inv,s=v?-1:1,E=i=>S.eq[v?1-i:i],pj=q=>q?E(q[0]).j[q[1]]:null,pi=v?Math.PI:0;
   if(w){const r=performance.now()/1000-fin_(w[6]);if(!red.hay&&w[6]!==red.eco0&&w[6]&&r>0&&r<2){red.rtt+=(r-red.rtt)*.2;red.ms.h=Math.round(red.rtt*1000)}red.eco0=w[6];yo.puesto=w[1];if(!(suya(yo)&&plan.tipo==='ataque'&&ctl.aire)){mira.x=w[3];mira.y=w[4]}yo.def=w[5]}
@@ -2192,7 +2194,7 @@ const elencoRival=()=>[0,1,2,3,4,5,6].sort(()=>Math.random()-.5).slice(0,FMT[pre
 function empieza(q,rev,to){
   if(S.red==='host'){S.red=null;S.modo='demo';inicio(true);ver('sala');mandaSala();publica();pintaSala();return}
   const he=(q&&q.eq?q.he:to==='he')?heroe():null;if(to==='he')to=false;if(q&&q.he&&!he)q=null;
-  usaTor(TG);q=q&&q.eq?q:null;let lg=q?q.to===2:to==='lig';if(lg&&(!lig||lig.fin)){lg=false;q=null}if(lg||to==='lig')to=false;else if(q)to=!!q.to;if(to&&(!tor||tor.fin)){to=false;q=null}audio();if(q)pref.fmt=q.fmt;else if(lg)pref.fmt=lig.f;else if(to)pref.fmt=tor.f;S.dif=q?q.dif:lg?1:to?[0,1,1,2][tor.r]:pref.dif;S.largo=q?q.largo:lg?0:to?(tor.r===3?1:0):pref.largo;S.parciales=q?q.par:[];S.listo=false;vistas={};pisA='';
+  usaTor(TG);usaLig(LG);q=q&&q.eq?q:null;let lg=q?q.to===2:to==='lig';if(lg&&(!lig||lig.fin)){lg=false;q=null}if(lg||to==='lig')to=false;else if(q)to=!!q.to;if(to&&(!tor||tor.fin)){to=false;q=null}audio();if(q)pref.fmt=q.fmt;else if(lg)pref.fmt=lig.f;else if(to)pref.fmt=tor.f;S.dif=q?q.dif:lg?1:to?[0,1,1,2][tor.r]:pref.dif;S.largo=q?q.largo:lg?0:to?(tor.r===3?1:0):pref.largo;S.parciales=q?q.par:[];S.listo=false;vistas={};pisA='';
   yo.eq=0;yo.ayuda=AYUDA;yo.puesto=q?q.pu:he?pref.fmt==='seis'?HSIT[he.rol]:0:todoEq()?null:pref.fmt==='seis'?miPj():0;us=[yo];nuevo(false,{tor:lg?{r:nivL(),rv:rivL(),lig:1}:to&&sTor(),he,ros:q?q.ros:rev?rev:pref.fmt==='seis'?null:[[he?HSIT[he.rol]:miPj()],elencoRival()]});S.listo=true;
   if(q){S.set=q.set;S.saca=q.saca;S.saca0=q.saca0;S.eq.forEach((e,i)=>{const o=q.eq[i];e.pts=o.pts;e.sets=o.sets;e.orden=o.orden;e.j.forEach((p,k)=>Object.assign(p.est2,o.est[k]))});formar()}else borraPartido();
   entraCancha()}
@@ -2219,8 +2221,8 @@ function pintaNums(){
 function final(w){
   if(!S.red&&!S.his)borraPartido();limpio();if(S.red==='host'){red.fin=[w.i,S.parciales,S.eq.map(e=>e.j.map(p=>[p.est2.r,p.est2.b,p.est2.a]))];red.t&&red.t.manda(foto())}
   ranT='';const rec=S.red==='cli'&&!(red.sala&&S.eq[0].j[yo.puesto]&&S.eq[0].j[yo.puesto].nom)||S.meta?false:anota(w);$('finX').textContent='Ir al inicio';
-  ver('fin');$('finT').textContent=w.i===0?'¡Ganaste el partido!':'Ganan los '+w.nom;$('otra').hidden=S.red==='cli';$('otra').textContent='Revancha';if(S.tor&&S.tor.lig){const p=cierraLiga(w.i===0);$('finT').textContent=w.i===0?'¡Tres puntos más!':'Ganan los '+w.nom;$('otra').textContent=p;}else if(S.tor){const r=S.tor.r;if(S.red!=='cli')cierraTorneo(w.i===0);else if(r===3&&w.i===0){pref.copas=(pref.copas|0)+1;guarda()}const te=S.tor.te;$('finT').textContent=te?w.i?'Cuarto lugar':'¡Tercer lugar!':w.i?r===3?'Segundo lugar':r===2?'Vas por el tercer lugar':'Fuera en '+RONL[r]:r===3?'¡Campeón del torneo!':'¡Pasas a '+RONL[r+1]+'!';$('otra').textContent=te||r===3||w.i&&r<2?'Ver el torneo':'Seguir el torneo'}$('finS2').hidden=S.red!=='host'||!!S.tor;
-  $('finP').textContent=S.parciales.map(q=>q.join(' – ')).join('  ·  ')+(rec?`. ¡Récord: remate a ${S.km} km/h!`:S.km?`. Tu remate más duro: ${S.km} km/h`:'')+(S.red!=='cli'?'':S.tor?S.tor.te||S.tor.r===3||w.i&&S.tor.r<2?'. Quien creó la sala puede empezar otro torneo.':'. Quien creó la sala lleva a todos a la siguiente ronda.':'. La revancha la pide quien creó la sala.');
+  ver('fin');$('finT').textContent=w.i===0?'¡Ganaste el partido!':'Ganan los '+w.nom;$('otra').hidden=S.red==='cli';$('otra').textContent='Revancha';if(S.tor&&S.tor.lig){const p=S.red==='cli'?'':cierraLiga(w.i===0);$('finT').textContent=w.i===0?'¡Tres puntos más!':'Ganan los '+w.nom;$('otra').textContent=p;}else if(S.tor){const r=S.tor.r;if(S.red!=='cli')cierraTorneo(w.i===0);else if(r===3&&w.i===0){pref.copas=(pref.copas|0)+1;guarda()}const te=S.tor.te;$('finT').textContent=te?w.i?'Cuarto lugar':'¡Tercer lugar!':w.i?r===3?'Segundo lugar':r===2?'Vas por el tercer lugar':'Fuera en '+RONL[r]:r===3?'¡Campeón del torneo!':'¡Pasas a '+RONL[r+1]+'!';$('otra').textContent=te||r===3||w.i&&r<2?'Ver el torneo':'Seguir el torneo'}$('finS2').hidden=S.red!=='host'||!!S.tor;
+  $('finP').textContent=S.parciales.map(q=>q.join(' – ')).join('  ·  ')+(rec?`. ¡Récord: remate a ${S.km} km/h!`:S.km?`. Tu remate más duro: ${S.km} km/h`:'')+(S.red!=='cli'?'':S.tor&&S.tor.lig?'. Quien creó la sala lleva a todos a la siguiente jornada.':S.tor?S.tor.te||S.tor.r===3||w.i&&S.tor.r<2?'. Quien creó la sala puede empezar otro torneo.':'. Quien creó la sala lleva a todos a la siguiente ronda.':'. La revancha la pide quien creó la sala.');
   $('finR').textContent=ranT;$('finR').hidden=!ranT;
   const js=S.eq.flatMap(e=>e.j.map(p=>({p,e,t:p.est2.r+p.est2.b+p.est2.a}))).sort((a,c)=>c.t-a.t).slice(0,innerHeight<480?3:5);
   const f=(c,...x)=>el('tr',{},...x.map(q=>el(c,{},q)));
@@ -2234,28 +2236,30 @@ async function listaSalas(){
   clearTimeout(lt);const L_=$('lista');$('nom').value=pref.nom||'';
   const m=await medio();if($('onl').hidden)return;$('onlNo').hidden=!!m;$('onlSi').hidden=!m;if(!m)return;
   const v=(await m.salas()).filter(q=>q&&FMT[q.fmt]&&q.l>0&&/^[A-Z]{4}$/.test(q.c)).slice(0,12);red.lista=v;if($('onl').hidden)return;
-  const en=q=>({'*':'Entrenamiento de ','+':'Torneo de '})[String(q.n)[0]]||'';   // * delante del nombre: entrenamiento; +: torneo
+  const en=q=>({'*':'Entrenamiento de ','+':'Torneo de ','#':'Liga de '})[String(q.n)[0]]||'';   // * delante del nombre: entrenamiento; +: torneo; #: liga
   L_.replaceChildren(...(v.length?v.map(q=>el('button',{className:'fila',onclick:()=>entraSala(q.c)},el('b',{textContent:FMT[q.fmt].nom}),el('span',{textContent:en(q)+corto(q.n)}),el('small',{textContent:q.l+(q.l===1?' puesto libre':' puestos libres')}))):[el('p',{className:'nada',textContent:'No hay salas abiertas ahora mismo. Crea una y pásale el código a tu gente.'})]));
   lt=setTimeout(listaSalas,4000);
 }
 function pintaSala(){
   const s=red.sala;if(!s||$('sala').hidden)return;const soy=red.host,F=FMT[s.fmt],d=donde(miId),p6=['Colocador','Lateral','Central','Opuesto','Lateral 2','Central 2','Líbero'];
-  $('salaC').textContent=red.cod;{const n=s.en&&EJ[s.en.d];$('salaF').textContent=s.to?`Torneo ${F.nom}, ${s.to.fin?'terminado':RONT(s.to).toLowerCase()}`:n?`Entrenamiento: ${n.t}, ${F.nom}`:F.nom+', '+LARGO[s.largo?1:0].toLowerCase();$('salaLar').textContent=s.to?'Torneo nuevo':n?'Cambiar ejercicio':'Cambiar partido'}$('salaCam').hidden=$('salaLar').hidden=$('arranca').hidden=!soy;$('arranca').textContent='Empezar';
+  $('salaC').textContent=red.cod;{const n=s.en&&EJ[s.en.d];$('salaF').textContent=s.to?`Torneo ${F.nom}, ${s.to.fin?'terminado':RONT(s.to).toLowerCase()}`:s.li?`Liga ${F.nom}, ${DIV[s.li.d]}, ${s.li.fin?'temporada terminada':`jornada ${s.li.j+1} de 7`}`:n?`Entrenamiento: ${n.t}, ${F.nom}`:F.nom+', '+LARGO[s.largo?1:0].toLowerCase();$('salaLar').textContent=s.to?'Torneo nuevo':s.li?'Empezar de cero':n?'Cambiar ejercicio':'Cambiar partido'}$('salaCam').hidden=$('salaLar').hidden=$('arranca').hidden=!soy;$('arranca').textContent='Empezar';
   if(s.to&&soy){const cero=s.to.r===0&&!s.to.fin;$('salaCam').hidden=!cero;$('salaLar').hidden=cero||!!s.to.fin;$('arranca').textContent=s.to.fin?'Empezar otro torneo':'Jugar contra '+nomT(rivalT())}
-  $('salaE').textContent=soy?(libres()?'Los puestos vacíos los juegan bots.':'Todos listos.'):'Empieza cuando lo diga quien creó la sala.';if(s.to){const van=Object.keys(s.nom).length;$('salaE').textContent=!d?'El equipo está completo: te quedas mirando.':s.to.fin?soy?'Puedes empezar otro con la misma gente.':'Quien creó la sala puede empezar otro.':soy&&van<2?'Invita a tu gente: juegan todos en tu equipo.':soy?(libres()?'Los puestos vacíos los juegan bots.':'Todos listos.'):'Empieza cuando lo diga quien creó la sala.'}
-  const lado_=s.as.slice(0,s.to?1:2).map((q,e)=>el('div',{className:'lado l'+e,style:'--l:'+(e?EQ[1].cam:unS()[1])},el('h3',{textContent:e?EQ[1].nom:unS()[0]}),...q.map((id,i)=>{
+  if(s.li&&soy){const f=!!s.li.fin;$('salaCam').hidden=f||s.li.j>0;$('salaLar').hidden=f||!s.li.j&&!s.li.d;$('arranca').textContent=f?'Siguiente temporada':'Jugar contra '+nomT(rivL())}
+  $('salaE').textContent=soy?(libres()?'Los puestos vacíos los juegan bots.':'Todos listos.'):'Empieza cuando lo diga quien creó la sala.';if(s.to||s.li){const van=Object.keys(s.nom).length;$('salaE').textContent=!d?'El equipo está completo: te quedas mirando.':s.li?.fin?soy?'Pueden seguir juntos la próxima temporada.':'Quien creó la sala puede empezar la próxima temporada.':s.to?.fin?soy?'Puedes empezar otro con la misma gente.':'Quien creó la sala puede empezar otro.':soy&&van<2?'Invita a tu gente: juegan todos en tu equipo.':soy?(libres()?'Los puestos vacíos los juegan bots.':'Todos listos.'):'Empieza cuando lo diga quien creó la sala.'}
+  const lado_=s.as.slice(0,s.to||s.li?1:2).map((q,e)=>el('div',{className:'lado l'+e,style:'--l:'+(e?EQ[1].cam:unS()[1])},el('h3',{textContent:e?EQ[1].nom:unS()[0]}),...q.map((id,i)=>{
     const n=el('button',{className:'silla'+(id===miId?' yo':id?' oc':''),disabled:!!id,onclick(){if(soy)mueveA(miId,e,i);else{red.ped=[e,i,++red.qn];mandaYo(true)}}},el('b',{textContent:id?corto(s.nom[id])||'Invitado':'Bot'}),el('small',{textContent:F.n<6&&id?(EQ[e].j[s.pj&&s.pj[id]|0]||EQ[e].j[0]).ap+(id===miId?' (tú)':'')+msDe(s,id)+(s.as[e].slice(0,i).some(o=>o&&s.pj&&(s.pj[o]|0)===(s.pj[id]|0))?': repetido, le toca otro':''):id===miId?'Tú'+msDe(s,id):id?(F.n===6?p6[i]:'En línea')+msDe(s,id):F.n===6?p6[i]:'Toca para sentarte'}));return n})));
   if(s.to){const c=el('div',{className:'cuadro'});if(s.to.fin)c.append(finT_(s.to));c.append(...cuadroT(s.to),...comoT(s.to));lado_.push(c)}
-  $('lados').className='n'+(F.n===6?6:F.n)+(s.to?' deT':'');const tx=lado_.map(q=>q.outerHTML).join('');if(tx!==red.lad){red.lad=tx;$('lados').replaceChildren(...lado_)}
+  if(s.li){const c=el('div',{className:'cuadro liga'}),k=comoL(s.li);if(s.li.fin){const T=el('div',{className:'finT'});s.li.fin==='campeon'?copaL(T):T.textContent=finL(s.li);c.append(T)}c.append(...filasL(s.li));if(k)c.append(el('p',{className:'como_',textContent:k}));lado_.push(c)}
+  $('lados').className='n'+(F.n===6?6:F.n)+(s.to||s.li?' deT':'');const tx=lado_.map(q=>q.outerHTML).join('');if(tx!==red.lad){red.lad=tx;$('lados').replaceChildren(...lado_)}
 }
 $('aj_pj').onclick=()=>{ver('eli');pintaEli()};$('eliX').onclick=()=>{ver('ini');pintaIni()};
-$('online').onclick=()=>{modoOnl(false);diOnl('');ver('onl')};$('onlX').onclick=()=>{clearTimeout(lt);if(onlEnt==='tor')abreTor();else ver(onlEnt?'entr':'ini')};
+$('online').onclick=()=>{modoOnl(false);diOnl('');ver('onl')};$('onlX').onclick=()=>{clearTimeout(lt);if(onlEnt==='tor')abreTor();else if(onlEnt==='lig')abreLig();else ver(onlEnt?'entr':'ini')};
 $('nom').oninput=()=>{pref.nom=corto($('nom').value);guarda()};
-$('crea').onclick=()=>{audio();onlEnt==='tor'?creaSala(null,null,true):creaSala(null,onlEnt&&PE())};$('unir').onclick=()=>{audio();entraSala($('cod').value)};
+$('crea').onclick=()=>{audio();onlEnt==='tor'?creaSala(null,null,true):onlEnt==='lig'?creaSala(null,null,false,true):creaSala(null,onlEnt&&PE())};$('unir').onclick=()=>{audio();entraSala($('cod').value)};
 $('cod').onkeydown=e=>{if(e.key==='Enter')$('unir').click()};
-$('rapida').onclick=()=>{audio();const v=(red.lista||[]).filter(q=>!'*+'.includes(String(q.n)[0])),q=v.find(q=>q.fmt===pref.fmt)||v[0];q?entraSala(q.c):creaSala()};
-$('salaCam').onclick=()=>{const k=Object.keys(FMT),s=red.sala;do s.fmt=k[(k.indexOf(s.fmt)+1)%3];while(s.en&&!vale(s.en.d,s.fmt));if(s.to){nuevoTorneo(s.fmt);s.to=tor}asientos();publica();mandaSala();pintaSala()};
-$('salaLar').onclick=()=>{if(red.sala.to){const n=$('salaLar');if(performance.now()-(n.t0||-9e9)>4000){n.t0=performance.now();n.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{if(red.sala)pintaSala()},4000);return}n.t0=-9e9;nuevoTorneo(red.sala.fmt);red.sala.to=tor;mandaSala();pintaSala();return}const s=red.sala,k=Object.keys(EJ);if(s.en)do s.en.d=k[(k.indexOf(s.en.d)+1)%k.length];while(!vale(s.en.d,s.fmt));else s.largo^=1;mandaSala();pintaSala()};
+$('rapida').onclick=()=>{audio();const v=(red.lista||[]).filter(q=>!'*+#'.includes(String(q.n)[0])),q=v.find(q=>q.fmt===pref.fmt)||v[0];q?entraSala(q.c):creaSala()};
+$('salaCam').onclick=()=>{const k=Object.keys(FMT),s=red.sala;do s.fmt=k[(k.indexOf(s.fmt)+1)%3];while(s.en&&!vale(s.en.d,s.fmt));if(s.to){nuevoTorneo(s.fmt);s.to=tor}if(s.li){nuevaLiga(lig.d,s.fmt,lig.n);s.li=lig}asientos();publica();mandaSala();pintaSala()};
+$('salaLar').onclick=()=>{if(red.sala.to||red.sala.li){const n=$('salaLar');if(performance.now()-(n.t0||-9e9)>4000){n.t0=performance.now();n.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{if(red.sala)pintaSala()},4000);return}n.t0=-9e9;if(red.sala.li){nuevaLiga(0,red.sala.fmt);red.sala.li=lig}else{nuevoTorneo(red.sala.fmt);red.sala.to=tor}mandaSala();pintaSala();return}const s=red.sala,k=Object.keys(EJ);if(s.en)do s.en.d=k[(k.indexOf(s.en.d)+1)%k.length];while(!vale(s.en.d,s.fmt));else s.largo^=1;mandaSala();pintaSala()};
 $('arranca').onclick=empiezaRed;$('salaX').onclick=()=>{cierraRed();ver('onl');diOnl('')};
 $('comp').onclick=async()=>{const m=red.medio,u=new URL(location.href);u.search='?sala='+red.cod;u.hash='';const t=m&&m.enlace?u.href:red.cod,b_=$('comp');
   try{if(navigator.share&&m&&m.enlace&&tac())await navigator.share({title:'Remate',text:'Entra a mi sala de voleibol: '+red.cod,url:t});else{await navigator.clipboard.writeText(t);b_.textContent='Copiado'}}catch{b_.textContent='Código: '+red.cod}setTimeout(()=>b_.textContent='Invitar',1800)};
@@ -2508,7 +2512,7 @@ function empiezaEnt(){         // solo
   nuevo(false,{fmt:q.f,ros:q.f==='seis'?null:[[p],[0,1,2,3,4,5,6].sort(()=>Math.random()-.5).slice(0,FMT[q.f].n)]});abreEnt(q.d,q.r);entraCancha();pintaEnt();
 }
 let onlEnt=false;
-function modoOnl(v){onlEnt=v;const T=v==='tor';if(T)usaTor(TGO);$('onlH').textContent=T?'Torneo en línea':v?'Entrenar en línea':'En línea';$('rapida').hidden=!!v;$('crea').textContent=T?tor&&!tor.fin?`Seguir en ${enT(tor)}`:'Crear torneo':v?'Crear entrenamiento':'Crear sala'}
+function modoOnl(v){onlEnt=v;const T=v==='tor',G_=v==='lig';if(T)usaTor(TGO);if(G_)usaLig(LGO);$('onlH').textContent=T?'Torneo en línea':G_?'Liga en línea':v?'Entrenar en línea':'En línea';$('rapida').hidden=!!v;$('crea').textContent=T?tor&&!tor.fin?`Seguir en ${enT(tor)}`:'Crear torneo':G_?lig?lig.fin?'Seguir la liga':`Seguir en la jornada ${lig.j+1}`:'Crear liga':v?'Crear entrenamiento':'Crear sala'}
 $('entB').onclick=()=>{ver('entr');pintaEntr()};$('entrX').onclick=()=>{ver('ini');pintaIni()};$('entSo').onclick=empiezaEnt;
 $('entL').onclick=()=>{modoOnl(true);diOnl('');ver('onl')};$('entC').onclick=()=>opcEnt(true);$('entSe').onclick=()=>opcEnt(false);
 $('entCe').onclick=()=>{opcEnt(false);cambiaEj(ent.d,ent.r)};$('entS').onclick=()=>{$('entO').hidden=true;S.red==='host'?empieza():inicio()};
@@ -2620,33 +2624,47 @@ function pintaTor(){
   $('torR').hidden=!(tor&&!tor.fin)}
 /* ---------- Liga ----------
    Tres divisiones de ocho equipos. Siete jornadas, todos contra todos, tres puntos por ganar. Los dos primeros suben y los dos últimos bajan. */
-const DIV=['Tercera división','Segunda división','Primera división'],LG='remate-liga';
-let lig=null;try{const q=JSON.parse(localStorage.getItem(LG)||'null');if(q&&FMT[q.f]&&Array.isArray(q.t)&&q.t.length===8&&q.j>=0&&q.j<=7&&DIV[q.d])lig=q}catch{}
-const guardaLig=()=>{try{localStorage.setItem(LG,JSON.stringify(lig))}catch{}};
+const DIV=['Tercera división','Segunda división','Primera división'],LG='remate-liga',LGO='remate-liga-online';
+// Hay dos ligas guardadas, como en el torneo: la de jugar solo y la de jugar en línea con amigos en tu equipo. `lig` es la que está en uso.
+let lig=null,ligK='';
+function usaLig(k){if(ligK===k)return;ligK=k;lig=null;try{const q=JSON.parse(localStorage.getItem(k)||'null');if(q&&FMT[q.f]&&Array.isArray(q.t)&&q.t.length===8&&q.j>=0&&q.j<=7&&DIV[q.d])lig=q}catch{}}
+usaLig(LG);
+const guardaLig=()=>{try{localStorage.setItem(ligK,JSON.stringify(lig))}catch{}};
+function ligDe(q){                 // la liga que manda otro teléfono: solo números dentro de rango
+  const n=(v,a,z)=>clamp(Math.round(fin_(v)),a,z);if(!FMT[q.f]||!DIV[q.d]||!Array.isArray(q.t)||q.t.length!==8||!q.t.every(Array.isArray))return null;
+  const t=q.t.map(m=>[n(m[0],0,RIV.length),n(m[1],0,7),n(m[2],0,7),n(m[3],0,999),n(m[4],0,999)]);if(t[0][0])return null;
+  return{f:q.f,d:q.d|0,n:n(q.n,1,9999),j:n(q.j,0,7),t,u:[],pu:n(q.pu,0,8),fin:['sube','queda','campeon','baja'].includes(q.fin)?q.fin:''}}
+// después de la última jornada: misma gente, en la división que les toque
+const otraTemp=f=>{const b_=lig&&lig.fin;nuevaLiga(b_?clamp(lig.d+(b_==='sube'?1:b_==='baja'?-1:0),0,2):0,f,b_?lig.n+1:1)};
 function nuevaLiga(d=0,f=pref.fmt,n=1){        // t: [equipo, jugados, ganados, tantos a favor, en contra, última posición]
   const r=Array.from({length:7},(_,i)=>1+d*4+i).sort(()=>Math.random()-.5);lig={f,d,n,j:0,t:[0,...r].map(i=>[i,0,0,0,0]),u:[],fin:''};guardaLig()}
 const paresL=j=>{const r=[1,2,3,4,5,6,7].map((_,i)=>1+(i+j)%7);return[[0,r[0]],[r[1],r[6]],[r[2],r[5]],[r[3],r[4]]]};
-const rivL=()=>lig.t[paresL(lig.j)[0][1]][0],nivL=()=>Math.min(3,lig.d+(rivL()-1-lig.d*4>=5?1:0));
-const tablaL=()=>lig.t.slice().sort((a,c)=>c[2]-a[2]||(c[3]-c[4])-(a[3]-a[4])||c[3]-a[3]||a[0]-c[0]);
+const rivL=(l=lig)=>l.t[paresL(l.j)[0][1]][0],nivL=()=>Math.min(3,lig.d+(rivL()-1-lig.d*4>=5?1:0));
+const tablaL=(l=lig)=>l.t.slice().sort((a,c)=>c[2]-a[2]||(c[3]-c[4])-(a[3]-a[4])||c[3]-a[3]||a[0]-c[0]);
 function cierraLiga(gano){
   const p=S.parciales[0]||[0,0];lig.u=paresL(lig.j).map(([x,y],i)=>{const a=lig.t[x],c=lig.t[y],m=i?simula([a[0],c[0]]):[a[0],c[0],...p];for(const[q,f,k]of[[a,m[2],m[3]],[c,m[3],m[2]]]){q[1]++;if(f>k)q[2]++;q[3]+=f;q[4]+=k}return m});
   lig.j++;if(lig.j>=7){const o=tablaL().findIndex(q=>!q[0]);lig.pu=o+1;lig.fin=o<2?lig.d<2?'sube':o?'queda':'campeon':o>5&&lig.d>0?'baja':'queda';if(lig.fin==='campeon'){pref.ligas=(pref.ligas|0)+1;guarda()}}
   guardaLig();return lig.fin?'Ver cómo quedó':'Seguir la liga'}
+const finL=l=>`Quedaste en el puesto ${l.pu} de ${DIV[l.d]}. ${l.fin==='sube'?'¡Subes a '+DIV[l.d+1]+'!':l.fin==='baja'?'Bajas a '+DIV[l.d-1]+'.':'Sigues en la misma división.'}`;
+const copaL=T=>{T.className='finT copa';T.innerHTML=COPA;T.append(el('b',{textContent:'¡Campeón de Primera!'}));return T};
+function filasL(l){            // la tabla de posiciones
+  const fila=(...c)=>c.map((x,i)=>el('span',{textContent:x,className:i>1?'n':''}));
+  return[el('div',{className:'fl ca'},...fila('','Equipo','J','G','Dif','Pts')),...tablaL(l).map((q,i)=>{const n=el('div',{className:'fl'+(q[0]?'':' yo')+(i<2&&l.d<2?' su':i>5&&l.d?' ba':'')},...fila(i+1,nomT(q[0]),q[1],q[2],(q[3]-q[4]>0?'+':'')+(q[3]-q[4]),q[2]*3)),c=el('i');c.style.background=colT(q[0]);n.children[1].prepend(c);return n})]}
+const comoL=l=>{const rv=l&&!l.fin?rivL(l):0,k=rv&&TAC[TACR[rv]].nom;return rv?`${nomT(rv)}: ${k[0].toLowerCase()+k.slice(1)}.`:''};
 function pintaLig(){
   const g=leePartido(),med=!!(lig&&!lig.fin&&g&&g.to===2),T=$('ligT'),F=Object.keys(FMT).reverse();T.className='finT';
   $('ligF').hidden=!!(lig&&!lig.fin);$('ligF').replaceChildren(...F.map(f=>{const n=el('button',{className:'sec',textContent:f==='playa'?'Playa':FMT[f].nom,onclick(){pref.fmt=f;guarda();pintaLig()}});n.setAttribute('aria-pressed',pref.fmt===f);return n}));
   if(!lig){T.textContent='Ocho equipos, siete jornadas. Empiezas en Tercera: los dos primeros suben y los dos últimos bajan.'}
-  else if(lig.fin==='campeon'){T.className='finT copa';T.innerHTML=COPA;T.append(el('b',{textContent:'¡Campeón de Primera!'}))}
-  else T.textContent=lig.fin?`Quedaste en el puesto ${lig.pu} de ${DIV[lig.d]}. ${lig.fin==='sube'?'¡Subes a '+DIV[lig.d+1]+'!':lig.fin==='baja'?'Bajas a '+DIV[lig.d-1]+'.':'Sigues en la misma división.'}`:`${DIV[lig.d]}, ${FMT[lig.f].nom}. Jornada ${lig.j+1} de 7`;
-  const fila=(...c)=>c.map((x,i)=>el('span',{textContent:x,className:i>1?'n':''}));
-  $('ligL').replaceChildren(...(lig?[el('div',{className:'fl ca'},...fila('','Equipo','J','G','Dif','Pts')),...tablaL().map((q,i)=>{const n=el('div',{className:'fl'+(q[0]?'':' yo')+(i<2&&lig.d<2?' su':i>5&&lig.d?' ba':'')},...fila(i+1,nomT(q[0]),q[1],q[2],(q[3]-q[4]>0?'+':'')+(q[3]-q[4]),q[2]*3)),c=el('i');c.style.background=colT(q[0]);n.children[1].prepend(c);return n})]:[]));
-  const rv=lig&&!lig.fin?rivL():0,k=rv&&TAC[TACR[rv]].nom;$('ligC').textContent=rv?`${nomT(rv)}: ${k[0].toLowerCase()+k.slice(1)}.`:'';
-  $('ligJ').textContent=!lig?'Empezar la liga':lig.fin?'Siguiente temporada':med?`Continuar: ${g.eq[0].pts} – ${g.eq[1].pts}`:'Jugar contra '+nomT(rv);$('ligR').hidden=!lig}
-function abreLig(){ver('lig');pintaLig()}
+  else if(lig.fin==='campeon')copaL(T);
+  else T.textContent=lig.fin?finL(lig):`${DIV[lig.d]}, ${FMT[lig.f].nom}. Jornada ${lig.j+1} de 7`;
+  $('ligL').replaceChildren(...(lig?filasL(lig):[]));$('ligC').textContent=comoL(lig);
+  $('ligJ').textContent=!lig?'Empezar la liga':lig.fin?'Siguiente temporada':med?`Continuar: ${g.eq[0].pts} – ${g.eq[1].pts}`:'Jugar contra '+nomT(rivL());$('ligR').hidden=!lig}
+function abreLig(){usaLig(LG);ver('lig');pintaLig()}
 $('ligB').onclick=abreLig;$('ligX').onclick=()=>{ver('ini');pintaIni()};
-$('ligJ').onclick=()=>{if(!lig||lig.fin){const b_=lig&&lig.fin;nuevaLiga(b_?clamp(lig.d+(b_==='sube'?1:b_==='baja'?-1:0),0,2):0,pref.fmt,b_?lig.n+1:1);pintaLig();return}const g=leePartido();if(g&&g.to===2)empieza(g);else empieza(null,null,'lig')};
+$('ligJ').onclick=()=>{if(!lig||lig.fin){otraTemp(pref.fmt);pintaLig();return}const g=leePartido();if(g&&g.to===2)empieza(g);else empieza(null,null,'lig')};
 {let t=0;$('ligR').onclick=()=>{const n=$('ligR'),x='Empezar de cero';if(performance.now()-t>4000){t=performance.now();n.textContent='¿Seguro? Toca otra vez';setTimeout(()=>{n.textContent=x},4000);return}t=0;n.textContent=x;const g=leePartido();if(g&&g.to===2)borraPartido();lig=null;guardaLig();pintaLig()}}
 function abreTor(){usaTor(TG);ver('tor');pintaTor();$('tor').firstElementChild.scrollTop=$('tor').scrollTop=0}
+$('ligO').onclick=()=>{modoOnl('lig');diOnl('');ver('onl')};
 $('torO').onclick=()=>{modoOnl('tor');diOnl('');ver('onl')};
 $('numB').onclick=()=>{ver('nums');pintaNums()};$('numX').onclick=()=>{ver('ini');pintaIni()};
 $('torB').onclick=abreTor;$('torX').onclick=()=>{ver('ini');pintaIni()};
@@ -2657,7 +2675,7 @@ $('torJ').onclick=()=>{if(!tor||tor.fin){nuevoTorneo();pintaTor();return}const g
    Lo guardado vive en el teléfono; con cuenta, además se copia al servidor. Cada parte lleva la hora de su último cambio:
    si dos teléfonos avanzan a la vez, se queda lo más nuevo de cada parte y los récords se suman por el más alto.
    La contraseña no sale del teléfono: se manda una clave derivada. La sesión va en una galleta que esta página no puede leer. */
-const CU='remate-cuenta',CKS=['remate6x6','remate6x6-rachas',DN,PG,TG,TGO,LG,HN];
+const CU='remate-cuenta',CKS=['remate6x6','remate6x6-rachas',DN,PG,TG,TGO,LG,LGO,HN];
 let cu=null,cuHay=false,cuVa=false,cuU=0,cuL=0,cuV='',cuCod='',cuMsg='',cuUltU='';
 try{const q=JSON.parse(localStorage.getItem(CU)||'null');if(q&&typeof q.u==='string'&&q.t&&q.h)cu=q}catch{}
 const cuG=()=>{try{cu?localStorage.setItem(CU,JSON.stringify(cu)):localStorage.removeItem(CU)}catch{}};
