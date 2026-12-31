@@ -461,6 +461,7 @@ function puedeBrincar(u){
   const p=u.ctl,e=S.eq[u.eq];if(!p||p.aire||p.caido>0||ra.fase!=='juego'||conjunto(u)==='atq')return false;
   return rivalTiene(u)||!suya(u)||enNet(e,p)&&!!ra.ult&&ra.ult.e!==e&&S.t-ra.ult.p.tg<.3;
 }
+const frenteA=p=>p.s<0?0:Math.PI,deFrente=p=>{const m=frenteA(p),d=giraA(p.cara,m,1)-p.cara;if(Math.abs(d)>.3)p.cara=m-Math.sign(d)*.3};      // al pegarle nunca queda a más de un pelín de la net
 const giraA=(c,m,k)=>c+(((m-c+Math.PI*3)%(Math.PI*2)+Math.PI*2)%(Math.PI*2)-Math.PI)*k;
 function saltaBloqueo(u,hace=0){ // hace: lo que tardó en llegar el toque de quien juega en línea
   const p=u.ctl,e=S.eq[u.eq],net=enNet(e,p);
@@ -594,7 +595,7 @@ function rematar(p,finta){
     finta=!parado&&rnd()<tac_(e).fin;if(tut)finta=false;
   }
   ra.flojo=!!plan.flojo||parado;ra.rayo=!!plan.rayo;const cal=parado?0:plan.flojo?.12:hu&&!plan.dos&&!finta?(plan.seg?lerp(.62,.93,alto):alto*.93):plan.rayo?lerp(.8,1,alto):plan.seg?lerp(.75,1,alto):alto,ry=!!plan.rayo&&!plan.flojo&&!finta;   // saltar y pegar por separado da más potencia
-  toca(e,p,finta?'finta':'remate');if(!tut&&!ent&&ra.golpes>30&&rnd()<(ra.golpes-30)*.015){ra.seca=ra.golpes;o.zon.forEach(k=>{k.esp=Math.max(k.esp,rnd(.5,.9))})}p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.1};p.pose='pega';p.pt=S.t;p.est2.i=(p.est2.i||0)+1;
+  deFrente(p);toca(e,p,finta?'finta':'remate');if(!tut&&!ent&&ra.golpes>30&&rnd()<(ra.golpes-30)*.015){ra.seca=ra.golpes;o.zon.forEach(k=>{k.esp=Math.max(k.esp,rnd(.5,.9))})}p.mano={x:b.x,y:b.y,z:b.z,h:S.t+.1};p.pose='pega';p.pt=S.t;p.est2.i=(p.est2.i||0)+1;
   if(ry&&q&&Math.abs(q.x)<L*.55)q.x=o.s*L*.55;      // muy corto habría que frenarla para librar la net
   if(finta){const d={x:o.s*(hu?clamp(Math.abs(q.x)*.45,1.6,4):rnd(1.8,3.6)),y:clamp(b.y+(hu?clamp(q.y-b.y,-2.5,2.5):rnd(-2,2)),-W+.3,W-.3),z:R};lanza(globo(b,d,Math.max(b.z+.1,2.8),0));son('pase')}
   else if(parado){lanza(globo(b,{x:q.x+gauss()*.8,y:q.y+gauss()*.8,z:R},rnd(3.3,3.9),.4));son('golpe')}
@@ -899,6 +900,7 @@ function replan(){const e=plan.e,m=ra.toq[e.i]===1?buscaPase(e):buscaRecibidor(e
 function mueve(e,p,dt){
   p.esp=Math.max(0,p.esp-dt);
   if(p.aire){
+    if(p.pose==='carga'||p.pose==='pega')p.cara=giraA(p.cara,frenteA(p),Math.min(1,dt*20));      // para rematar gira en el aire: siempre de frente a la net
     if(p.pose==='bloquea'){p.cara=giraA(p.cara,e.s<0?0:Math.PI,Math.min(1,dt*22));const q=p.u&&!tut?clamp(p.u.inp.y*1.15,-1,1):0;p.man+=(q-p.man)*Math.min(1,dt*16)}      // en el bloqueo la palanca lleva las manos a un lado
     p.vz-=G*dt;p.z+=p.vz*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
     if(p.x*e.s<.3&&ra.fase!=='pre')p.x=e.s*.3;
@@ -1848,7 +1850,7 @@ function avanzaCli(dt){       // entre foto y foto: cada quien sigue su inercia 
   S.eq.forEach(e=>e.j.forEach(p=>{const n=p.n_;if(!n)return;const h=clamp(S.t-n.t,0,.22),X=n.x+n.vx*h,Y=n.y+n.vy*h,Z=Math.max(0,n.z>0?n.z+n.vz*h-G/2*h*h:0),d=hyp(X-p.x,Y-p.y),mio=p===ctl&&ra.fase==='juego'&&!p.aire&&!(p.caido>0)&&!(plan&&plan.p===p&&plan.tipo!=='recibe'&&(d<.5||plan.tipo==='pase'&&clavado(p,AYUDA)));
     if(d>3){p.x=X;p.y=Y}else if(mio&&hyp(inp.x,inp.y)>.2){p.x+=inp.x*p.vel*1.08*dt;p.y+=inp.y*p.vel*1.08*dt;if(p.x*e.s<.3)p.x=e.s*.3;const q=Math.min(1,dt*(d>1.3?9:2.5));p.x+=(X-p.x)*q;p.y+=(Y-p.y)*q}
     else{const q=Math.min(1,dt*(mio?7:16));p.x+=(X-p.x)*q;p.y+=(Y-p.y)*q}
-    p.z=p===ctl?saltoYa(p,Z,n.z>.001,dt):Z;p.caido=Math.max(0,p.caido-dt);const df=((p.caraN-p.cara+Math.PI*5)%(Math.PI*2))-Math.PI;p.cara+=df*Math.min(1,dt*12);daPaso(p,hyp(p.vx,p.vy),dt)}));
+    p.z=p===ctl?saltoYa(p,Z,n.z>.001,dt):Z;p.caido=Math.max(0,p.caido-dt);const df=(((p.z>.02&&(p.pose==='carga'||p.pose==='pega')?frenteA(p):p.caraN)-p.cara+Math.PI*5)%(Math.PI*2))-Math.PI;p.cara+=df*Math.min(1,dt*12);daPaso(p,hyp(p.vx,p.vy),dt)}));
   if(plan&&plan.tipo==='ataque'&&plan.p===ctl&&ctl.aire)apuntan(dt);
 }
 function pintaMs(){           // cada quien ve su retraso con quien lleva el partido; quien lo lleva ve el del más lento
@@ -2986,7 +2988,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=3688e0a8').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=7d709f0e').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
