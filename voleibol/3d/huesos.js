@@ -50,6 +50,13 @@ export function manos(H,ma,g=1,suel){
     for(const k of[c,ci]){const d=giraZ(m,k,eje(m,[0,MANO.ny*g,0]));r.push(d,giraZ(d,k*1.15,eje(d,[0,MANO.fa*g,0])))}}
   if(suel)for(let l=0;l<2;l++){const c=ma[l][1],m=r[l*5];for(const e of[.1,.2]){const k=c+e*Math.min(1,Math.abs(c)*1.6+.25),d=giraZ(m,k,eje(m,[0,MANO.ny*g,0]));suel.push(d,giraZ(d,k*1.15,eje(d,[0,MANO.fa*g,0])))}}      // anular y meñique, cada uno un poco más cerrado
   return r}
+/* Mano en la pelota: juego.js calcula la muñeca como si el brazo estuviera recto; aquí se corrige con el codo de verdad, para que la palma quede apoyada y los dedos no se metan dentro.
+   J.pa = por mano, {B: centro de la pelota, u: hacia dónde sale, r: radio, W y mu: lo calculado, w: cuánto manda}. */
+export function alcanza(J,mira,g=1){
+  const Q={...J,m:[...(J.m||[])]};for(let v=0;v<5;v++){const H=huesos(Q,mira);J.pa.forEach((a,l)=>{if(!a)return;const F=uni(H[5+l][1]),B=[a.B[0],-a.B[1],a.B[2]],u=[a.u[0],-a.u[1],a.u[2]],q=Math.max(-1,Math.min(1,dot(u,F))),mu=Math.max(-.75,Math.min(1.05,-Math.asin(q)));
+    let N=add(u,F,-q);if(Math.hypot(...N)<.2)N=add(N,add([0,0,1],F,-F[2]),-.3);N=uni(N);const n=add(N.map(x=>x*Math.cos(mu)),F,-Math.sin(mu)),Y=add(F.map(x=>x*Math.cos(mu)),N,Math.sin(mu)),W=add(add(B,n,-a.r-.022),Y,-.082*g),k=l?'d':'i',b=J[k],w=a.w,h=v?.7:1;
+    const T=[b[0]+(W[0]-a.W[0])*w,b[1]+(-W[1]-a.W[1])*w,b[2]+(W[2]-a.W[2])*w];Q[k]=Q[k].map((x,i)=>x+(T[i]-x)*h);const m=J.m[l];Q.m[l]=[m[0].map((x,i)=>x+([N[0],N[1],N[2]][i]-x)*w),m[1],m[2],m[3]+(mu-a.mu)*w]})}
+  return Q}
 // cómo van las manos si la pose no lo dice: abiertas y de frente cuando están arriba, juntas al recibir, sueltas a los lados
 export function agarre(J){const j=sua(.24,.1,Math.hypot(J.i[0]-J.d[0],J.i[1]-J.d[1],J.i[2]-J.d[2]))*sua(1.5,1.2,J.i[2]);
   return['i','d'].map((k,l)=>{if(J.m&&J.m[l])return J.m[l];const u=sua(J.c[2]-.1,J.c[2]+.22,J[k][2]);return[[u+.12,(l?1:-1)*(1-u*.75),-.1*u],.5-.38*u+.67*j,.3-.2*u+.85*j,0]})}

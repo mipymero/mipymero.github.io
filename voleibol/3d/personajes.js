@@ -1,6 +1,6 @@
 // Jugadores: un cuerpo compartido con 13 huesos; la ropa se pinta en la tarjeta gráfica según el punto del cuerpo.
 import*as T from'three';
-import{cuerpo,CORTE}from'./cuerpo.js';import{cabeza,pelo,cinta,cara}from'./cabeza.js';import{huesos,manos,agarre,REPOSO,HUESO}from'./huesos.js';import{GRAD,GRADS}from'./comun.js';import*as MO from'./modelo.js';
+import{cuerpo,CORTE}from'./cuerpo.js';import{cabeza,pelo,cinta,cara}from'./cabeza.js';import{huesos,manos,agarre,alcanza,REPOSO,HUESO}from'./huesos.js';import{GRAD,GRADS}from'./comun.js';import*as MO from'./modelo.js';
 const CU={},IN={},inv=g=>IN[g]??=(()=>{const h=huesos(REPOSO);return h.concat(manos(h,[[0,0,0],[0,0,0]],g)).map(h=>pasa(new T.Matrix4(),h).invert())})();
 function pasa(m,[X,Y,Z,O]){return m.set(X[0],Y[0],Z[0],O[0],X[1],Y[1],Z[1],O[1],X[2],Y[2],Z[2],O[2],0,0,0,1)}
 function numero(n,col){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.font="400 84px 'Dela Gothic One','M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.lineWidth=9;g.lineJoin='round';g.strokeStyle='#0000003a';g.strokeText(n,64,70);g.fillStyle=col;g.fillText(n,64,70);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
@@ -88,6 +88,7 @@ export class Jugador3D{
       t.forEach((q,i)=>{const h=Math.min(dt,.03);this.v[i]+=((q-M.getComponent(i))*170-this.v[i]*15)*h;M.setComponent(i,M.getComponent(i)+this.v[i]*h)})}
     // la cabeza sigue a la pelota
     const d=Math.hypot(bx-x,by-y),a=((Math.atan2(by-y,bx-x)-cara_+Math.PI*3)%(Math.PI*2))-Math.PI,g=Math.max(-1.05,Math.min(1.05,a)),v=Math.max(-.35,Math.min(.95,(bz-z-1.7*k)/Math.max(d,.5))),f=Math.min(1,dt*9);this.ojo[0]+=(g-this.ojo[0])*f;this.ojo[1]+=(v-this.ojo[1])*f;
+    if(J.pa)J=alcanza(J,this.ojo,this.mg);
     const H=huesos(J,this.ojo,J.pi[2]>.12&&J.pd[2]>.12&&!(J.pu&&(J.pu[0]||J.pu[1]))?.8:0);const su_=this.mo?[]:null;H.push(...manos(H,agarre(J),this.mg,su_));if(this.mo){for(let l=0;l<2;l++)H.push(muneca(H[5+l],H[13+l*5],MO.GIRO0[l]));H.push(...su_);H.push(...hombros(H))}H.forEach((h,i)=>{pasa(this.h[i].matrix,h);this.h[i].matrixWorldNeedsUpdate=true});
     const c=Math.cos(cara_)*k,s=Math.sin(cara_)*k;this.g.matrix.set(c,-s*this.an,0,x, s,c*this.an,0,y, 0,0,k,z, 0,0,0,1);this.g.matrixWorldNeedsUpdate=true}
   // retrato para la viñeta: de frente, con otro gesto y sin sombras; devuelve cómo deshacerlo

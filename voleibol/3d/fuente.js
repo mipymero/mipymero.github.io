@@ -51,6 +51,7 @@ export function arranca(){
     get info(){return{fps:Math.round(fps),llamadas:r.info.render.calls,triangulos:r.info.render.triangles,dpr}},
     pon(k,v){cfg.off=k==='off';cv.style.display=cfg.off||roto?'none':'block';marca(!cfg.off);if(k!=='off')cfg[k]=v;if(k==='cal')cfg.auto=false;guarda();clave=''},
     camaraLibre(c){libre=c},
+    cuerpos:js,
     empieza(S,L,W){const k=[S.gim?'gim':S.fmt,cfg.est,cfg.cal,cfg.noche?1:0,S.fmt].join();if(k!==clave){clave=k;monta(S,L,W)}nA=0},
     jugador(p,e,J,x,y,z,k,b,dt,vel){let q=js.get(p);if(q&&q.apv!==(p.apv||'')){q.quita();q=null}if(!q){q=new Jugador3D(K,p,e,ESC[clave.split(',')[0]]===playa);q.apv=p.apv||'';js.set(p,q)}q.visto=true;q.gesto(p.ge!==undefined?p.ge:p.pose==='pega'?1:p.pose==='plancha'||p.pose==='carga'||p.pose==='bloquea'?6:p.pose==='festeja'||p.pose==='choca'||p.pose==='grupo'?4:p.pose==='triste'?5:0);q.pon(J,x,y,z,p.cara,k,b.x,b.y,b.z,dt);
       if(hue&&z<.02&&vel>1.4&&Math.abs(x)<11){const f=q.paso=(q.paso||0)+vel*dt;if(f>.55){q.paso=0;q.lado=!q.lado;const o=q.lado?.12:-.12,a=p.cara,u=hue.userData;M1.makeRotationZ(a).setPosition(x-Math.sin(a)*o,y+Math.cos(a)*o,.02);hue.setMatrixAt(u.i,M1);u.i=(u.i+1)%u.n;hue.instanceMatrix.needsUpdate=true}}},
