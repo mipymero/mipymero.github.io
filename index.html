@@ -2729,7 +2729,7 @@ MINI.regateo=(caja,fin,op={})=>{let r=0,ok=0,f=Math.random()*6,para=0,z,an;const
  nueva();reloj(caja,dt=>{if(para){para-=dt;if(para<=0){para=0;if(++r>2){fin({n:ok});return true}nueva()}return}f+=dt*VE[r];q('.ag').setAttribute('transform',`rotate(${ang()} 200 212)`)})};
 
 </script><script>
-// CONTADOR ANÓNIMO: un número al azar por teléfono, el día al que llegó y cuántos anuncios vio. Ni nombres ni nada más
+// CONTADOR ANÓNIMO: un número al azar por teléfono, el día al que llegó, los segundos que jugó y cuántos anuncios vio. Ni nombres ni nada más
 let anota=()=>{};
 // LA MUDANZA: el juego vive en CASA. Desde la dirección vieja, la partida viaja en el propio enlace, detrás del #
 const CASA='https://mipymero.github.io/',VIEJA=/(^|\.)pages\.dev$/.test(location.hostname),GUA='el-mipymero-2',CTA='mipymero-c';
@@ -2742,11 +2742,15 @@ const empaca=({vista,S,n,res,camb,fin,vistos,son},k)=>aTexto({g:{vista,S,n,res,c
 const llevaPartida=()=>{const g=lee(GUA);location.href=CASA+(g&&g.S&&g.S.negs&&g.S.negs.length?'#p='+empaca(g):'')};
 {const m=/^#p=([\w-]+)$/.exec(location.hash);if(m&&!VIEJA){history.replaceState(null,'',location.pathname);try{const{g,c,k}=deTexto(m[1]),ya=lee(GUA),kk=/^[a-z0-9]{4,12}$/.test(k)?k:'';
  // el icono del iPhone abre siempre con la misma partida detrás: solo vale la primera vez
- if(!(kk&&localStorage.getItem('mipymero-k')==kk)&&g&&g.S&&Array.isArray(g.S.negs)&&Number.isInteger(g.S.dia)&&sano(g)&&(!ya||!ya.S||!ya.S.negs.length||confirm(`Aquí ya tienes una partida por el día ${+ya.S.dia||1}. ¿La cambio por la que traes, que va por el día ${g.S.dia}?`))){localStorage.setItem(GUA,JSON.stringify(g));if(kk)localStorage.setItem('mipymero-k',kk);if(c&&/^[a-z0-9]{16}$/.test(c.i)&&!lee(CTA))localStorage.setItem(CTA,JSON.stringify({i:c.i,d:+c.d||1,a:+c.a||0,f:c.f?1:0}))}}catch(e){}}}
+ if(!(kk&&localStorage.getItem('mipymero-k')==kk)&&g&&g.S&&Array.isArray(g.S.negs)&&Number.isInteger(g.S.dia)&&sano(g)&&(!ya||!ya.S||!ya.S.negs.length||confirm(`Aquí ya tienes una partida por el día ${+ya.S.dia||1}. ¿La cambio por la que traes, que va por el día ${g.S.dia}?`))){localStorage.setItem(GUA,JSON.stringify(g));if(kk)localStorage.setItem('mipymero-k',kk);if(c&&/^[a-z0-9]{16}$/.test(c.i)&&!lee(CTA))localStorage.setItem(CTA,JSON.stringify({i:c.i,d:+c.d||1,a:+c.a||0,f:c.f?1:0,s:+c.s||0}))}}catch(e){}}}
 if(VIEJA&&!navigator.webdriver){const g=lee(GUA);if(!g||!g.S||!g.S.negs||!g.S.negs.length)location.replace(CASA);else addEventListener('load',()=>{const d=document.createElement('div');d.id='mini';d.innerHTML='<div class="hoja"><h2>¡Nos mudamos!</h2><p>El juego tiene casa nueva y abre sin VPN en más lugares. Tu partida se va contigo.</p><div><button class="go">Llevar mi partida</button><button>Ahora no</button></div></div>';const[a,b]=d.querySelectorAll('button');a.onclick=llevaPartida;b.onclick=()=>d.remove();document.getElementById('app').append(d)})}
 {const vale=(VIEJA||location.origin+'/'==CASA)&&!navigator.webdriver,K=CTA,A=VIEJA?'/c':'https://elmipymero.pages.dev/c';let ya='';
 if(vale)anota=(o={})=>{try{let c=JSON.parse(localStorage.getItem(K)||'null');if(!c)c={i:[...crypto.getRandomValues(new Uint8Array(16))].map(x=>(x%36).toString(36)).join(''),d:1,a:0,f:0};
- c.d=Math.max(c.d,Math.min(60,o.d||1));c.a=Math.min(9999,c.a+(o.a||0));c.f=o.f?1:c.f;const t=JSON.stringify(c);localStorage.setItem(K,t);if(t==ya)return;ya=t;fetch(A,{method:'POST',mode:'no-cors',body:t,keepalive:true}).catch(()=>{})}catch(e){}}}
+ c.d=Math.max(c.d,Math.min(60,o.d||1));c.a=Math.min(9999,c.a+(o.a||0));c.f=o.f?1:c.f;c.s=Math.min(1e7,c.s||0);const t=JSON.stringify(c);localStorage.setItem(K,t);if(t==ya)return;ya=t;fetch(A,{method:'POST',mode:'no-cors',body:t,keepalive:true}).catch(()=>{})}catch(e){}};
+// tiempo jugado: solo cuenta con la pantalla a la vista y si tocó algo en el último minuto
+if(vale){let sg=0,tu=Date.now();for(const e of['pointerdown','keydown','scroll'])addEventListener(e,()=>tu=Date.now(),{passive:true,capture:true});
+ setInterval(()=>{if(document.hidden||Date.now()-tu>6e4)return;sg+=5;const c=lee(K);if(!c)return;const a=Math.floor((c.s||0)/60);c.s=(c.s||0)+sg;sg=0;try{localStorage.setItem(K,JSON.stringify(c))}catch(e){}const m=Math.floor(c.s/60);if(m>a&&(m<4||m%5==0))anota()},5e3);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&lee(K))anota()})}}
 // GAMEMONETIZE: cuando aprueben el juego, se pone aquí el Game ID que dan ellos. Vacío = anuncios de prueba
 const GM_ID='';
 let hayAnuncio=()=>true; // redGM pone aquí si hay uno listo
