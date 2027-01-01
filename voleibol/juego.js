@@ -2017,8 +2017,14 @@ addEventListener('keydown',e=>{
   if(tac()&&KM[e.code]){document.body.classList.remove('tactil');camara()}
 });
 addEventListener('keyup',e=>{if(KM[e.code])tec[KM[e.code]]=0;if(KB[e.code])suelta(KB[e.code])});
-addEventListener('blur',()=>{for(const k in tec)tec[k]=0;inp.a=inp.b=inp.c=inp.d=false});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&enCampo()&&!pausa&&!S.red)pon(true)});
+/* Al salir de la página el teléfono no siempre avisa de que levantaste los dedos, y la palanca se quedaba agarrada a un dedo que ya no está.
+   Se suelta todo al irse y al volver; y si llega un dedo cuando no hay ningún otro en la pantalla, lo que siguiera agarrado era viejo. */
+let sueltaPal=()=>{};
+function sueltaTodo(){sueltaPal();for(const k in tec)tec[k]=0;if(bots.size){sueltaSaque();for(const[id,o]of[...bots]){bots.delete(id);suelta(o.q)}}inp.a=inp.b=inp.c=inp.d=false}
+for(const v of['blur','pagehide','pageshow'])addEventListener(v,sueltaTodo);
+document.addEventListener('visibilitychange',()=>{sueltaTodo();if(document.hidden&&enCampo()&&!pausa&&!S.red)pon(true)});
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary)sueltaTodo()},true);
+for(const v of['touchend','touchcancel'])addEventListener(v,e=>{if(!e.touches.length)sueltaTodo()},{capture:true,passive:true});
 // que ningún gesto del navegador (deslizar, ampliar, recargar) saque del juego
 for(const v of['touchmove','gesturestart','gesturechange'])document.addEventListener(v,e=>{if(!e.target.closest?.('.capa')&&e.cancelable)e.preventDefault()},{passive:false});
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!tac()){document.body.classList.add('tactil');camara();ctls()}},true);
@@ -2033,7 +2039,8 @@ $('opc').addEventListener('pointerdown',e=>{const q=e.target.closest('button');i
     q.style.transform='';const c=q.getBoundingClientRect(),k=c.width/q.offsetWidth||1,b_=36;   // no se pega al borde de la pantalla
     q.style.transform=`translate(${(Math.max(b_,e.clientX)-c.left-c.width/2)/k}px,${(Math.min(innerHeight-b_,e.clientY)-c.top-c.height/2)/k}px)`;q.classList.add('uso');mv(e)});
   z.addEventListener('pointermove',e=>{if(e.pointerId===pal.id)mv(e)});
-  for(const v of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(v,e=>{if(e.pointerId!==pal.id)return;pal.id=null;pal.x=pal.y=0;bo.style.transform='';q.style.transform='';q.classList.remove('uso')});
+  sueltaPal=()=>{if(pal.id===null)return;pal.id=null;pal.x=pal.y=0;bo.style.transform='';q.style.transform='';q.classList.remove('uso')};
+  for(const v of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(v,e=>{if(e.pointerId===pal.id)sueltaPal()});
 }
 addEventListener('contextmenu',e=>e.preventDefault());
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{camara();gira()},80)});
