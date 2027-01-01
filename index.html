@@ -631,6 +631,8 @@ FONDO.almacen=()=>cuarto('#8c9aa5','#6d6278')+estante(130,['#d9a566','#c98a4a'])
 </script><script>
 // REGLAS. Todo lo que cambia vive en s (la partida). La historia está en gente.js y sucesos.js
 const DIAS=60,PARTE=['mañana','tarde','noche'],META=4500,ESC={},EV=[],VALE={},FIN={};
+// lo que cambia con la dificultad (dificil.js): alquiler, impuesto de más, clientes, precios y avisos del mapa
+const DIF={renta:()=>1,imp:()=>0,dem:()=>1,pre:()=>1,avisos:()=>[],sen:()=>false};
 // EV: [nombre, condición, repetir cada N días o nada]. VALE[nombre]: condición para que una consecuencia aplazada siga teniendo sentido
 const az=s=>{s.seed=(s.seed*48271)%2147483647;return s.seed/2147483647};
 const entre=(s,a,b)=>a+Math.floor(az(s)*(b-a+1)),saca=(s,l)=>l[Math.floor(az(s)*l.length)];
@@ -666,8 +668,8 @@ const luego=(s,d,ev)=>{s.cola.push([s.dia+d,ev])}; // lo que decides hoy vuelve 
 const tam=s=>s.negs.reduce((a,b)=>a+b.n,0),conEmp=s=>s.negs.filter(b=>b.e);
 const conJar=s=>s.negs.some(b=>b.e&&b.e.n=='Jarlon'),puede=b=>b.k=='salon',libre=s=>s.negs.find(b=>!b.e);
 const dec=n=>`Sale bien ${n} de cada 10 veces`;
-const demanda=(s,b)=>TI[b.k].d*MULT[b.n-1]*(1+s.fama*.05)*PRE[b.pr].d*COBRO[s.cobro].d*masGente(b)*(s.f.bocina?1.06:1)*(s.f.gerente?1.12:1)*(s.f.yorprimero?.92:1);
-const precioV=(s,b)=>TI[b.k].p*infla(s)*PRE[b.pr].m*(puede(b)?1:.55+.15*ST(s,b.k).cal)*(s.guerra>0?.9:1);
+const demanda=(s,b)=>TI[b.k].d*MULT[b.n-1]*(1+s.fama*.05)*PRE[b.pr].d*COBRO[s.cobro].d*masGente(b)*(s.f.bocina?1.06:1)*(s.f.gerente?1.12:1)*(s.f.yorprimero?.92:1)*DIF.dem(s,b);
+const precioV=(s,b)=>TI[b.k].p*infla(s)*PRE[b.pr].m*(puede(b)?1:.55+.15*ST(s,b.k).cal)*(s.guerra>0?.9:1)*DIF.pre(s,b);
 const CONC={ped:'Pedidos entregados',inv:'Puestos, negocios y arreglos',cta:'Cuentas de la semana',tram:'Trámites y papeles',yoni:'Préstamos y cambios de fula',cont:'El contenedor',su:'Tu sueño',otro:'Cosas que pasaron'};
 const HOY=s=>s.hoy||(s.hoy={v:0,m:0,i:total$(s)}); // cuenta del día: v ventas, m mercancía, i con cuánto empezaste
 const atendi=(s,b)=>(HOY(s).at||{})[b.k]||0; // cuántas veces atendiste hoy: los clientes del día no son infinitos
@@ -753,7 +755,7 @@ Object.assign(ESC,{
 });
 /* ---------- cuentas de la semana ---------- */
 const casaSem=s=>26+Math.floor(s.dia/14)*6+(s.f.boda?14:0);
-const cuentas=s=>({casa:casaSem(s)+(s.atr.casa||0),renta:s.negs.reduce((a,b)=>a+RENTA[b.n-1]*7,0)+(s.atr.renta||0),sue:s.negs.reduce((a,b)=>a+(b.e?Math.round(b.e.su*Math.min(7,b.e.en)-(b.e.pg||0)):0),0)+(s.atr.sue||0),imp:(s.f.lic?tam(s)*(s.f.doble?4:15):0)+(s.atr.imp||0)});
+const cuentas=s=>({casa:casaSem(s)+(s.atr.casa||0),renta:Math.max(0,Math.round(s.negs.reduce((a,b)=>a+RENTA[b.n-1]*7,0)*DIF.renta(s))+(s.atr.renta||0)),sue:s.negs.reduce((a,b)=>a+(b.e?Math.round(b.e.su*Math.min(7,b.e.en)-(b.e.pg||0)):0),0)+(s.atr.sue||0),imp:(s.f.lic?tam(s)*(s.f.doble?4:15):0)+DIF.imp(s)+(s.atr.imp||0)});
 const partes=(c,no)=>{const z={...c};if(no)z[no]=0;return{of:z.imp+Math.round(z.casa*.5),ef:z.renta+z.sue+z.casa-Math.round(z.casa*.5)}};
 const debe=(s,no)=>{const x=partes(s.cu,no);return Math.max(0,x.ef+Math.max(0,x.of-s.ban)-s.din)};
 function liquida(s,no){const c=s.cu;s.cu=null;let r='';
@@ -816,7 +818,7 @@ const LUG={
   {t:puede(b)?'Pelar tú mismo':'Atender tú mismo',si:()=>puede(b)||ST(s,b.k).q>0,turno:1,sub:[s.f.lic?'':'Sin licencia: sube el lío',hayLuz(s)?'':luzF(s,b)>=1?'Con la planta vendes como si hubiera luz':'Sin corriente se vende menos',['','Ya pasó una parte de la gente','Ya queda poca gente'][Math.min(2,atendi(s,b))]].filter(Boolean).join('. '),a:'venta',b:'¡El que sigue!',x:s=>{if(!s.f.lic)sube(s,'lio',1);const b=B(s),v=vende(s,b,[.5,.38,.24,.16][Math.min(3,atendi(s,b))]*(s.t==2&&mejora(b).luz?1.4:1)*luzF(s,b));(HOY(s).at=HOY(s).at||{})[b.k]=atendi(s,b)+1;return{r:`${puede(b)?'Haces':'Vendes'} ${uds(v.q,b.k)}. Entran ${entro(v)}.${s.guerra>0?' Yordanis bajó los precios y tuviste que bajar los tuyos.':''} ${queja(s,b,.33)}`,go:puede(b)||s.dia<3||ST(s,b.k).q<demanda(s,b)*.25?undefined:(r=>{const k=r<(mejora(b).neon?.3:.2)?'dolar':r<.42?'pico':0;if(!k||s.dia-(s.ult[k]||-9)<(k=='pico'?7:mejora(b).neon?3:5))return;s.ult[k]=s.dia;return k})(az(s))}}},
   {t:'Entregar el pedido',si:()=>s.ped&&s.ped.k==b.k&&ST(s,b.k).q>=s.ped.n,c:'go',a:'quince',x:s=>{const p=s.ped,st=ST(s,p.k);let f=p.n,cal=0;st.m=[...st.m];for(const i of[2,1,0]){const x=Math.min(f,st.m[i]);st.m[i]-=x;f-=x;cal+=x*VALE_M[i]}st.q-=p.n;s.ped=null;if(cal/p.n<2.5){const g=Math.round(p.g*.5);s.din+=g;sube(s,'fama',-3);return{b:'¿Esto qué es?',r:`Lo miran, lo tocan y se miran entre ellos. Te pagan la mitad, $${g}, y se lo cuentan a todo el mundo.`}}s.din+=p.g;sube(s,'fama',2);return{b:'¡Quedó precioso!',r:`Cumpliste. Te pagan $${p.g} en efectivo y piden tu número para la próxima.`}}},
   !b.e&&{t:'Buscar quien trabaje',go:'gente',sub:'Vende por ti todos los días'},
-  b.n<3&&{t:b.n==1?'Poner un puesto':'Alquilar una tienda',turno:1,off:()=>!s.f.lic?'Falta la licencia':b.n==2&&!s.f.mip?'Primero, la MIPYME':'',cuesta:SUBE[b.n-1],sub:`Vendes el doble. Alquiler: $${RENTA[b.n]*7} a la semana`,a:'negocio',b:'¡Mira cómo ha crecido esto!',x:s=>{const b=B(s);s.din-=SUBE[b.n-1];b.n++;sube(s,'fama',1);ofertas(s);return{r:b.n==2?'Toldo, mostrador y tu nombre pintado. Ya no eres uno que vende: eres un negocio.':'Vidriera, puerta y una gotera que el dueño llama «climatización».'}}},
+  b.n<3&&{t:b.n==1?'Poner un puesto':'Alquilar una tienda',turno:1,off:()=>!s.f.lic?'Falta la licencia':b.n==2&&!s.f.mip?'Primero, la MIPYME':'',cuesta:SUBE[b.n-1],sub:`Vendes el doble. Alquiler: $${Math.round(RENTA[b.n]*7*DIF.renta({...s,negs:[...s.negs,{n:1}]}))} a la semana`,a:'negocio',b:'¡Mira cómo ha crecido esto!',x:s=>{const b=B(s);s.din-=SUBE[b.n-1];b.n++;sube(s,'fama',1);ofertas(s);return{r:b.n==2?'Toldo, mostrador y tu nombre pintado. Ya no eres uno que vende: eres un negocio.':'Vidriera, puerta y una gotera que el dueño llama «climatización».'}}},
   s.lio>1&&{t:'Tranquilizar la cosa',turno:1,sub:calma(s)>3?'Baja el lío':'Ya nadie se lo cree tanto: baja menos',a:'negocio',b:'Aquí todo está en orden, señora.',x:s=>{sube(s,'lio',-calma(s));s.ult.tran=[...(s.ult.tran||[]).filter(d=>s.dia-d<8),s.dia];return{r:'Recoges, barres la acera y saludas a todo el mundo. Pareces una persona seria.'}}},
   s.dia>2&&{t:'Arreglar el negocio',sub:cuantosArr(b)?`Llevas ${cuantosArr(b)} de ${ARR.length}`:'Para que venga más gente',go:'arreglar'},
   {t:'Manejar el negocio',sub:'Precios y cobros',go:'ajustes'},
@@ -1247,7 +1249,7 @@ INICIO.cola.push([25,'yorabre']);
 Object.assign(ESC,{
  inicio:{a:'inicio',b:'Abuela, voy a ser mipymero.',p:'Tienes $60, una abuela y una idea. Yordanis, el de la esquina, tiene la misma idea y mejor peinado. Vas a empezar en la puerta de tu casa. Cada siete días tocan las cuentas: casa, alquiler y salarios. ¿Qué vas a vender?',
   o:['comida','ropa','piezas'].map(k=>({t:TI[k].n,sub:TI[k].nota,a:'negocio',b:'¡Empezamos!',x:s=>{s.f.sem=entre(s,1,9999);s.agm=entre(s,0,1);s.ci=entre(s,0,8);s.negs=[{k,n:1,pr:'normal',e:null}];s.sel=0;
-   const q=Math.round(TI[k].d*2.6);s.st[k]={q,cal:3,v:0};ofertas(s);candidatos(s);return{r:`Abuela rompe la alcancía y te consigue ${q} ${TI[k].us} para arrancar. No tienes licencia, así que vende con un ojo en el cliente y otro en la esquina. Poco a poco, que aquí nadie se hizo rico en una tarde.`}}}))},
+   const q=Math.round(TI[k].d*2.6);s.st[k]={q,cal:3,v:0};ofertas(s);candidatos(s);return{r:`Abuela rompe la alcancía y te consigue ${q} ${TI[k].us} para arrancar. No tienes licencia, así que vende con un ojo en el cliente y otro en la esquina. Poco a poco, que aquí nadie se hizo rico en una tarde.`,go:'modo'}}}))},
  nombre:{a:'licencia',b:'¿Nombre del negocio?',p:'La muchacha de la ventanilla espera con el bolígrafo en el aire. Lo que digas va en el letrero para siempre.',o:[
   {t:'«Yunier & Co.»',sub:'El «Co.» es Jarlon',a:'negocio',b:'Suena a película.',x:s=>{s.nom='yunier';sube(s,'sue',2);return{r:'Nadie sabe qué significa «Co.», pero todos asienten con respeto.'}}},
   {t:'«Lo de Abuela»',a:'negocio',b:'¡Ay, mijo!',x:s=>{s.nom='abuela';sube(s,'fama',1);sube(s,'sue',1);return{r:'Abuela llora, y después pregunta cuánto le toca.'}}},
@@ -2248,6 +2250,228 @@ CONC.cont='Contenedores y viajes';
 }
 
 </script><script>
+// LA DIFICULTAD. s.dif: 1 tranquilo, 2 cubano de verdad. Las partidas viejas no lo traen y siguen como estaban.
+// Tres cosas aprietan cuando ya creciste: los gastos suben con el tamaño, Yordanis te quita clientes y hay crisis avisadas.
+const CRISIS={
+ dolar:{n:'Sube el fula',av:'El Yoni no quiere vender y nadie sabe por qué. Dicen que en tres días <b>el fula se dispara</b> y la mercancía se pone por las nubes.',pre:s=>`Ten ${needFu(s)} fula`,ok:s=>FU(s)>=needFu(s),va:'cambio',vt:'Comprar fula ahora'},
+ falta:{n:'No hay mercancía',av:'El barco no llegó, y el que viene tampoco. En tres días <b>no va a haber casi nada en los almacenes</b>, y lo que haya será carísimo.',pre:()=>'Ten para 3 días en cada negocio',ok:s=>s.negs.every(b=>puede(b)||ST(s,b.k).q>=demanda(s,b)*3),va:'l:almacen',vt:'Ir a comprar ahora'},
+ apagon:{n:'Se cae el SEN',av:'Las termoeléctricas se están rompiendo una detrás de otra. Dicen que en tres días <b>se cae el SEN</b>, y eso son <b>10 días sin corriente</b>, con algún alumbrón.',pre:()=>'Ten una planta',ok:s=>s.negs.some(conPlanta),va:'arreglar',vt:'Ir a poner una planta'},
+ insp:{n:'Inspección grande',av:'Viene una inspección de las grandes, con carpeta y con chofer. En tres días <b>revisan la calle entera</b>, negocio por negocio.',pre:s=>s.cobro=='mas'?'Cobra igual por transferencia':'Baja el lío a 2',ok:s=>s.lio<=2&&s.cobro!='mas',va:'l:negocio',vt:'Ir a poner todo en orden'}};
+const needFu=s=>Math.max(10,tam(s)*5),criOn=(s,k)=>!!s.cri&&(!k||s.cri.k==k)&&s.dia>=s.cri.d&&s.dia<s.cri.d+3,senOn=s=>!!s.sen&&s.dia>=s.sen&&s.dia<s.sen+10; // s.sen: el día en que se cayó el SEN
+const rival=s=>!s.dif||s.f.socioy?0:Math.min(5,s.riv||0),quitaR=s=>rival(s)*(s.dif>1?8:5);
+{
+const D2=(s,a,b)=>s.dif>1?b:a,CARO=s=>D2(s,20,15),tope=(s,p,a,b)=>Math.max(a,Math.min(b,Math.round(total$(s)*p/5)*5));
+const base=s=>s.negs.find(b=>!puede(b)),mete=(s,k,q,cal)=>{s.st[k]=junta(ST(s,k),reparte(q,cal))};
+const baja=(s,n)=>{s.riv=Math.max(0,(s.riv||0)-n)},alza=(s,n=1)=>{s.riv=Math.min(5,(s.riv||0)+n)};
+const buena=s=>{const b=base(s);return!!b&&ST(s,b.k).q>0&&ST(s,b.k).cal>=3.8};
+/* ---------- mientras más grande, más caro ---------- */
+const grande=s=>s.dif&&s.dia>=CARO(s)?1+D2(s,.12,.25)*Math.max(0,tam(s)-2):1;
+DIF.renta=grande;DIF.sen=senOn;
+// además del fijo, una parte de lo vendido en la semana. Con doble libreta se declara la cuarta parte
+DIF.imp=s=>s.f.lic&&s.dif&&s.dia>=CARO(s)?Math.round((s.vs||0)*D2(s,.03,.09)*(s.f.doble?.25:1)):0;
+DIF.dem=(s,b)=>(1-quitaR(s)/100)*(senOn(s)&&conPlanta(b)?1.12:1)*(criOn(s,'insp')&&s.cri.ok?1.2:1);
+DIF.pre=s=>criOn(s)&&s.cri.sub?1.15:1;
+DIF.avisos=s=>{if(!s.dif)return[];const L=[],c=s.cri;
+ if(c&&s.dia<c.d){const C=CRISIS[c.k],f=c.d-s.dia;L.push(`<b class="${C.ok(s)?'':'ya'}">${C.n} ${f==1?'mañana':`en ${f} días`}. ${C.ok(s)?'Estás listo':C.pre(s)}</b>`)}
+ else if(criOn(s)&&c.k!='apagon')L.push(`<b class="ya">${CRISIS[c.k].n}: hasta el día ${c.d+2}</b>`);
+ if(senOn(s))L.push(`<b class="ya">Se cayó el SEN: vuelve el día ${s.sen+10}</b>`);
+ if(rival(s))L.push(`<b class="${rival(s)>2?'ya':''}">Yordanis te quita ${quitaR(s)} de cada 100 clientes</b>`);return L};
+/* ---------- lo que hace cada crisis ---------- */
+ofertas=(o=>s=>{o(s);if(criOn(s,'falta'))for(const k in s.of)for(const x of s.of[k]){x.q=Math.max(2,Math.round(x.q*.35));x.c=Math.round(x.c*D2(s,1.4,1.55)*4)/4}})(ofertas);
+ponLuz=(o=>s=>{o(s);const c=s.cri;if(c&&c.k=='apagon'&&c.d==s.dia)s.sen=s.dia;
+ // tres días a oscuras y después un alumbrón diario, un día sí y uno no por la mañana, para que Trámites no se tranque
+ if(senOn(s)){const n=s.dia-s.sen,l=[0,0,0];if(n>2)l[n%2?0:1+n/2%2]=1;s.luz=l;s.anu=[...l]}})(ponLuz);
+mueveFula=(o=>s=>{o(s);const c=s.cri;if(c&&c.k=='dolar'&&s.dia+1==c.d){const f=FX(s);f.t=Math.min(1900,Math.round(f.t*D2(s,1.22,1.32)));f.h[f.h.length-1]=f.t;f.r='calma';f.n=3;f.e=0;f.sig='';f.rum=''}})(mueveFula); // corre antes de que cambie el día
+agenda=(o=>s=>{let r=o(s)||'';if(!s.dif)return r;const L=[];s.vs=(s.dia%7==1?0:s.vs||0)+((s.rec||{}).v||0);
+ if(s.cri&&s.dia>s.cri.d+3)s.cri=null;
+ if(s.dia>CARO(s)&&(s.dia-CARO(s))%D2(s,14,9)==0&&conEmp(s).length){for(const b of conEmp(s))b.e.su+=1;L.push('Todo está más caro, y tus empleados también: cada uno cobra $1 más al día.')}
+ if(s.sen&&s.dia==s.sen+3)L.push('¡Alumbrón! El barrio entero gritó «¡LLEGÓ!». Duró lo que dura una lavadora a medias.');
+ if(s.sen&&s.dia==s.sen+10)L.push('<b>Levantaron el SEN.</b> Diez días después vuelve la corriente. Nadie aplaude muy duro, por si acaso.');
+ if(rival(s)&&buena(s)&&az(s)<.22){baja(s,1);L.push(saca(s,['Una clienta volvió de lo de Yordanis: «Allá el platico es lindo, pero lo tuyo sirve».','Dos clientes de Yordanis se pasaron para tu cola. Lo bueno se nota.']))}
+ if(!s.f.socioy&&s.dia>=(s.ryn||D2(s,22,17))&&s.dia<DIAS-3&&!criOn(s)){s.ryn=s.dia+D2(s,9,7);alza(s);s.rk=((s.rk==null?s.f.sem:s.rk)+1)%3;luego(s,0,['yordos','yoracapara','yorfama'][s.rk])}
+ return[r,...L].filter(Boolean).join('<br>')})(agenda);
+
+/* ---------- al empezar ---------- */
+const pone=(s,d)=>{s.dif=d;const l=Object.keys(CRISIS);for(let i=l.length-1;i>0;i--){const j=Math.floor(az(s)*(i+1));[l[i],l[j]]=[l[j],l[i]]}
+ const dias=d>1?[20,30,40,51]:[25,38,51];s.cris=l.slice(0,dias.length);dias.forEach((x,i)=>s.cola.push([x-3,'criaviso'+i],[x,'crillega'+i]));s.cola.push([CARO(s),'carestia'])};
+Object.assign(ESC,{
+ modo:{a:'con:abuela:casa:picaro:ok',b:'¿Y tú cómo quieres esto, mijo?',p:'Escoge cómo quieres jugar. Después no se cambia.',o:[
+  {t:'Tranquilo',sub:'El barrio aprieta, pero avisa',c:'go ancho',a:'con:abuela:casa:feliz:feliz',b:'Despacito también se llega.',x:s=>{pone(s,1);return{r:'Abuela te da un beso, un cafecito y un consejo: «Cuando te vaya bien, prepárate, que ahí es cuando se complica».'}}},
+  {t:'Cubano de verdad',sub:'Todo más caro, más crisis y Yordanis sin piedad',c:'ancho',a:'con:abuela:casa:susto:picaro',b:'Ay, Virgencita…',x:s=>{pone(s,2);return{r:'Abuela prende una vela. Después lo piensa mejor y prende dos.'}}}]},
+ carestia:{a:'cuentas',b:'¿Y esto por qué subió?',p:s=>`El barrio se dio cuenta de que te va bien. Desde hoy, <b>mientras más grande seas, más te cobran</b>: alquiler e impuestos suben con cada puesto y cada tienda, y los empleados van a ir pidiendo más.${grande(s)>1?` Con lo que tienes, pagas un ${Math.round((grande(s)-1)*100)} % más.`:''}`,o:[
+  {t:'Sacar bien la cuenta antes de crecer',c:'go',a:'caja',b:'Dos más dos, menos tres…',x:s=>{sube(s,'sue',1);return{r:'Un local vacío o sin mercancía ahora sí te hunde. Antes de abrir otro, mira si el que tienes deja dinero.'}}},
+  {t:'Protestar con el dueño del local',sub:dec(4),x:s=>{if(az(s)<.4){s.atr.renta=Math.max(0,(s.atr.renta||0)-Math.round(s.negs.reduce((a,b)=>a+RENTA[b.n-1],0)*3));sube(s,'sue',1);return{a:'negocio',b:'Bueno, esta semana no.',r:'Te rebaja media semana para que te calles. Te callas.'}}return{a:'vacio',b:'Hay cola para ese local.',r:'Te enseña una lista con once nombres. El primero es Yordanis.'}}}]}
+});
+/* ---------- las crisis: primero el aviso, tres días después llegan ---------- */
+const aviso=i=>({a:s=>s.cris[i]=='insp'?'con:maikel:calle:susto:susto':s.cris[i]=='dolar'?'yoni':s.cris[i]=='falta'?'con:nando:almacen:triste:susto':'con:nico:calle:susto:susto',b:s=>({dolar:'Hoy no vendo, mi hermano. Hoy compro.',falta:'Llévate lo que puedas, asere.',apagon:'Eso no fue un fusible.',insp:'Yo que tú, recogía.'})[s.cris[i]],
+ p:s=>{const k=s.cris[i],C=CRISIS[k];s.cri={k,d:s.dia+3};return`${C.av} <br>${C.ok(s)?'<b>Por ahora estás listo.</b> Que no se te olvide mantenerte así.':`<b>Para prepararte:</b> ${C.pre(s).replace(/^./,x=>x.toLowerCase())}.`}`},o:s=>{const k=s.cris[i],C=CRISIS[k];s.cri={k,d:s.dia+3};return[
+  {t:C.ok(s)?'Ya estoy listo':C.vt,c:'go',x:s=>{if(C.ok(s))return{go:'mapa'};if(k=='apagon'){const j=s.negs.reduce((a,b,i)=>b.n>s.negs[a].n?i:a,0);s.sel=j}return{go:C.va}}},
+  {t:'Después lo miro',x:()=>({go:'mapa'})}]}});
+const paga=(s,n)=>pagaB(s,n);
+const LL={
+ dolar:s=>({a:'yoni',b:'¿Viste? Yo te lo dije. Más o menos.',p:`El fula amaneció a <b>${FX(s).t} pesos</b>. Todo el que vende sube los precios, y a ti la mercancía te sale más cara. ${s.cri.ok?'Pero tú te preparaste.':'Y tú no guardaste fula.'}`,o:[
+  FU(s)>0&&{t:'Vender los fula que guardé',c:'go',x:()=>({go:'cambio'})},
+  {t:'Subir tus precios también',sub:'Ganas más en cada venta. Baja la fama',a:'precios',b:'¿Otra vez subió?',x:s=>{s.cri.sub=1;sube(s,'fama',-1);return{r:'Tachas y escribes. Por tres días vendes más caro. La gente paga y suspira, en ese orden.'}}},
+  {t:'Dejar los precios como estaban',sub:'Sube la fama',a:'negocio',b:'¿Aquí no subió? ¡Corre, Cuca!',x:s=>{sube(s,'fama',2);baja(s,1);return{r:'Ganas menos, pero la cola te da la vuelta a la esquina. Hasta gente de Yordanis hay ahí.'}}}]}),
+ falta:s=>({a:'con:nando:almacen:triste:susto',b:'Lo único que me queda es la nevera. Vacía.',p:s.cri.ok?'Los almacenes están pelados y tú tienes la mercancía guardada. Eres el único de la calle que puede vender como si nada.':'Los almacenes están pelados y lo poco que hay vale un ojo. Te queda lo que tienes, y no es mucho.',o:s.cri.ok?[
+  {t:'Vender a precio de crisis',sub:'Ganas mucho más. Baja la fama',a:'precios',b:'¿Cuánto? ¿Y con vuelto?',x:s=>{s.cri.sub=1;sube(s,'fama',-2);return{r:'Protestan, sacan la cuenta, vuelven a protestar y compran. Por tres días mandas tú.'}}},
+  {t:'Vender normal, que el barrio se acuerde',sub:'Sube la fama',c:'go',a:'venta',b:'¡Dios te lo pague, mijo!',x:s=>{sube(s,'fama',3);baja(s,2);return{r:'No te aprovechas, y lo comentan hasta en la cola del pan. Yordanis tiene la vidriera vacía y la mira como si fuera culpa del vidrio.'}}}]:[
+  {t:'Buscar mercancía en el campo',turno:1,sub:dec(6),x:s=>{const b=base(s);if(!b)return{r:'No vendes nada que venga del campo.'};const n=Math.max(4,Math.round(demanda(s,b)*2));if(az(s)<.6){mete(s,b.k,n,4);return{a:'sacos',b:'Dos guaguas y un tractor.',r:`Vuelves lleno de fango y con ${n} ${TI[b.k].us}. Un primo de un primo no te quiso cobrar.`}}return{a:'con:nico:calle:triste:triste',b:'El tractor también se rompió.',r:'Regresas de noche, con hambre y con una calabaza que no pediste.'}}},
+  base(s)&&{t:'Comprarle a Maikel lo que tenga',cb:()=>tope(s,.07,30,220),mix:1,sub:'Caro y no muy bueno',a:'maikel',b:'En la crisis, yo soy la solución.',x:s=>{const c=tope(s,.07,30,220),b=base(s),n=Math.max(3,Math.round(c/(TI[b.k].c*infla(s)*1.25)));paga(s,c);HOY(s).m+=c;mete(s,b.k,n,2);return{r:`Abre la maleta: ${n} ${TI[b.k].us}. Algunas vienen con historia.`}}},
+  {t:'Vender lo que queda y esperar',a:'vacio',b:'Mañana hay. Seguro.',x:s=>{alza(s);return{r:'Pones un cartel: «Vuelvo enseguida». Yordanis, que sí guardó, saca la mercancía a la acera para que la veas.'}}}].filter(Boolean)}),
+ apagon:s=>{const j=s.negs.reduce((a,b,i)=>b.n>s.negs[a].n?i:a,0),c=Math.round([0,70,165,360][s.negs[j].n]);return{a:'apagon',b:'¡Se cayó el SEN!',p:s.cri.ok?'Se cayó el SEN: Cuba entera a oscuras, y va para 10 días. En tu calle se oye un solo ruido, y es tu planta. La gente camina hacia la luz.':'Se cayó el SEN: Cuba entera a oscuras, y va para 10 días. Tú no tienes planta. Vas a vender mucho menos hasta que lo levanten.',o:s.cri.ok?[
+  {t:'Dejar que carguen los teléfonos gratis',sub:'Sube la fama',c:'go',a:'dos:cuca:maruja:negocio:feliz:feliz',b:'¡Este es el muchacho!',x:s=>{sube(s,'fama',2);baja(s,1);return{r:'Mientras cargan, compran. A los tres días Yordanis manda a preguntar cuánto cuesta una planta.'}}},
+  {t:'Cobrar por cada enchufe',a:'dos:cuca:maruja:negocio:bravo:ok',b:'¿Cobrar? ¿Por la corriente?',x:s=>{const g=tope(s,.03,15,90);s.din+=g;HOY(s).v+=g;return{r:`Son $${g}, y una regleta que ya huele a fritura.`}}}]:[
+  {t:'Comprar una planta de apuro',cb:()=>c,mix:1,sub:'Hoy vale una vez y media',a:'con:nico:negocio:feliz:ok',b:'Prende, tose y prende.',x:s=>{paga(s,c);const b=s.negs[j];b.mj={...b.mj,planta:1};s.sel=j;return{r:`Cara, pero suena. ${TI[b.k].n} vuelve a tener luz, y media cuadra se asoma a mirar.`}}},
+  {t:'Vender con velas',sub:dec(5),x:s=>{if(az(s)<.5){sube(s,'fama',2);const g=tope(s,.02,10,60);s.din+=g;HOY(s).v+=g;return{a:'con:cuca:noche:feliz:picaro',b:'¡Qué romántico está esto!',r:`Parece un restaurante caro. Haces $${g} y dos parejas te preguntan si aceptas reservaciones.`}}sube(s,'fama',-1);return{a:'con:cuca:noche:susto:susto',b:'¿Eso era el vuelto o la vela?',r:'Das mal tres vueltos y le vendes a uno su propia gorra. Cierras temprano.'}}},
+  {t:'Cerrar y descansar',a:'dormir',b:'Que vuelva cuando quiera.',x:s=>{sube(s,'lio',-2);alza(s);return{r:'Duermes como nunca. Al otro lado de la calle, Yordanis vende con un farol en la cabeza.'}}}]}},
+ insp:s=>{const m=tope(s,D2(s,.09,.13),40,D2(s,350,550));return{a:'inspector',b:'Buenos días. Carpeta, por favor.',p:s.cri.ok?'Revisan todo: papeles, pesa, precios y hasta debajo del mostrador. No encuentran nada. El inspector parece un poco decepcionado.':`Revisan todo, y algo aparece. Aparece bastante. La multa es de <b>$${m}</b>.`,o:s.cri.ok?[
+  {t:'Brindarles café y despedirlos',c:'go',a:'con:inspector:negocio:feliz:feliz',b:'Así da gusto trabajar.',x:s=>{sube(s,'fama',2);baja(s,2);s.lio=0;s.ult.insp=s.dia;return{r:'A Yordanis le cerraron tres días, y a dos más. Hasta que abran, los clientes de la calle entera son tuyos.'}}}]:[
+  {t:'Pagar la multa',cb:()=>Math.min(m,s.ban+s.din),mix:1,c:'go',a:'con:inspector:negocio:ok:triste',b:'Firme aquí. Y aquí.',x:s=>{const k=paga(s,m);s.multas++;sube(s,'lio',-4);s.ult.insp=s.dia;return{r:`Pagas $${k}. Duele, pero se van y no te quedan cuentas pendientes.`}}},
+  {t:'Ofrecerles la mitad por debajo',cuesta:()=>Math.round(m/2),sub:dec(5),x:s=>{s.ult.insp=s.dia;if(az(s)<.5){s.din-=Math.round(m/2);s.sob++;sube(s,'lio',-2);return{a:'con:inspector:negocio:picaro:picaro',b:'Yo no he visto nada. Hoy.',r:'Arranca la hoja, la dobla y se la guarda. Ahora tiene la hoja y tiene el dinero.'}}const k=paga(s,m*1.4);s.multas++;sube(s,'lio',2);return{a:'con:inspector:negocio:bravo:susto',b:'¿Usted me está ofreciendo QUÉ?',r:`Venía con el jefe. La multa sube a $${k}, y el jefe se queda con tu bolígrafo.`}}},
+  {t:'Cerrar antes de que terminen',sub:'Pierdes clientes. Sube el lío',x:s=>{sube(s,'lio',4);alza(s,2);s.ult.insp=s.dia;return{a:'vacio',b:'Volvemos mañana, compañero.',r:'Te escapas de la multa por ahora. La calle entera te vio bajar la puerta, y la gente saca sus conclusiones en lo de Yordanis.'}}}]}}};
+const llegaC=i=>{const f=(q,d)=>s=>{if(!s.cri||s.cri.k!=s.cris[i])s.cri={k:s.cris[i],d:s.dia};if(s.cri.ok==null)s.cri.ok=CRISIS[s.cri.k].ok(s)?1:0;const x=LL[s.cri.k](s)[q];return q=='o'?x.filter(Boolean):x};return{a:f('a'),b:f('b'),p:f('p'),o:f('o')}};
+for(let i=0;i<4;i++){ESC['criaviso'+i]=aviso(i);ESC['crillega'+i]=llegaC(i)}
+
+/* ---------- Yordanis, ahora en serio ---------- */
+// La paz solo dura unos días: si de verdad quieres que se acabe, hazte su socio
+const paz=s=>({t:'Proponerle repartirse la calle',sub:s.fama>4?'Unos días de paz':'Pide fama 5',off:()=>s.fama>4?'':'Todavía no te respeta',cb:()=>tope(s,.05,25,180),mix:1,a:'con:yordanis:calle:ok:ok',b:'Está bien. Tú, hasta el poste.',x:s=>{paga(s,tope(s,.05,25,180));s.riv=0;s.guerra=0;s.ryn=s.dia+13;return{r:'Le pagas el cafecito, el perfume y el orgullo. Pintan una raya en la acera, y por casi dos semanas la respeta.'}}});
+Object.assign(ESC,{
+ yordos:{a:'precios',b:'¡Dos por uno, mi gente! ¡DOS!',p:s=>`Yordanis puso un cartel más grande que su local: todo a dos por uno. Tu cola se está mudando para la acera de enfrente, con sombrilla y todo. Cuca va de primera.`,o:s=>[
+  {t:'Bajar tus precios cinco días',sub:'Ganas menos, pero no se te van',a:'precios',b:'¡Tres por dos! ¡Cuatro por uno!',x:s=>{s.guerra=Math.max(s.guerra,5);baja(s,2);return{r:'Él baja, tú bajas, él llora por dentro y tú también. La gente está encantada.'}}},
+  {t:'Que hable la calidad',sub:buena(s)?'Tu mercancía es buena':'Tu mercancía no es de calidad',x:s=>{if(buena(s)){baja(s,1);sube(s,'fama',1);return{a:'venta',b:'Dos por uno, pero dos de los malos.',r:'Prueban lo de él, prueban lo tuyo y regresan. Algunos se comen los dos y no dicen nada.'}}alza(s,2);sube(s,'fama',-1);return{a:'con:cuca:negocio:bravo:triste',b:'¿Calidad? ¿Cuál?',r:'Cuca compara lo tuyo con lo de él delante de todos. Pierdes por unanimidad.'}}},
+  paz(s),
+  {t:'No hacerle caso',sub:'Te va a quitar clientes',a:'esquina',b:'Hay mercado pa’ los dos. Más pa’ mí.',x:s=>{alza(s,2);return{r:'A las seis de la tarde él sigue vendiendo. Tú ya barriste dos veces.'}}}]},
+ yoracapara:{a:'con:yordanis:almacen:picaro:susto',b:'¿Venías a comprar? Qué pena.',p:'Yordanis llegó antes que tú y separó lo mejor del almacén. Ñando se encoge de hombros: «Pagó por adelantado, asere». Yordanis ni siquiera carga las cajas: las señala.',o:s=>{const b=base(s),n=b?Math.max(4,Math.round(demanda(s,b)*1.6)):0,c=b?Math.round(n*TI[b.k].c*infla(s)*1.1):0;return[
+  b&&{t:`Pagarle más a Ñando por ${n} ${TI[b.k].us}`,cb:()=>c,mix:1,sub:'De calidad, un poco más caras',a:'con:nando:almacen:picaro:feliz',b:'El que paga manda.',x:s=>{paga(s,c);HOY(s).m+=c;mete(s,b.k,n,5);return{r:`Ñando le dice a Yordanis que «hubo una confusión». Te llevas ${n} ${TI[b.k].us} de las que él había escogido con guantes.`}}},
+  {t:'Convencer a los suplidores uno por uno',turno:1,sub:dec(Math.min(8,3+Math.floor(s.fama/2))),x:s=>{if(az(s)*10<Math.min(8,3+Math.floor(s.fama/2))){baja(s,2);sube(s,'fama',1);return{a:'con:caridad:almacen:feliz:feliz',b:'A ese le cobro el perfume aparte.',r:'Caridad, Pipo y Zoila te guardan lo tuyo desde hoy. A Yordanis le toca hacer la cola, y no sabe cómo se hace.'}}alza(s);return{a:'con:caridad:almacen:ok:triste',b:'Mijo, él pagó.',r:'Te dan café, te dan la razón y no te dan mercancía.'}}},
+  paz(s),
+  {t:'Comprar en otro momento',a:'esquina',b:'Suerte con las sobras.',x:s=>{alza(s,2);return{r:'Esa semana lo mejor de la calle está en su vidriera, con una luz encima.'}}}].filter(Boolean)}},
+ yorfama:{a:'con:yordanis:fiesta:feliz:susto',b:'¡Un saludo pa’ mi competencia!',p:'Yordanis contrató a un muchacho con aro de luz para que baile en su puerta. Ya tiene más vistas que habitantes el barrio.',o:s=>[
+  {t:'Hacer tu propio video con abuela',turno:1,si:()=>!s.f.sinabuela,sub:dec(6),x:s=>{if(az(s)<.6){baja(s,2);sube(s,'fama',2);return{a:'con:abuela:casa:feliz:feliz',b:'¿Ya está grabando? ¿Ya?',r:'Abuela sale regañándote ocho segundos seguidos. Lo ve media Cuba. Al bailarín no lo saluda nadie.'}}return{a:'con:abuela:casa:bravo:susto',b:'¡Borra eso, que estoy en bata!',r:'Lo subes sin querer con el filtro de perro. Lo ven nueve personas. Una es Yordanis.'}}},
+  {t:'Llevarle la mercancía a la gente a su casa',cb:()=>tope(s,.03,15,110),mix:1,sub:'Pagas la gasolina',a:'venta',b:'¡Llegó hasta el quinto piso!',x:s=>{paga(s,tope(s,.03,15,110));baja(s,2);return{r:'Mientras él baila, tú tocas puertas. El que no baja a comprar es el que más compra.'}}},
+  paz(s),
+  {t:'Esperar a que se canse de bailar',sub:'Te va a quitar clientes',a:'esquina',b:'Yo tengo batería para rato.',x:s=>{alza(s,2);return{r:'No se cansa. Trae a otro. Ahora bailan dos.'}}}]}
+});
+for(const k of['yordos','yoracapara','yorfama'])VALE[k]=s=>!s.f.socioy&&!!base(s);
+LUG.esquina.p=(o=>s=>v(o,s)+(rival(s)?` <b>Te está quitando ${quitaR(s)} de cada 100 clientes.</b> La mercancía de calidad los trae de vuelta.`:''))(LUG.esquina.p);
+}
+
+</script><script>
+// EL ASALTO. De noche, camino del negocio o del almacén, te puede salir un ladrón. Mientras más llevas en la mano, más fácil.
+// s.asl: {d: último día, n: cuántas veces, h: ya le hablaste}. s.cama: {h: día en que te levantas, q: quién atiende por ti, i: cuántos días llevas, ab: se te abrió la herida}
+let camino=(s,n)=>n;
+{
+const tope=(s,p,a,b)=>Math.max(a,Math.min(b,Math.round(total$(s)*p/5)*5)),D2=(s,a,b)=>s.dif>1?b:a,enCama=s=>!!s.cama;
+const cuchillo=(x,y,s=1,f=1)=>`<g transform="translate(${x} ${y}) scale(${s*f} ${s})">`+(D('M0 0l34 -9q7 2 2 7l-33 10z','#dfe6ee')+R(-15,-1,17,9,'#7c4522',3,'transform="rotate(-12)"'))+'</g>';
+const farol=(x)=>D(`M${x-46} 296L${x-6} 108h24L${x+58} 296z`,'#ffe9a0','opacity=".2" stroke="none"')+R(x,104,9,196,'#2b2738',2)+D(`M${x-14} 106q18 -26 37 0z`,'#5a6b78')+C(x+4,110,8,'#ffe9a0');
+const callejon=()=>noche()+farol(196)+R(330,232,54,66,'#5a6b78',5)+R(324,224,66,13,'#8c9aa5',4)+D('M340 246v40M357 246v40M373 246v40','none','stroke-width="2"');
+const enLaCama=(m,q,c='ok')=>cuarto('#41a0a8','#c9743c')+R(44,84,84,86,'#bfe9f2',4)+D('M86 84v86M44 127h84')+R(18,196,16,130,'#a8643c',4)+R(26,270,236,36,'#fff',8)+R(250,238,16,88,'#a8643c',4)+R(36,240,70,32,'#fff',12)
+ +`<g transform="translate(196 252) rotate(-90)">${P('yo',0,0,1.05,{m,sombra:0,b:['baja','baja']})}</g>`+D('M108 306v-64q34 -20 80 -10q46 -2 66 20v54z','#7b52c4')+D('M108 258q80 -14 146 6','none','stroke="#fff" opacity=".6"')+D('M150 232l12 -5l3 9l-12 5z','#fff','stroke-width="2"')
+ +(q?P(q,330,350,1.14,{m:c,b:['punta','cadera']}):'');
+Object.assign(ARTE,{
+ asalto:()=>callejon()+P('yo',92,350,1.14,{m:'susto',b:['alto','alto']})+P('ladron',288,350,1.18,{m:'bravo',b:['punta','cadera']})+cuchillo(200,254,1,-1),
+ asaltohabla:()=>callejon()+P('yo',92,350,1.14,{m:'ok',b:['cadera','frente']})+P('ladron',288,350,1.18,{m:'ok',b:['cadera','cadera']})+cuchillo(328,300,.8),
+ asaltopena:()=>callejon()+P('yo',96,350,1.14,{m:'ok',b:['cadera','punta']})+P('ladron',288,350,1.18,{m:'triste',b:['frente','baja']}),
+ asaltocorre:()=>noche()+farol(70)+D('M190 270h-54M176 294h-60M192 318h-44','none','stroke="#fff" stroke-width="5" opacity=".8"')+P('ladron',84,346,1.05,{m:'bravo',b:['alto','punta']})+P('yo',278,350,1.18,{m:'susto',b:['punta','punta']}),
+ asaltopelea:()=>callejon()+C(202,268,60,'#fff3b8','stroke="none" opacity=".5"')+D('M202 212l11 30l31 -13l-12 31l31 12l-31 11l13 31l-31 -12l-12 31l-12 -31l-31 12l13 -31l-31 -11l31 -12l-12 -31l31 13z','#ffc62e')+P('yo',96,350,1.16,{m:'bravo',b:['cadera','punta']})+P('ladron',306,350,1.18,{m:'susto',b:['punta','alto']}),
+ asaltogana:()=>callejon()+P('yo',110,350,1.2,{m:'feliz',b:['alto','alto']})+P('ladron',318,350,1,{m:'triste',b:['alto','alto']}),
+ asaltovacio:()=>callejon()+P('yo',150,350,1.18,{m:'triste',b:['frente','baja']})+D('M116 296l-14 12l10 6M184 296l12 12l-9 6','none','stroke="#fff" stroke-width="4"'),
+ enfermera:()=>enLaCama('triste','yanelis','bravo'),
+ f_apunalado:S=>dia()+casas()+suelo('#c9a98c')+R(150,120,100,122,'#7c4522',4)+R(162,132,76,98,'#bfe9f2',2)+`<g transform="translate(200 262) scale(.72)">${P('yo',0,-20,1,{m:'feliz',sombra:0})}</g>`+R(140,238,120,62,'#fff',4)+[158,180,202,224,244].map((x,i)=>C(x,236,9,['#ff8fc0','#fff','#ffc62e'][i%3])).join('')+R(150,262,100,28,'#24427c',4)+T(200,281,'MIPYMERO',12,'#ffc62e')+P('abuela',64,354,1.06,{m:'triste',b:['frente','frente']})+P('yordanis',340,354,1.08,{m:'triste',b:['frente','cadera']})
+});
+for(const q of['cuca','yanelis','yordanis','abuela','jarlon','maikel','emp0','emp1','emp2','emp3','emp4','emp5','emp6','emp7','emp8','dayana','lisandra'])for(const c of['ok','feliz','triste','bravo','picaro','susto'])ARTE[`cama_${q}_${c}`]=()=>enLaCama(c=='bravo'?'susto':'ok',q,c);
+ARTE.cama=()=>enLaCama('triste');
+FIN.apunalado={dias:1,n:'Por no soltar la jaba',b:'Qué lindo hablaba de las croquetas.',p:'Te fajaste por unos billetes que se ganaban en tres días. Vino el barrio entero. Abuela puso el café, Jarlon cargó la corona al revés y Yordanis lloró tanto que se le corrió el perfume. En la puerta del negocio dejaron una croqueta, y nadie se atreve a comérsela.',h:'Hay dinero que no vale lo que cuesta.'};
+
+/* ---------- cuándo sale ---------- */
+const DESDE=s=>D2(s,20,15);
+camino=(s,n)=>{if(!s.dif||s.t!=2||enCama(s)||!/^(l:(negocio|almacen)|alm)$/.test(n))return n;
+ if(s.asf){s.asf=0;return'asalto'}
+ const a=s.asl;if(s.dia<DESDE(s)||s.dia>DIAS-8||s.din<50||s.negs.length<1||(a&&(a.n>=D2(s,1,2)||s.dia-a.d<16))||s.asn==s.dia||(s.cri&&s.cri.d>=s.dia))return n;
+ s.asn=s.dia; // una sola tirada por noche
+ return az(s)<.05+Math.min(.3,s.din/total$(s)*.4)?'asalto':n};
+const marca=s=>{if(!s.asl||s.asl.d!=s.dia)s.asl={d:s.dia,n:(s.asl?s.asl.n:0)+1,h:0};return s.asl};
+const roba=(s,m=1)=>quita(s,Math.max(1,s.din*m));
+// la puñalada: se lleva parte del dinero y te quedas en la cama
+const pinchazo=(s,m=.5)=>{const k=quita(s,s.din*m);sube(s,'sue',-1);s.cama={h:s.dia+6,q:'',i:0};return k};
+const noTurno={a:'asaltovacio'};
+const N_=s=>s.nom?s.nom[0].toUpperCase()+s.nom.slice(1):'Asere';
+Object.assign(ESC,{
+ asalto:{a:s=>s.asl&&s.asl.h&&s.asl.d==s.dia?'asaltohabla':'asalto',b:s=>marca(s).h?'Ya hablaste bastante. ¡Suelta!':'Quieto ahí, asere. Tú sabes lo que es esto.',
+  p:s=>marca(s).h?`Se cansó de oírte. Mira para los lados y aprieta el cuchillo. Llevas <b>$${s.din}</b> arriba.`:`La cuadra está oscura y no hay un alma. De atrás de un tanque de basura sale uno con antifaz y un cuchillo de cocina. Todavía tiene un pedacito de tomate. Llevas <b>$${s.din}</b> arriba.`,o:s=>[
+  {t:'Darle lo que quiere',c:'go',sub:'Pierdes lo que llevas en la mano. Sales sano',a:'asaltovacio',b:'Buenas noches… digo, corre.',x:s=>{const k=roba(s);return{r:`Le das los $${k}. Los cuenta delante de ti, te devuelve uno «pa’ la guagua» y se pierde en lo oscuro. Llegas a la casa sin dinero y con todos los dedos.`,go:'l:casa'}}},
+  {t:'Hablar con él',si:()=>!marca(s).h,sub:'A lo mejor te conoce',x:s=>{marca(s).h=1;return{go:'asaltohabla'}}},
+  {t:'Mandarte a correr',sub:dec(5),x:s=>{if(az(s)<.5)return{a:'asaltocorre',b:'¡YO TENGO ASMA, NO CORRAS TANTO!',r:`Corres como en quinto grado. A la segunda cuadra oyes que se le cae una chancleta. No perdiste ni un peso, pero el corazón te llega mañana.`,go:'l:casa'};const k=pinchazo(s,.5);return{a:'asaltovacio',b:'Te dije que quieto…',r:`Resbalas con una cáscara de mango. Te alcanza, te da <b>una puñalada en el costado</b> y te quita $${k}. La jaba de croquetas paró lo peor.`,go:'herido'}}},
+  {t:'Fajarte con él',sub:`${dec(3)}. Te puede costar la vida`,x:s=>{const r=az(s);if(r<.3){sube(s,'fama',3);const k=tope(s,.01,8,40);s.din+=k;return{a:'asaltogana',b:'¡Ay, ay, suelta, que era jugando!',r:`Le tiras lo primero que encuentras: una cajita de croquetas congeladas. Cae sentado. Se le quedaron $${k} en el piso, y mañana el barrio va a contar que eran cinco ladrones.`,go:'l:casa'}}
+   if(r>1-D2(s,.1,.16))return{a:'asaltopelea',b:'Yo no quería esto, asere…',r:'Por un segundo le vas ganando. Por un segundo.',go:'fin:apunalado'};
+   const k=pinchazo(s,1);return{a:'asaltopelea',b:'¡Mira lo que me hiciste hacer!',r:`Él sale más asustado que tú, pero sale con tus $${k}. Tú te quedas en la acera con <b>una puñalada</b> y gritando el nombre de abuela.`,go:'herido'}}}]},
+ asaltohabla:{a:'asaltohabla',b:'¿Hablar? Habla rápido, que hay mosquitos.',p:'Baja un poco el cuchillo. No parece malo: parece flaco. ¿Qué le dices?',o:s=>[
+  {t:'«Yo a ti te conozco»',sub:dec(Math.min(8,2+Math.floor(s.fama*.6)))+': depende de tu fama',x:s=>{if(az(s)*10<Math.min(8,2+Math.floor(s.fama*.6)))return{a:'asaltopena',b:'¿Tú eres el de las croquetas?',r:'Se queda tieso. Se levanta el antifaz con dos dedos. Es Yankiel, el nieto de Magaly, el que te compraba fiado y siempre pagaba.',go:'asaltopena'};return{a:'asalto',b:'Entonces me viste la cara…',r:'Fue lo peor que podías decir. Ahora está más nervioso que tú.',go:'asalto'}}},
+  {t:'«Llévate la mitad y aquí no pasó nada»',sub:dec(7),x:s=>{if(az(s)<.7){const k=roba(s,.5);return{a:'asaltohabla',b:'Eres un tipo serio, asere.',r:`Cuentan juntos, con la luz del teléfono. Se lleva $${k} y te da la mano. Es la negociación más limpia que has hecho en todo el mes.`,go:'l:casa'}}const k=roba(s);return{a:'asaltovacio',b:'¿La mitad? ¿Y la otra pa’ quién?',r:`Al ver el fajo cambia de idea. Se lleva los $${k} enteros.`,go:'l:casa'}}},
+  {t:'«Mi abuela me está esperando»',si:()=>!s.f.sinabuela,sub:dec(5),x:s=>{if(az(s)<.5){const k=quita(s,tope(s,.01,10,50));return{a:'asaltopena',b:'…La mía también, asere.',r:`Los dos se quedan callados. Le das $${k} para el pan y él te acompaña hasta la esquina, «porque esta calle está peligrosa».`,go:'l:casa'}}return{a:'asalto',b:'Pues que siga esperando.',r:'No tiene abuela. O sí, y no se hablan.',go:'asalto'}}},
+  {t:'«¡Jarlon, cógelo por detrás!»',sub:dec(4),x:s=>{if(az(s)<.4){return{a:'asaltocorre',b:'¿QUIÉN? ¿DÓNDE?',r:`Se vira. Atrás no hay nadie: hay un gato. Cuando mira otra vez, ya tú vas por la otra calle. ${conJar(s)?'Jarlon dice después que él sí estaba, pero escondido.':''}`,go:'l:casa'}}return{a:'asalto',b:'Ese truco es más viejo que mi abuela.',r:'Ni se viró. Encima, se ofendió.',go:'asalto'}}}]},
+ asaltopena:{a:'asaltopena',b:'No le digas nada a mi abuela, por tu madre.',p:'Yankiel guarda el cuchillo y mira para el piso. Dice que lleva tres semanas sin encontrar trabajo. ¿Qué haces?',o:s=>[
+  {t:'Darle trabajo',si:()=>!!libre(s),c:'go',sub:'Cobra $6 al día',x:s=>{const b=libre(s);b.e={n:'Yankiel',w:1,h:az(s)<.8,sk:2,su:6,ref:'',en:0};sube(s,'fama',1);return{a:'con:emp1:negocio:feliz:feliz',b:'Mañana estoy a las siete. Seis y media.',r:`Desde mañana trabaja en ${TI[b.k].n.toLowerCase()}. Llega antes que tú. De noche, nadie se acerca a tu negocio: él los conoce a todos.`,go:'l:casa'}}},
+  {t:'Darle algo para la semana',cuesta:()=>Math.min(s.din,tope(s,.015,10,60)),x:s=>{const k=quita(s,tope(s,.015,10,60));sube(s,'fama',2);return{a:'asaltopena',b:'Yo te lo pago. Te lo juro.',r:`Le das $${k}. A los tres días Magaly te manda un flan y no sabe explicar por qué.`,go:'l:casa'}}},
+  {t:'Regañarlo y seguir',a:'asaltopena',b:'Sí, señor. No, señor.',x:s=>{sube(s,'sue',1);return{r:'Le dices todo lo que le diría abuela, en el mismo tono. Se va caminando despacito. Llevas el dinero completo y la voz ronca.',go:'l:casa'}}}]},
+
+/* ---------- cinco días en la cama ---------- */
+ herido:{a:'enfermera',b:'Cinco días de cama. Y no me discutas.',p:s=>`Seis puntos y ni un hueso. Pero <b>no puedes salir en 5 días</b>. Abuela ya escondió tus zapatos. Mientras tanto, ¿quién se ocupa del negocio?`,o:s=>{const e=conEmp(s).find(b=>b.e.n!='Jarlon'),p=(q,r,a,b)=>s=>{s.cama.q=q;return{a,b,r,go:acuesta(s)}};return[
+  e&&{t:`${e.e.n}, que ya trabaja contigo`,c:'go',sub:'Atiende todo y también compra. Le pagas $'+e.e.su*5+' más',x:s=>{const k=pagaB(s,e.e.su*5);return p('emp',`Le das $${k}, la llave del almacén y la libreta. ${e.e.n} asiente sin reírse. Vas a pasar cinco días preguntándote si hiciste bien.`,`cama_emp${e.e.w}_ok`,'Usted descanse, jefe.')(s)}},
+  {t:'Jarlon',sub:'Gratis. Vende poco y algo se pierde',x:s=>{s.jar+=1;return p('jar','Se lleva la llave, la libreta y tu almuerzo. En la puerta se vira y te guiña un ojo. Abuela se persigna.','cama_jarlon_feliz','Primo, tú puedes contar conmigo.')(s)}},
+  conPareja(s)&&{t:ella(s).n,sub:'Vende bien. Se cansa por los dos',x:s=>p('ella','Se amarra el pelo, coge la libreta y te corrige dos sumas antes de salir.',`cama_${ella(s).q}_ok`,'Tú, a dormir. Yo, a cuadrar.')(s)},
+  !s.f.socioy&&{t:'Yordanis',sub:'Vende más que nadie. Se queda con la mitad y con algún cliente',x:s=>p('yor','Llegó con uvas, con perfume y con un contrato de dos páginas. Dice que lo hace «por los viejos tiempos». Los viejos tiempos fueron una carrera, y todavía dice que la ganó.','cama_yordanis_picaro','Pa’ eso está la competencia.')(s)},
+  {t:'Nadie: cerrar esos días',sub:conEmp(s).length?'Tus empleados siguen con lo que haya':'No entra un peso, pero no se pierde nada',x:s=>p('no','Abuela cuelga un cartel en la puerta: «Cerrado por puñalada». La gente se para a leerlo y se queda un rato.','cama_abuela_ok','Así, tranquilito.')(s)}].filter(Boolean)}},
+ cama:{n:s=>s.cama?`En la cama: ${faltan(s)==1?'queda 1 día':`quedan ${faltan(s)} días`}`:'En la cama',a:s=>{const d=DIAC_[diaCama(s)];return v(d.a,s)},b:s=>v(DIAC_[diaCama(s)].b,s),p:s=>v(DIAC_[diaCama(s)].p,s),o:s=>[...v(DIAC_[diaCama(s)].o,s).filter(o=>!o.si||o.si(s)).map(o=>({...o,x:s=>{const r=o.x(s);return{...r,go:r.go||pasaDia(s)}}})),
+  {t:'Levantarte antes de tiempo',si:()=>s.cama&&s.cama.i>1&&!s.cama.ab,sub:`${dec(6)}. Si se abre la herida, un día más`,x:s=>{if(az(s)<.6){s.cama=null;s.f.pend=0;return{a:'con:abuela:casa:bravo:feliz',b:'¡Ese muchacho me va a matar a mí!',r:'Te amarras una sábana en la cintura, encuentras los zapatos dentro del horno y sales caminando de lado. Ya estás en la calle.',go:'mapa'}}s.cama.ab=1;s.cama.h++;return{a:'enfermera',b:'¿QUÉ te dije yo?',r:'Llegaste hasta la puerta. Te cosen otra vez, sin conversación. Un día más de cama.',go:pasaDia(s)}}}]}
+});
+const faltan=s=>Math.max(1,s.cama.h-s.dia),diaCama=s=>!s.cama?0:faltan(s)<2?4:s.cama.i>3?5:s.cama.i;
+const quien=s=>({emp:s=>{const b=conEmp(s).find(b=>b.e.n!='Jarlon');return b?[b.e.n,'emp'+b.e.w]:['Cuca','cuca']},jar:()=>['Jarlon','jarlon'],ella:s=>s.amor?[ella(s).n,ella(s).q]:['Cuca','cuca'],yor:()=>['Yordanis','yordanis'],no:()=>['Cuca','cuca']}[s.cama&&s.cama.q]||(()=>['Cuca','cuca']))(s);
+const DIAC_=[
+ {a:'cama_cuca_feliz',b:'Ay, mijo, cuéntamelo TODO.',p:'Cuca trajo una sopa de pollo. El pollo es chiquito, el chisme no. ¿Qué haces?',o:[
+  {t:'Contarle que eran cinco ladrones',c:'go',x:s=>{sube(s,'fama',2);return{a:'cama_cuca_susto',b:'¡CINCO!',r:'Por la tarde ya eran nueve y uno tenía un machete. Tu negocio se llena de curiosos que, de paso, compran.'}}},
+  {t:'Tomarte la sopa y oírla a ella',x:s=>{sube(s,'sue',1);return{a:'cama_cuca_picaro',b:'Yo no te he dicho nada.',r:chisme(s)}}}]},
+ {a:s=>`cama_${quien(s)[1]}_ok`,b:'Una cosita rápida, que hay cola.',p:s=>`${quien(s)[0]} vino a preguntarte algo. Hay un cliente que quiere llevarse bastante, pero paga la semana que viene. ¿Qué le dices?`,o:s=>{const k=tope(s,.03,15,120);return[
+  {t:'Que se lo fíe',sub:dec(6),x:s=>{if(az(s)<.6){s.din+=k;return{a:`cama_${quien(s)[1]}_feliz`,b:'¡Pagó! Y dejó propina.',r:`El hombre pagó esa misma noche: $${k} más de lo que valía. Todavía queda gente así.`}}const z=quita(s,k*.6);return{a:`cama_${quien(s)[1]}_triste`,b:'No aparece por ningún lado…',r:`El teléfono que dejó es el de una funeraria. Pierdes $${z}.`}}},
+  {t:'Que aquí no se fía',c:'go',x:s=>({a:`cama_${quien(s)[1]}_ok`,b:'Eso mismo le dije yo.',r:'El hombre se fue bravo. Más tarde supiste que le debe a la cuadra entera.'})}]}},
+ {a:'enfermera',b:'A ver esa herida. No mires.',p:'Vienen a cambiarte la venda. Huele a alcohol y a regaño. ¿Qué haces?',o:[
+  {t:'Aguantar calladito',c:'go',x:s=>{sube(s,'sue',1);return{a:'enfermera',b:'Ya. ¿Viste que no era nada?',r:'Aguantaste. Lo de la lágrima fue por el alcohol, y así quedó en acta.'}}},
+  {t:'Contarle un cuento para que no apriete',x:s=>{sube(s,'fama',1);return{a:'cama_yanelis_feliz',b:'¡No me hagas reír, que te coso torcido!',r:'Se ríe tanto que se le olvida cobrarte la venda. Esa tarde manda a medio policlínico a comprarte.'}}}]},
+ {a:'cama_yordanis_picaro',b:'¿Está despierto?',p:'Yordanis vino a visitarte con uvas y con su contador. Cree que estás dormido, y conversan bajito.',o:s=>[
+  {t:'Hacerte el dormido y oír',c:'go',x:s=>{s.riv=Math.max(0,(s.riv||0)-2);return{a:'cama_yordanis_ok',b:'El lunes pongo todo a dos por uno, antes de que se levante.',r:'Ahora sabes lo que va a hacer el lunes. Mandas a avisar, y el domingo ya tu gente tiene el tres por dos en la puerta.'}}},
+  {t:'Abrir un ojo y decir «buh»',x:s=>{sube(s,'fama',1);return{a:'cama_yordanis_susto',b:'¡AY, MI MADRE!',r:'Tumba las uvas, tumba al contador y se lleva la puerta. Abuela barre uvas hasta el jueves.'}}}]},
+ {a:'cama_abuela_feliz',b:'Hay una gente ahí afuera…',p:'Es el último día. Abuela abre la ventana: medio barrio está en la acera, con un cartel que dice «Mejórate, que hay hambre».',o:[
+  {t:'Asomarte a saludar',c:'go',x:s=>{sube(s,'fama',1);return{a:'cama_abuela_feliz',b:'¡Que hable! ¡Que hable!',r:'Dices tres palabras y te duelen los seis puntos. Te aplauden igual. Mañana vuelves a la calle.'}}},
+  {t:'Dormir un día más',x:s=>{sube(s,'sue',1);return{a:'dormir',b:'Zzz…',r:'Duermes catorce horas. Abuela te mira cada una, por si acaso. Mañana vuelves a la calle.'}}}]},
+ {a:'cama_jarlon_feliz',b:'Primo, te traje entretenimiento.',p:'Jarlon trajo un juego de dominó con 27 fichas. La que falta, dice, «no era importante».',o:[
+  {t:'Jugar con él',c:'go',x:s=>{sube(s,'sue',1);return{a:'cama_jarlon_susto',b:'¡Me pegué! Creo.',r:'La ficha que faltaba era el doble nueve. Ganan los dos, según Jarlon.'}}},
+  {t:'Preguntarle por el negocio',x:s=>({a:'cama_jarlon_picaro',b:'El negocio está… en su sitio.',r:'No dice nada más, y lo que no dice te preocupa. Se come tu merienda para cambiar de tema.'})}]}
+];
+// el que atiende por ti: compra si falta mercancía y vende lo que puede
+const CUBRE={emp:.55,jar:.4,ella:.65,yor:.85};
+const atiende=s=>{const q=s.cama.q,f=CUBRE[q];if(!f)return'';let g=0,m=0;const v0=s.din+s.ban;
+ for(const b of s.negs){if(!puede(b)){const st=ST(s,b.k),d=demanda(s,b);if(st.q<d*1.2){const c=TI[b.k].c*infla(s)*1.1,n=Math.min(Math.ceil(d*1.3),Math.floor((s.din+s.ban)*.5/c)),k=Math.round(n*c);if(n>0){pagaB(s,k);HOY(s).m+=k;m+=k;s.st[b.k]=junta(ST(s,b.k),reparte(n,3))}}else s.st[b.k]=st}
+  if(b.e&&!(q=='emp'))continue;if(b.e&&b.e.n!='Jarlon'&&q=='emp'&&b.e===(conEmp(s).find(b=>b.e.n!='Jarlon')||{}).e)continue;g+=vende(s,b,f*luzF(s,b)).g}
+ let r=quien(s)[0]+(g?` vendió $${g} por ti`:' no pudo vender nada')+(m?` y compró mercancía por $${m}`:'')+'.';
+ if(q=='jar'&&g){const k=quita(s,g*.25);r+=` Faltan $${k}. «Primo, eso no fui yo».`}
+ if(q=='yor'){const k=pagaB(s,g*.5);r+=` Se quedó con su mitad: $${k}.`;if(az(s)<.5){s.riv=Math.min(5,(s.riv||0)+1);r+=' También se quedó con dos clientes.'}}
+ if(q=='emp'){const e=conEmp(s).find(b=>b.e.n!='Jarlon');if(e&&!e.e.h){const k=quita(s,g*.2);if(k)r+=' La libreta tiene un borrón.'}}
+ return r};
+const acuesta=s=>{s.f.pend=0;s.cama.i=0;s.cama.h=s.dia+6;return duerme(s)};
+const pasaDia=s=>{s.f.pend=0;s.cama.i++;return duerme(s)};
+// mientras estás en la cama no hay calle: ni mapa ni sucesos de fuera. Las crisis avisadas sí llegan
+cierre=(o=>s=>{const x=enCama(s)&&s.cama.q?atiende(s):'';const r=o(s);return x?`<b>${x}</b><br>`+r.replace(/^Hoy lo hiciste todo tú\..*/,'').replace(/(?:^|<br>)[^<]*no había nadie atendiendo por ti\./g,'').replace(/^<br>/,''):r})(cierre);
+evento=(o=>s=>{if(!enCama(s))return o(s);if(s.dia>=s.cama.h){s.cama=null;return'levanta'}
+ const i=s.cola.findIndex(c=>c[0]<=s.dia&&/^(cri|carestia)/.test(c[1]));return i>=0?s.cola.splice(i,1)[0][1]:'cama'})(evento);
+camino=(o=>(s,n)=>enCama(s)&&n=='mapa'?(s.dia>=s.cama.h?(s.cama=null,'mapa'):'cama'):o(s,n))(camino);
+ESC.levanta={a:'con:abuela:casa:feliz:feliz',b:'Despacito. Y de día.',p:'Se acabó la cama. Abuela te devuelve los zapatos y te hace prometer una cosa: que de noche no andas con el dinero arriba.',o:[
+ {t:'Prometérselo',c:'go',a:'con:abuela:casa:feliz:feliz',b:'Mírame cuando me hablas.',x:s=>{sube(s,'sue',1);return{r:'La caja fuerte está en tu cuarto y el banco queda a una cuadra. Lo prometes con la mano en los puntos.'}}},
+ {t:'Preguntarle por la caja',a:'cuentas',b:'El negocio está ahí, mijo. Tú también.',r:'Te enseña la libreta. Falta algo, sobra algo, y el barrio entero preguntó por ti.'}]};
+VALE.asalto=()=>true;
+}
+
+</script><script>
 // MINIJUEGOS. Cada uno recibe la caja donde se dibuja, fin(resultado) y sus datos. No saben nada de la partida
 const MINI={},MINI_TXT={
  moto:{n:'El domicilio',p:'Son tres carriles. Cámbiate con las dos flechas de abajo. También puedes deslizar el dedo. Con tres golpes el pedido llega hecho puré.'},
@@ -2623,7 +2847,8 @@ function aplica(n,o,s){
  if(s.hoy===H0){const d=total$(s)-T0-(H0.v-v0)+(H0.m-m0);if(d){const c=H0.c=H0.c||{},k=concepto(n,o);c[k]=(c[k]||0)+d}}
  return{r:x.r||v(o.r,s)||'',b:x.b||v(o.b,s)||'',a:x.a||v(o.a,s)||v(nodo(n).a,s),go:x.go||v(o.go,s)||(n.startsWith('l:')&&!o.turno?n:'mapa'),turno:o.turno?1:0}}
 // un turno gastado siempre pasa, aunque haya una escena en medio
-const llega=(res,s)=>{if(res.turno&&res.go!='mapa'&&!res.go.startsWith('fin:')){s.f.pend=/^(l:|alm$|trato$|cadeca$|mundo$|contacto$|pedirc$|mayor$)/.test(res.go)?2:1;return res.go} // 2: sigues dentro de un lugar
+const llega=(res,s)=>{const n=llega0(res,s);return n=='mapa'?camino(s,n):n};
+const llega0=(res,s)=>{if(res.turno&&res.go!='mapa'&&!res.go.startsWith('fin:')){s.f.pend=/^(l:|alm$|trato$|cadeca$|mundo$|contacto$|pedirc$|mayor$)/.test(res.go)?2:1;return res.go} // 2: sigues dentro de un lugar
 
  if(res.go=='mapa'&&(res.turno||s.f.pend)){s.f.pend=0;return pasa(s)}return res.go};
 if(typeof document!='undefined'){
@@ -2641,8 +2866,8 @@ const alDia=()=>{if(!vieja&&!cambiando)try{const a=localStorage.getItem(KEY);if(
 addEventListener('storage',e=>{if(e.key==KEY&&e.newValue!==null)alDia()});addEventListener('focus',()=>alDia());
 const guarda=()=>{if(!alDia())return;const t=JSON.stringify(G);try{localStorage.setItem(KEY,t);ulti=t}catch(e){if(!lleno&&G.S.negs.length&&!$('mini')&&!$('cta')){lleno=1;aviso('mini','<h2>No se está guardando</h2><p>Tu teléfono no deja guardar la partida: está lleno o estás en modo privado. Puedes seguir jugando, pero si cierras el juego se pierde.</p>','Entendido',d=>d.remove())}}};
 // escenas de interior o con el cielo libre: el globo va arriba; si no, abajo
-const ARRIBA=['zona','mundotel','libreta','avion','hogar','alm0','alm1','alm2','pipo','zoila','dormir','cambio','cadeca','cadecacola','canta','inicio','casa','abuela','parque','volantes','tiktok','sacos','almacen','yoni','cobro','salva','carrera','pollo','robo','cierre','cuentas','dormir','casasola','cajafuerte','cajavacia','caja','cobrar'];
-const arriba=a=>/^(con|dos|z):/.test(a)?!/:(negocio|oficina|puerto|hotel)/.test(a):ARRIBA.includes(a);
+const ARRIBA=['zona','mundotel','libreta','avion','hogar','alm0','alm1','alm2','pipo','zoila','dormir','cambio','cadeca','cadecacola','canta','inicio','casa','abuela','parque','volantes','tiktok','sacos','almacen','yoni','cobro','salva','carrera','pollo','robo','cierre','cuentas','dormir','casasola','enfermera','cama','asalto','asaltohabla','asaltopena','asaltocorre','asaltopelea','asaltogana','asaltovacio','cajafuerte','cajavacia','caja','cobrar'];
+const arriba=a=>/^cama_/.test(a)||/^(con|dos|z):/.test(a)?!/:(negocio|oficina|puerto|hotel)/.test(a):ARRIBA.includes(a);
 NIVEL=()=>G.son===true?2:G.son?1:0; // sonido.js hace todos los sonidos
 const dinero=n=>'$'+X100(n);
 const trazo=(x,f='none')=>`<svg viewBox="0 0 24 24" fill="${f}" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x}</svg>`;
@@ -2721,11 +2946,11 @@ function sigue(){const d=diaV||G.S.dia;diaV=0;const n=llega(G.res,G.S);if(n.star
 function fin(k){G.nuevo=!G.vistos[k];G.vistos[k]=1;G.fin=k;G.vista='fin';anota({d:G.S.dia,f:1});FIN[k].bien?suena([392,494,587,784]):suena([330,294,262,196],'sawtooth',.16);ver();subeCta()}
 const cap=s=>!s.f.plan?['Llena la planilla en Trámites',0]:!s.f.lic?[['','Licencia: sácate la foto en el parque','Licencia: consigue los sellos','Licencia: entrega los papeles','Licencia: busca el cuño'][paso(s)],4+paso(s)*4]:!s.negs.some(b=>b.n>1)?[`Pon un puesto en Tu negocio: $${SUBE[0]}`,20]:!s.f.mip?s.f.mipe?[s.dia<s.f.mipe?`La MIPYME sale el día ${s.f.mipe}`:'Firma la MIPYME en Trámites',40]:['Registra la MIPYME en Trámites: $450',35]:s.negs.length<3?[`Abre otro negocio en Trámites: ${s.negs.length} de 3`,45+s.negs.length*10]:s.su?metaSu(s):logrado(s)?[s.dia<51?'¡Llegaste! Escoge tu sueño en Tu casa':'¡Lo lograste! Ve a Trámites',100]:s.deuda&&total$(s)>=META?[`Junta $${META} sin contar lo que debes`,99]:[`Junta $${META}: tienes $${total$(s)}`,Math.min(99,100*total$(s)/META)];
 const CALMA=matchMedia('(prefers-reduced-motion:reduce)');let andando=0,estaba='casa';
-function entra(k,n,i){if(andando||G.vista!='escena'||G.n!='mapa')return;suena([500]);const va=()=>{andando=0;estaba=k;const s=G.S;s.vi=s.vi||{};if(i!=null){s.sel=i;k='negocio'}s.vez=!s.vi[k];s.vi[k]=1;G.n=n||'l:'+k;ver()},y=$('yo'),p=$('mapa').pos&&$('mapa').pos[k];$('d3-'+k)?.classList.add('salta');
+function entra(k,n,i){if(andando||G.vista!='escena'||G.n!='mapa')return;suena([500]);const va=()=>{andando=0;estaba=k;const s=G.S;s.vi=s.vi||{};if(i!=null){s.sel=i;k='negocio'}s.vez=!s.vi[k];s.vi[k]=1;G.n=camino(s,n||'l:'+k);if(G.n=='asalto')G.hist.push({S:copia(s),n:'mapa'});ver()},y=$('yo'),p=$('mapa').pos&&$('mapa').pos[k];$('d3-'+k)?.classList.add('salta');
  if(CALMA.matches||!y||!p)return va();andando=1;y.style.left=p[0]/4+'%';y.style.top=p[1]+'%';y.classList.add('anda');setTimeout(va,430)}
-function mapa(){const s=G.S;ambiente('mapa',s.t);muestra(['mapa']);medidores();const[meta,pct]=cap(s),c=cuentas(s),falta=7-s.dia%7,suma=casaSem(s)+(s.atr.casa||0)+(s.atr.renta||0)+(s.atr.sue||0)+c.imp+s.negs.reduce((a,b)=>a+RENTA[b.n-1]*7+(b.e?b.e.su*7:0),0),fin=s.t>2;
+function mapa(){const s=G.S;ambiente('mapa',s.t);muestra(['mapa']);medidores();const[meta,pct]=cap(s),c=cuentas(s),falta=7-s.dia%7,suma=casaSem(s)+(s.atr.casa||0)+c.renta+(s.atr.sue||0)+c.imp+s.negs.reduce((a,b)=>a+(b.e?b.e.su*7:0),0),fin=s.t>2;
  const cosas=s.negs.map(b=>{const q=ST(s,b.k).q;return puede(b)?(b.e?'':'<b class="ya">Peluquería sin nadie</b>'):q?`<b>${q}</b> ${TI[b.k].us}`:`<b class="ya">Sin ${TI[b.k].us}</b>`}).filter(Boolean),
- avisos=[s.dia>DIAS-7&&`<b class="ya">${s.dia==DIAS?'¡Hoy es el último día!':`Quedan ${DIAS-s.dia+1} días`}</b>`,s.dia<56&&`<b class="${falta<3?'ya':''}">Cuentas ${falta==1?'mañana':`en ${falta} días`}: unos $${suma}</b>`,s.deuda&&`<b class="${s.vence-s.dia<2?'ya':''}">Debes $${s.deuda}, día ${s.vence}</b>`,s.avi&&`<b class="ya">${s.avi}</b>`,s.ped&&`<b>Pedido: ${s.ped.n} ${TI[s.ped.k].us}, día ${s.ped.dia}</b>`,s.imp&&`Contenedor: día ${s.imp.dia}`,...(s.ext||[]).map(e=>`Barco de ${MUNDO[e.de].pais}: día ${e.dia}`),s.fia&&`Te deben $${s.fia.g}, día ${s.fia.dia}`].filter(Boolean);
+ avisos=[s.dia>DIAS-7&&`<b class="ya">${s.dia==DIAS?'¡Hoy es el último día!':`Quedan ${DIAS-s.dia+1} días`}</b>`,s.dia<56&&`<b class="${falta<3?'ya':''}">Cuentas ${falta==1?'mañana':`en ${falta} días`}: unos $${suma}</b>`,...DIF.avisos(s),s.deuda&&`<b class="${s.vence-s.dia<2?'ya':''}">Debes $${s.deuda}, día ${s.vence}</b>`,s.avi&&`<b class="ya">${s.avi}</b>`,s.ped&&`<b>Pedido: ${s.ped.n} ${TI[s.ped.k].us}, día ${s.ped.dia}</b>`,s.imp&&`Contenedor: día ${s.imp.dia}`,...(s.ext||[]).map(e=>`Barco de ${MUNDO[e.de].pais}: día ${e.dia}`),s.fia&&`Te deben $${s.fia.g}, día ${s.fia.dia}`].filter(Boolean);
  $('mapa').innerHTML=`<div id="barrio"></div><div id="plan">${fin?'':`<div class="barra"><i style="width:${pct}%"></i><span>${aPesos(meta)}</span></div><p>${aPesos([...cosas,...avisos].join(' · '))}</p>`}</div>`;
  if(fin){const b=document.createElement('button');b.className='gr';b.textContent='Ir a dormir a la casa';b.onclick=()=>entra('casa');$('plan').append(b);if(hayAd(s,'turno'))$('plan').append(adBoton('Trabajar de madrugada','Ganas un turno más',()=>{gasta(s,'turno');s.t=2;s.f.madr=s.dia;suena([523,659]);ver()}))}
  else if(hayAyuda(s)){const b=document.createElement('button');b.id='rega';b.setAttribute('aria-label','Una ayudita');b.innerHTML=REGALO;b.onclick=()=>{suena([500]);G.n='ayuda';ver()};$('plan').prepend(b)}
@@ -2740,14 +2965,14 @@ function mapa(){const s=G.S;ambiente('mapa',s.t);muestra(['mapa']);medidores();c
  for(const[k,l,i]of[...Object.entries(LUG).flatMap(([k,l])=>k=='negocio'?s.negs.map((b,i)=>[MIO(i),l,i]):[[k,l]])]){const[x,y]=m.pos[k],b=document.createElement('button'),no=l.si&&!l.si(s);b.id='ir-'+k;b.disabled=no||(fin&&k!='casa');b.style.cssText=`left:${x/4-14}%;top:${pc(y-m.alto[k])}%;height:${pc(m.alto[k]+m.pie*.8)}%`;if(i!=null)b.className='mio';b.innerHTML=`<span>${i!=null&&otros?NC[s.negs[i].k]:l.l||l.n}${no?'<i>Con MIPYME</i>':''}${(i!=null&&otros?fallaN(s.negs[i]):falla[k])&&!fin?'<u>!</u>':''}</span>`;b.onclick=()=>entra(k,0,i);$('barrio').append(b)}
  const[a,z]=$('mapa').pos[estaba]||$('mapa').pos.casa;if(!fin)$('barrio').insertAdjacentHTML('beforeend',`<div id="yo" style="left:${a/4}%;top:${z}%"><svg viewBox="-50 -165 100 172" aria-hidden="true"><g stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">${P('yo',0,0,1,{m:'feliz'})}</g></svg></div>`);
  if(fin)$('barrio').insertAdjacentHTML('beforeend','<div class="avi"><b>Se acabó el día</b>Ya usaste la mañana, la tarde y la noche. Ve a tu casa a dormir.</div>');
- else if(!hayLuz(s)){$('barrio').insertAdjacentHTML('beforeend',`<div id="sinluz">${IC.rayo}Se fue la corriente</div>`)}
+ else if(!hayLuz(s)){$('barrio').insertAdjacentHTML('beforeend',`<div id="sinluz">${IC.rayo}${DIF.sen(s)?'Se cayó el SEN':'Se fue la corriente'}</div>`)}
  else if(s.dia==1&&!s.f.tut){$('barrio').insertAdjacentHTML('beforeend',`<div class="avi tut"><b>Así va el día</b><p>Tienes <strong>3 turnos</strong>: mañana, tarde y noche. Lo que dice ${TURNO} gasta uno. Lo demás, no.</p><p>Cuando se acaban, vas a tu casa a dormir y empieza otro día.</p><button>Entendido</button></div>`);$('barrio').querySelector('.tut button').onclick=()=>{s.f.tut=1;suena([600]);mapa()}}
  guarda()}
 addEventListener('resize',()=>{if(G.vista=='escena'&&G.n=='mapa'&&$('gal').hidden&&!andando)mapa()});
-const PROPIA=['cierre','cajaf','cambio','cadeca','alm','trato','cuanto','ajustes','prestado','cuentas','ayuda','agenda','arreglar','pintar','sueno','mundo','contacto','pedirc','mayor'];
+const PROPIA=['modo','cierre','cajaf','cambio','cadeca','alm','trato','cuanto','ajustes','prestado','cuentas','ayuda','agenda','arreglar','pintar','sueno','mundo','contacto','pedirc','mayor'];
 function ver(){const S=G.S;
  if(G.vista=='titulo')return pinta('titulo','','<p class="kind">Demo 3</p><h1>Mipymero</h1><p>Empiezas vendiendo en la puerta de tu casa. Tienes 60 días para llegar a ser el más duro de La Habana, si la gente te deja.</p>',[G.hist.length?boton('Continuar',()=>{G.vista='escena';ver()},'go'):0,boton(G.hist.length?'Empezar de nuevo':'Empezar',reinicia,G.hist.length?'':'go'),CONCTA&&!miCta()?boton('Ya tengo cuenta',()=>abreCta('entra')):0]);
- if(G.vista=='fin'){const f=FIN[G.fin],alba=G.albas[S.dia-2]||G.albas[S.dia-1];return pinta('f_'+G.fin,f.b,`<p class="kind">${f.secreto?'Final secreto':f.bien?'¡Lo lograste!':'No se dio'} · ${G.nuevo?'final nuevo, ':''}llevas ${cuenta()} de ${total}</p><h2>${f.n}</h2><p>${v(f.p,S)}</p><p><b>Terminas el día ${Math.min(S.dia,DIAS)} con $${total$(S)}</b>${S.negs.length?`, ${S.negs.length} ${S.negs.length>1?'negocios':'negocio'}`:''} y fama ${S.fama} de 10.</p>`,[boton('Seguir',despide,'go'),f.dias&&alba?adBoton('Segunda oportunidad','Vuelves unos días atrás',()=>{G.hist=[{S:copia(alba.S),n:alba.n}];pon(alba)},1):f.bien?boton('Cambiar la última decisión',atras):adBoton('Segunda oportunidad','Cambias la última decisión',atras,1)])}
+ if(G.vista=='fin'){const f=FIN[G.fin],alba=G.albas[S.dia-2]||G.albas[S.dia-1];return pinta('f_'+G.fin,f.b,`<p class="kind">${f.secreto?'Final secreto':f.bien?'¡Lo lograste!':'No se dio'} · ${G.nuevo?'final nuevo, ':''}llevas ${cuenta()} de ${total}</p><h2>${f.n}</h2><p>${v(f.p,S)}</p><p><b>Terminas el día ${Math.min(S.dia,DIAS)} con $${total$(S)}</b>${S.negs.length?`, ${S.negs.length} ${S.negs.length>1?'negocios':'negocio'}`:''} y fama ${S.fama} de 10.${S.dif>1?' Y en modo <b>Cubano de verdad</b>.':''}</p>`,[boton('Seguir',despide,'go'),f.dias&&alba?adBoton('Segunda oportunidad','Vuelves unos días atrás',()=>{G.hist=[{S:copia(alba.S),n:alba.n}];pon(alba)},1):f.bien?boton('Cambiar la última decisión',atras):adBoton('Segunda oportunidad','Cambias la última decisión',atras,1)])}
  if(G.vista=='nota'){const o=G.res;return pinta(o.a,o.b,`<p>${o.r}</p>${G.camb?`<p class="camb">${G.camb}</p>`:''}`,[boton('Seguir',()=>{suena([500]);sigue()},'go'),
   G.dev&&S.f.dev&&S.f.dev.n&&hayAd(S,'dev')?adBoton('Reclamar',`Devuelves ${S.f.dev.n} ${S.f.dev.n>1?'malas':'mala'} y te dan $${S.f.dev.g}`,()=>{const s=G.S,d=s.f.dev;gasta(s,'dev');s[d.de]+=d.g;{const t=ST(s,d.k),n=Math.min(t.m[0],d.n||0);t.m=[t.m[0]-n,t.m[1],t.m[2]];t.q-=n;s.st[d.k]=t}s.f.dev=0;G.dev=0;G.res.r=`Vuelves con la mala en la mano y con cara de no irte. Recoge ${d.n>1?`las ${d.n} malas`:'la mala'} y te devuelve $${d.g}, para que no espantes a los clientes.`;G.res.b='Está bien, está bien…';suena([523,659,784]);ver()}):0,
   G.mal&&G.hist.length&&hayAd(S,'atras')?adBoton('Echar para atrás','Vuelves a escoger, con otra suerte',()=>{gasta(G.S,'atras');G.mal=0;suena([660,520,400]);{const h=G.hist[G.hist.length-1];h.S.seed=1+(h.S.seed*7+G.S.seed)%2147483000}atras()}):0])}
