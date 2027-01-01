@@ -3,6 +3,7 @@
 import*as T from'three';
 import{Kit,ESTILOS}from'./comun.js';import{Jugador3D,tela}from'./personajes.js';export{listo}from'./modelo.js';
 import{crea as playa}from'./playa.js';import{crea as urbana}from'./urbana.js';import{crea as estadio}from'./estadio.js';import{crea as gimnasio}from'./gimnasio.js';import{revela,olvida}from'./foto.js';
+const TINTA=1.35;      // grueso del contorno negro, en píxeles de la pantalla
 const ESC={playa,tres:urbana,patio:gimnasio,gim:gimnasio,seis:estadio},NET=2.43,NB=1.43,GU='remate3d';
 export{ESTILOS};
 export function arranca(){
@@ -24,11 +25,14 @@ export function arranca(){
     mundo=ESC[S.gim?'gim':S.fmt](K,{L,W});
     // pelota de paneles
     const tx=K.tela(512,256,(g,w,h)=>{g.fillStyle='#ffd23c';g.fillRect(0,0,w,h);const co=['#1d49b8','#fffdf6'];for(let i=0;i<6;i++){g.fillStyle=co[i%2];g.beginPath();const x=i*w/6;g.moveTo(x,0);g.bezierCurveTo(x+60,h*.3,x-40,h*.6,x+30,h);g.lineTo(x+72,h);g.bezierCurveTo(x+4,h*.6,x+100,h*.3,x+42,0);g.fill()}g.strokeStyle='#12203f66';g.lineWidth=3;for(let i=0;i<6;i++)for(const d of[0,42]){const x=i*w/6+d;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+(d?58:60),h*.3,x-(d?38:40),h*.6,x+30,h);g.stroke()}});
-    pel=new T.Mesh(new T.SphereGeometry(.17,28,20),tela(K.est,E,{map:tx}));pel.castShadow=true;esc.add(pel);pel.userData.q=new T.Quaternion();
+    pel=new T.Mesh(new T.SphereGeometry(.17,28,20),tela(K.est,E,{map:tx}));pel.castShadow=true;esc.add(pel);pel.add(pel.userData.li=new T.Mesh(pel.geometry,new T.MeshBasicMaterial({color:'#17111a',side:T.BackSide,toneMapped:false})));pel.userData.q=new T.Quaternion();
     // net, postes y varillas
     const ar=S.arena,PO=W+.75,M=W+.25,mt=K.tela(128,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='#1a1420';g.lineWidth=5;g.strokeRect(0,0,w/2,h);g.strokeRect(w/2,0,w/2,h)},[M*5,10]);
     const ng=new T.PlaneGeometry(2*M,NET-NB,28,7);ng.rotateX(Math.PI/2);ng.rotateZ(Math.PI/2);net=new T.Mesh(ng,new T.MeshBasicMaterial({map:mt,transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}));net.position.z=(NET+NB)/2;net.frustumCulled=false;esc.add(net);net.userData.b=ng.attributes.position.array.slice();
     const ci=ar?'#ffd23c':'#ffffff',bg=new T.BoxGeometry(.03,2*M,.075,1,28,1);net.userData.c=[NET-.035,NB+.03].map(z=>{const m=new T.Mesh(bg.clone(),K.mat(ci,{}));m.position.z=z;m.castShadow=true;m.frustumCulled=false;esc.add(m);m.userData.b=m.geometry.attributes.position.array.slice();return m});
+    // el contorno negro de la cinta, los postes y las varillas
+    const ne=new T.MeshBasicMaterial({color:'#17111a',side:T.BackSide,toneMapped:false}),bn=new T.BoxGeometry(.075,2*M+.05,.12,1,28,1);for(const z of[NET-.035,NB+.03]){const m=new T.Mesh(bn.clone(),ne);m.position.z=z;m.frustumCulled=false;esc.add(m);m.userData.b=m.geometry.attributes.position.array.slice();net.userData.c.push(m)}
+    for(const y of[-PO,PO])for(const[a,b,h]of[[.078,.073,2.575],[.153,.153,1.773],[.345,.305,.112]])K.cil(a,b,h,ne,0,y,-.001,{recibe:false});
     for(const y of[-PO,PO]){K.cil(.055,.05,2.55,'#e8efe9',0,y,0,{sombra:true});K.cil(.13,.13,1.75,ar?'#1f9bb0':'#ff6a1f',0,y,0,{sombra:true});K.cil(.32,.28,.09,'#2a2430',0,y,0);for(const z of[NB+.04,NET-.04])K.caja(.02,.52,.02,'#e8efe9',0,y-Math.sign(y)*.26,z)}
     for(const y of[-W,W])for(let i=0;i<9;i++)K.cil(.017,.017,.2,i%2?'#ffffff':'#e2263c',0,y,NB+i*.2,{n:6});
     // huellas en la arena
@@ -72,7 +76,7 @@ export function arranca(){
       // la misma cámara que usa el juego para apuntar y dibujar guías
       if(libre)c=libre(VW,VH);const n=c.n||1.5,f=c.lejos||420,F=c.F,m=cam.matrixWorld;m.set(c.r[0],c.u[0],-c.f[0],c.C[0],c.r[1],c.u[1],-c.f[1],c.C[1],c.r[2],c.u[2],-c.f[2],c.C[2],0,0,0,1);cam.matrix.copy(m);cam.matrixWorldInverse.copy(m).invert();
       cam.projectionMatrix.set(2*F/VW,0,1-2*(c.cx+sx)/VW,0,0,2*F/VH,2*(c.cy+sy)/VH-1,0,0,0,-(f+n)/(f-n),-2*f*n/(f-n),0,0,-1,0);cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();if(mundo.techo)mundo.techo.visible=c.C[2]<6.8;
-      js.forEach(q=>{const e=q.g.children.length&&q.p,o=c.C;q.linea(F*.25/Math.max(1,Math.hypot(e.x-o[0],e.y-o[1],e.z+1.6-o[2]))>42)});
+      js.forEach(q=>{const e=q.g.children.length&&q.p,o=c.C;const d=Math.max(1,Math.hypot(e.x-o[0],e.y-o[1],e.z+1.6-o[2]));q.linea(F*.25/d>42,TINTA*d/F)});const dp=Math.hypot(pel.position.x-c.C[0],pel.position.y-c.C[1],pel.position.z-c.C[2]);pel.userData.li.scale.setScalar(1+Math.max(.0035,TINTA*dp/F)/.17);
       if(foto){const f_=foto;foto=null;retrata(f_);cam.matrixWorld.copy(m0);cam.matrix.copy(m0);cam.matrixWorldInverse.copy(m0).invert();cam.projectionMatrix.copy(p0);cam.projectionMatrixInverse.copy(p0).invert()}
       r.render(esc,cam);
       // cuadros por segundo de verdad, solo jugando (el menú va a media velocidad a propósito). Busca 60: si no llega a 48 baja un escalón, y si bajar no sirvió de nada (teléfono en ahorro de energía, pantalla lenta) lo devuelve y no insiste

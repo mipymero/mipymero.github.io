@@ -3,6 +3,8 @@
 import PAGINA from './pagina.txt';
 import JUEGO from './juego.txt';
 import INTRO from './intro.txt';   // la intro de la marca
+import QR from './qr.txt';   // los códigos de la partida sin internet
+import SW from './sw.txt';   // guarda el juego en el teléfono
 import TRES from './tres.txt';   // la versión en 3D (/3d)
 import MANIF from './manifiesto.txt';   // nombre y carátula al guardar el juego en la pantalla de inicio
 import I180 from './i180.bin';
@@ -13,7 +15,18 @@ import D_LLEGA from './d-llega.bin';
 import D_RUEGO from './d-ruego.bin';
 import D_CAPI from './d-capitan.bin';
 import D_BRUNO from './d-bruno.bin';
-const DIBU={'/dibujos/llega.webp':D_LLEGA,'/dibujos/ruego.webp':D_RUEGO,'/dibujos/capitan.webp':D_CAPI,'/dibujos/bruno.webp':D_BRUNO};      // los dibujos de la historia
+import D_P_NICO from './d-p-nico.bin';
+import D_P_DAMIAN from './d-p-damian.bin';
+import D_P_BRUNO from './d-p-bruno.bin';
+import D_P_VICTOR from './d-p-victor.bin';
+import D_P_ROCIO from './d-p-rocio.bin';
+import D_P_MARLON from './d-p-marlon.bin';
+import D_P_BETO from './d-p-beto.bin';
+import D_C_NICO from './d-c-nico.bin';
+import D_C_DAMIAN from './d-c-damian.bin';
+import D_C_BRUNO from './d-c-bruno.bin';
+import D_C_VICTOR from './d-c-victor.bin';
+const DIBU={'/dibujos/llega.webp':D_LLEGA,'/dibujos/ruego.webp':D_RUEGO,'/dibujos/capitan.webp':D_CAPI,'/dibujos/bruno.webp':D_BRUNO,'/dibujos/p-nico.webp':D_P_NICO,'/dibujos/p-damian.webp':D_P_DAMIAN,'/dibujos/p-bruno.webp':D_P_BRUNO,'/dibujos/p-victor.webp':D_P_VICTOR,'/dibujos/p-rocio.webp':D_P_ROCIO,'/dibujos/p-marlon.webp':D_P_MARLON,'/dibujos/p-beto.webp':D_P_BETO,'/dibujos/c-nico.webp':D_C_NICO,'/dibujos/c-damian.webp':D_C_DAMIAN,'/dibujos/c-bruno.webp':D_C_BRUNO,'/dibujos/c-victor.webp':D_C_VICTOR};      // los dibujos de la historia
 import{Cuenta,cuentas,CASAS}from'./cuentas.js';
 const ICO={'/icono-180.png':I180,'/icono-192.png':I192,'/icono-512.png':I512,'/icono-m512.png':IM512,'/apple-touch-icon.png':I180,'/apple-touch-icon-precomposed.png':I180,'/favicon.ico':I192};
 export{Cuenta};
@@ -34,6 +47,7 @@ export default{
     if(p==='/3d/')return Response.redirect(u.origin+'/3d'+u.search,302);
     if(p==='/tres.js'){let h=0;for(let i=0;i<TRES.length;i+=7)h=h*31+TRES.charCodeAt(i)|0;const et='W/"'+TRES.length+'-'+(h>>>0)+'"',c={...CAB,etag:et,'content-type':'text/javascript; charset=utf-8'};return q.headers.get('if-none-match')===et?new Response(null,{status:304,headers:c}):new Response(TRES,{headers:c})}
     if(p==='/juego.js')return new Response(JUEGO,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
+    if(p==='/qr.js'||p==='/sw.js')return new Response(p==='/qr.js'?QR:SW,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
     if(p==='/intro_rl.js')return new Response(INTRO,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
     if(p==='/app.webmanifest')return new Response(MANIF,{headers:{...CAB,'content-type':'application/manifest+json; charset=utf-8'}});
     if(Object.hasOwn(DIBU,p))return new Response(DIBU[p],{headers:{...CAB,'cache-control':'public, max-age=86400','content-type':'image/webp'}});
