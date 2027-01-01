@@ -11,6 +11,7 @@ import I180 from './i180.bin';
 import I192 from './i192.bin';
 import I512 from './i512.bin';
 import IM512 from './im512.bin';
+import FOTO from './compartir.bin';   // la foto que sale al compartir el enlace
 import D_LLEGA from './d-llega.bin';
 import D_RUEGO from './d-ruego.bin';
 import D_CAPI from './d-capitan.bin';
@@ -51,6 +52,7 @@ export default{
     if(p==='/intro_rl.js')return new Response(INTRO,{headers:{...CAB,'content-type':'text/javascript; charset=utf-8'}});
     if(p==='/app.webmanifest')return new Response(MANIF,{headers:{...CAB,'content-type':'application/manifest+json; charset=utf-8'}});
     if(Object.hasOwn(DIBU,p))return new Response(DIBU[p],{headers:{...CAB,'cache-control':'public, max-age=86400','content-type':'image/webp'}});
+    if(p==='/compartir.jpg')return new Response(FOTO,{headers:{...CAB,'cache-control':'public, max-age=3600','content-type':'image/jpeg'}});
     if(Object.hasOwn(ICO,p))return new Response(ICO[p],{headers:{...CAB,'cache-control':'public, max-age=3600','content-type':'image/png'}});
     return new Response('No existe',{status:404});
   }
