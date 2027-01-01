@@ -927,7 +927,7 @@ Object.assign(ARTE,{
 // PREMIOS POR ANUNCIO. Aquí está qué da cada uno y cada cuántos días se puede. El anuncio en sí lo pone juego.js
 const CADA={atras:1,ayer:4,dev:2,turno:4,caja:2,vec:4,soplo:1,dato:2,lio:3,plazo:7,mini:1};
 // sin una red de anuncios de verdad (GM_ID en red.js), nada de esto se enseña
-const HAYRED=()=>typeof GM_ID=='undefined'||!!GM_ID;
+const HAYRED=()=>typeof GM_ID=='undefined'||!!GM_ID&&hayAnuncio();
 const listo=(s,k)=>s.ad=s.ad||{},hayAd=(s,k)=>HAYRED()&&(!(k in listo(s))||s.dia-s.ad[k]>=CADA[k]),gasta=(s,k)=>{listo(s)[k]=s.dia};
 const PARTES=s=>['Mañana','Tarde',s.f.madr==s.dia?'Madrugada':'Noche'];
 // una opción que se paga mirando un anuncio
@@ -2576,9 +2576,17 @@ if(vale)anota=(o={})=>{try{let c=JSON.parse(localStorage.getItem(K)||'null');if(
  c.d=Math.max(c.d,Math.min(60,o.d||1));c.a=Math.min(9999,c.a+(o.a||0));c.f=o.f?1:c.f;const t=JSON.stringify(c);localStorage.setItem(K,t);if(t==ya)return;ya=t;fetch(A,{method:'POST',mode:'no-cors',body:t,keepalive:true}).catch(()=>{})}catch(e){}}}
 // GAMEMONETIZE: cuando aprueben el juego, se pone aquí el Game ID que dan ellos. Vacío = anuncios de prueba
 const GM_ID='';
-function redGM(id){let sdk=0;window.SDK_OPTIONS={gameId:id,onEvent:()=>{}};const e=document.createElement('script');e.id='gamemonetize-sdk';e.src='https://api.gamemonetize.com/sdk.js';document.head.append(e);
- return fn=>{sdk=window.sdk;if(!sdk||!sdk.showRewarded||(sdk.rewardedReady&&!sdk.rewardedReady()))return fn('nada');let ya=0;const di=r=>{if(ya)return;ya=1;clearTimeout(t);fn(r)},t=setTimeout(()=>di('nada'),12e4);
-  try{Promise.resolve(sdk.showRewarded()).then(r=>di(r&&r.rewarded?'si':r&&r.reason=='skipped'?'no':'nada'),()=>di('nada'))}catch(x){di('nada')}}}
+let hayAnuncio=()=>true; // redGM pone aquí si hay uno listo
+// el anuncio calla el sonido y apaga los botones; SDK_GAME_START puede llegar sin pausa antes, y no pasa nada
+function redGM(id){const para=si=>{callaSon(si);const a=document.getElementById('app');if(a)a.inert=si};let seg=0;
+ window.SDK_OPTIONS={gameId:id,onEvent:e=>{const n=e&&e.name;if(n=='SDK_GAME_PAUSE'){para(true);clearTimeout(seg);seg=setTimeout(()=>para(false),15e4)}else if(n=='SDK_GAME_START'){clearTimeout(seg);para(false)}}};
+ const e=document.createElement('script');e.id='gamemonetize-sdk';e.src='https://api.gamemonetize.com/sdk.js';document.head.append(e);
+ const red=fn=>{const k=window.sdk;if(!red.listo())return fn('nada');let ya=0;const di=r=>{if(ya)return;ya=1;clearTimeout(t);fn(r)},t=setTimeout(()=>di('nada'),15e4);
+  try{Promise.resolve(k.showRewarded()).then(r=>di(r&&r.rewarded?'si':r&&r.reason=='skipped'?'no':'nada'),()=>di('nada'))}catch(x){di('nada')}};
+ red.listo=()=>{const k=window.sdk;try{return!!(k&&k.showRewarded&&(!k.rewardedReady||k.rewardedReady()))}catch(x){return false}};
+ hayAnuncio=red.listo;
+ red.pausa=()=>{try{window.sdk&&window.sdk.showBanner&&window.sdk.showBanner()}catch(x){}};
+ return red}
 
 </script><script>
 // PONERLO COMO APP en la pantalla del teléfono. Solo en CASA: Android usa su propio aviso; en iPhone se explica cómo
@@ -2927,6 +2935,7 @@ function pon(h){G.jug=null;G.paso='';const ad=G.S.ad;G.S=copia(h.S);G.S.ad=ad;G.
 function atras(){const h=G.hist.pop();h?pon(h):nueva()}
 // ANUNCIOS. RED es la pieza que se cambia cuando haya una red de verdad: RED(fn) enseña el anuncio y llama
 // fn('si') si lo vio entero, fn('no') si lo cerró y fn('nada') si no había ninguno. Mientras tanto sale uno de prueba.
+const PAUSA=3; // con red de verdad, un anuncio corto cada tantos días, al terminar el día
 let RED=GM_ID?redGM(GM_ID):null,SEG=5; // red.js
 function prueba(fn){if(!SEG)return fn('si');const d=document.createElement('div');let n=SEG;d.id='anu';d.innerHTML=`<p>Anuncio de prueba</p><div><b>Aquí va el anuncio</b><span>Puede ser tu negocio</span></div><strong></strong><button></button>`;
  const st=d.querySelector('strong'),b=d.querySelector('button'),pone=()=>{st.textContent=n?`Tu premio en ${n}`:'¡Listo!';b.textContent=n?'Cerrar sin premio':'Recoger el premio';b.className=n?'':'ya'},t=setInterval(()=>{if(--n<=0){n=0;clearInterval(t)}pone()},1000);
@@ -2959,7 +2968,7 @@ function elige(o){const pr=o.ad?0:precio(o,G.S),q0=bultos(G.S),n0=G.n,suc=!n0.st
  G.res=res;{const p=a-total$(G.S);G.mal=!o.ad&&(G.S.fama<f0||(suc?p>0||G.S.lio>l0||bultos(G.S)<q0:o.turno&&p>pr));G.dev=n0=='cuanto'&&!!G.S.f.dev}if(!res.r)return sigue();toque(total$(G.S)>a?'caja':G.mal?'mal':'hoja');G.vista='nota';ver()}
 let diaV=0; // el día en que se tomó la decisión: dormir lo cambia antes de llegar a sigue()
 function sigue(){const d=diaV||G.S.dia;diaV=0;const n=llega(G.res,G.S);if(n.startsWith('fin:'))return fin(n.slice(4));
- G.n=n;G.vista='escena';if(G.S.dia!=d){anota({d:G.S.dia});G.albas[G.S.dia]={S:copia(G.S),n};delete G.albas[G.S.dia-5]}ver();if(G.S.dia!=d){subeCta();exigeCta()}opina()}
+ G.n=n;G.vista='escena';if(G.S.dia!=d){anota({d:G.S.dia});G.albas[G.S.dia]={S:copia(G.S),n};delete G.albas[G.S.dia-5]}ver();if(G.S.dia!=d){subeCta();exigeCta();if(RED&&RED.pausa&&G.S.dia%PAUSA==0&&!$('cta'))RED.pausa()}opina()}
 function fin(k){G.nuevo=!G.vistos[k];G.vistos[k]=1;G.fin=k;G.vista='fin';anota({d:G.S.dia,f:1});FIN[k].bien?suena([392,494,587,784]):suena([330,294,262,196],'sawtooth',.16);ver();subeCta()}
 const cap=s=>!s.f.plan?['Llena la planilla en Trámites',0]:!s.f.lic?[['','Licencia: sácate la foto en el parque','Licencia: consigue los sellos','Licencia: entrega los papeles','Licencia: busca el cuño'][paso(s)],4+paso(s)*4]:!s.negs.some(b=>b.n>1)?[`Pon un puesto en Tu negocio: $${SUBE[0]}`,20]:!s.f.mip?s.f.mipe?[s.dia<s.f.mipe?`La MIPYME sale el día ${s.f.mipe}`:'Firma la MIPYME en Trámites',40]:['Registra la MIPYME en Trámites: $450',35]:s.negs.length<3?[`Abre otro negocio en Trámites: ${s.negs.length} de 3`,45+s.negs.length*10]:s.su?metaSu(s):logrado(s)?[s.dia<51?'¡Llegaste! Escoge tu sueño en Tu casa':'¡Lo lograste! Ve a Trámites',100]:s.deuda&&total$(s)>=META?[`Junta $${META} sin contar lo que debes`,99]:[`Junta $${META}: tienes $${total$(s)}`,Math.min(99,100*total$(s)/META)];
 const CALMA=matchMedia('(prefers-reduced-motion:reduce)');let andando=0,estaba='casa';
@@ -2988,7 +2997,7 @@ function mapa(){const s=G.S;ambiente('mapa',s.t);muestra(['mapa']);medidores();c
 addEventListener('resize',()=>{if(G.vista=='escena'&&G.n=='mapa'&&$('gal').hidden&&!andando)mapa()});
 const PROPIA=['modo','cierre','cajaf','cambio','cadeca','alm','trato','cuanto','ajustes','prestado','cuentas','ayuda','agenda','arreglar','pintar','sueno','mundo','contacto','pedirc','mayor'];
 function ver(){const S=G.S;
- if(G.vista=='titulo')return pinta('titulo','','<p class="kind">Demo 3</p><h1>Mipymero</h1><p>Empiezas vendiendo en la puerta de tu casa. Tienes 60 días para llegar a ser el más duro de La Habana, si la gente te deja.</p>',[G.hist.length?boton('Continuar',()=>{G.vista='escena';ver()},'go'):0,boton(G.hist.length?'Empezar de nuevo':'Empezar',reinicia,G.hist.length?'':'go'),CONCTA&&!miCta()?boton('Ya tengo cuenta',()=>abreCta('entra')):0]);
+ if(G.vista=='titulo')return pinta('titulo','','<h1>Mipymero</h1><p>Empiezas vendiendo en la puerta de tu casa. Tienes 60 días para llegar a ser el más duro de La Habana, si la gente te deja.</p>',[G.hist.length?boton('Continuar',()=>{G.vista='escena';ver()},'go'):0,boton(G.hist.length?'Empezar de nuevo':'Empezar',reinicia,G.hist.length?'':'go'),CONCTA&&!miCta()?boton('Ya tengo cuenta',()=>abreCta('entra')):0]);
  if(G.vista=='fin'){const f=FIN[G.fin],alba=G.albas[S.dia-2]||G.albas[S.dia-1];return pinta('f_'+G.fin,f.b,`<p class="kind">${f.secreto?'Final secreto':f.bien?'¡Lo lograste!':'No se dio'} · ${G.nuevo?'final nuevo, ':''}llevas ${cuenta()} de ${total}</p><h2>${f.n}</h2><p>${v(f.p,S)}</p><p><b>Terminas el día ${Math.min(S.dia,DIAS)} con $${total$(S)}</b>${S.negs.length?`, ${S.negs.length} ${S.negs.length>1?'negocios':'negocio'}`:''} y fama ${S.fama} de 10.${S.dif>1?' Y en modo <b>Cubano de verdad</b>.':''}</p>`,[boton('Seguir',despide,'go'),f.dias&&alba?adBoton('Segunda oportunidad','Vuelves unos días atrás',()=>{G.hist=[{S:copia(alba.S),n:alba.n}];pon(alba)},1):f.bien?boton('Cambiar la última decisión',atras):adBoton('Segunda oportunidad','Cambias la última decisión',atras,1)])}
  if(G.vista=='nota'){const o=G.res;return pinta(o.a,o.b,`<p>${o.r}</p>${G.camb?`<p class="camb">${G.camb}</p>`:''}`,[boton('Seguir',()=>{suena([500]);sigue()},'go'),
   G.dev&&S.f.dev&&S.f.dev.n&&hayAd(S,'dev')?adBoton('Reclamar',`Devuelves ${S.f.dev.n} ${S.f.dev.n>1?'malas':'mala'} y te dan $${S.f.dev.g}`,()=>{const s=G.S,d=s.f.dev;gasta(s,'dev');s[d.de]+=d.g;{const t=ST(s,d.k),n=Math.min(t.m[0],d.n||0);t.m=[t.m[0]-n,t.m[1],t.m[2]];t.q-=n;s.st[d.k]=t}s.f.dev=0;G.dev=0;G.res.r=`Vuelves con la mala en la mano y con cara de no irte. Recoge ${d.n>1?`las ${d.n} malas`:'la mala'} y te devuelve $${d.g}, para que no espantes a los clientes.`;G.res.b='Está bien, está bien…';suena([523,659,784]);ver()}):0,
