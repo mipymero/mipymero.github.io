@@ -191,7 +191,7 @@ h1{font-size:clamp(28px,8.6vw,40px)}h2{font-size:21px;margin-bottom:4px}
 @keyframes in{from{transform:scale(1.07)}}
 @media(max-width:350px){#dia{gap:4px;padding-inline:8px}#dia p{padding:0 3px;font-size:12px;gap:2px}#dia p svg{width:14px;height:14px}#tot{font-size:21px}#tot.largo{font-size:17px}.f1{gap:5px}.chip{padding:4px 5px;font-size:13px;gap:3px}.chip i{font-size:11px}.chip svg{width:16px;height:16px}.barra span{font-size:13px;padding:2px 7px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
-</style></head><body>
+#cta .hoja .est{display:flex;flex-direction:row;justify-content:center;gap:4px;margin:14px 0 2px}#cta .est button{flex:1;max-width:62px;min-width:0;padding:4px;margin:0;background:none;border:0;box-shadow:none}.est svg{width:100%;display:block;fill:#fff;stroke:#1b1036;stroke-width:1.600;stroke-linejoin:round}.est svg.si{fill:#ffc62e}#cta .hoja .est.chi{max-width:170px;margin:0 auto 6px}.ley{text-align:center;font-weight:700;min-height:1.4em}#cta button:disabled{opacity:.45}</style></head><body>
 <div id="tapa" style="position:fixed;inset:0;z-index:99999;background:#000"></div>
 <div id="app">
 <header><div class="f1"><div class="tot"><span>Total en pesos</span><b id="tot"></b></div><div class="chip" id="c-fama"><p><i>Fama</i><b id="fama"></b></p></div><div class="chip" id="c-lio"><p><i>Lío</i><b id="lio"></b></p></div><span id="rato"></span><button id="bgal" aria-label="Menú"><u></u><u></u><u></u></button></div>
@@ -2688,6 +2688,23 @@ function despide(){if(document.getElementById('cta'))return;const G=JUE.G,k=G.fi
  suena(f.bien?[523,659,784,1047]:[392,330]);uno()}
 
 </script><script>
+// LAS ESTRELLAS: desde el día 8, en el mapa y una sola vez, se pide una nota de 1 a 5 y una opinión. Viaja por el mismo buzón
+const ESTK='mipymero-e',DIAE=8,ESTRE=['','Malo','Regular','Está bien','Muy bueno','¡Durísimo!'];
+const estrella=n=>`<svg viewBox="0 0 24 24" aria-hidden="true" class="${n?'si':''}"><path d="M12 2l3 6.500 7 .8-5.200 4.700 1.500 7L12 17.500 5.700 21l1.500-7L2 9.300l7-.8z"/></svg>`;
+function opina(){const G=JUE.G,s=G.S;if(!(ENBUZON&&!navigator.webdriver||window.PRUEBACTA)||G.vista!='escena'||G.n!='mapa'||!s||s.dia<DIAE||s.cama||['cta','mini','otra','anu'].some(i=>document.getElementById(i)))return;
+ const e=lee(ESTK)||{v:0};if(e.ok||e.v>1||(e.v&&Math.abs(s.dia-e.d)<7))return; // si dijo que ahora no, se le pregunta una vez más, otra semana
+ const marca=ok=>{try{localStorage.setItem(ESTK,JSON.stringify({v:e.v+1,d:s.dia,ok:ok?1:0}))}catch(x){}};marca();
+ const q=hojaCta(),b=JUE.boton;q.d.classList.add('des');let n=0;
+ const uno=()=>{q.pon(`<h2>¿Qué tal el juego?</h2><p>Ya vas por el día <b>${s.dia}</b>. ¿Cuántas estrellas le das a Mipymero?</p><div class="est" role="group" aria-label="De una a cinco estrellas"></div><p class="ley" aria-live="polite">Toca una estrella</p>`);
+  const c=q.d.querySelector('.est'),sig=b('Seguir',dos,'go');sig.disabled=true;
+  for(let i=1;i<6;i++){const x=b('',()=>{n=i;[...c.children].forEach((y,j)=>{y.innerHTML=estrella(j<n);y.setAttribute('aria-pressed',j+1==n)});q.d.querySelector('.ley').textContent=ESTRE[n];sig.disabled=false});x.innerHTML=estrella(0);x.setAttribute('aria-label',i>1?i+' estrellas':'1 estrella');x.setAttribute('aria-pressed',false);c.append(x)}
+  q.d.querySelector('.hoja').lastElementChild.append(sig,b('Ahora no',()=>q.quita()))};
+ const dos=()=>{q.pon(`<p class="est chi" role="img" aria-label="${n} de 5 estrellas">${[1,2,3,4,5].map(i=>estrella(i<=n)).join('')}</p><h2>${n<5?'¿En qué puedo mejorar?':'¿Alguna sugerencia para el juego?'}</h2><p>${n<5?'Dime qué no te gustó o qué te molesta. Leo todas las opiniones.':'¡Qué alegría! Si se te ocurre algo para ponerle, aquí te leo.'}</p><textarea maxlength="500" rows="5" aria-label="Tu opinión" placeholder="Escríbelo como se lo dirías a un amigo"></textarea><label class="nom">Tu nombre o tu Instagram, si quieres<input name="nick" maxlength="30" autocomplete="off" placeholder="Para mencionarte en un video" autocapitalize="none" autocorrect="off" spellcheck="false"></label>`,
+   b('Enviar',async()=>{marca(1);ponBuz([...buzMio(),{i:[...crypto.getRandomValues(new Uint8Array(16))].map(z=>(z%36).toString(36)).join(''),t:'nota',e:n,m:q.d.querySelector('textarea').value.trim(),n:q.d.querySelector('[name=nick]').value.trim(),f:'mapa',d:Math.min(60,s.dia)}]);tres();mandaBuz()},'go'),b('Cambiar las estrellas',()=>{n=0;uno()}))};
+ const tres=()=>q.pon(`<div class="foto">${dibuja('gana',{...vis(s),t:null})}</div><h2>¡Muchas gracias por el apoyo!</h2><p>Con gente como tú el juego se pone mejor cada semana.</p>`,b('Seguir jugando',()=>q.quita(),'go'));
+ uno()}
+
+</script><script>
 /* INTRO RAMÓN LABRADA — logo de apertura para juegos web (canvas, sin librerías).
    Uso:  cargar intro_rl.js con una etiqueta script y llamar a:
          IntroRL.play({ alTerminar: function(){ abrirJuego(); } });
@@ -2942,7 +2959,7 @@ function elige(o){const pr=o.ad?0:precio(o,G.S),q0=bultos(G.S),n0=G.n,suc=!n0.st
  G.res=res;{const p=a-total$(G.S);G.mal=!o.ad&&(G.S.fama<f0||(suc?p>0||G.S.lio>l0||bultos(G.S)<q0:o.turno&&p>pr));G.dev=n0=='cuanto'&&!!G.S.f.dev}if(!res.r)return sigue();toque(total$(G.S)>a?'caja':G.mal?'mal':'hoja');G.vista='nota';ver()}
 let diaV=0; // el día en que se tomó la decisión: dormir lo cambia antes de llegar a sigue()
 function sigue(){const d=diaV||G.S.dia;diaV=0;const n=llega(G.res,G.S);if(n.startsWith('fin:'))return fin(n.slice(4));
- G.n=n;G.vista='escena';if(G.S.dia!=d){anota({d:G.S.dia});G.albas[G.S.dia]={S:copia(G.S),n};delete G.albas[G.S.dia-5]}ver();if(G.S.dia!=d){subeCta();exigeCta()}}
+ G.n=n;G.vista='escena';if(G.S.dia!=d){anota({d:G.S.dia});G.albas[G.S.dia]={S:copia(G.S),n};delete G.albas[G.S.dia-5]}ver();if(G.S.dia!=d){subeCta();exigeCta()}opina()}
 function fin(k){G.nuevo=!G.vistos[k];G.vistos[k]=1;G.fin=k;G.vista='fin';anota({d:G.S.dia,f:1});FIN[k].bien?suena([392,494,587,784]):suena([330,294,262,196],'sawtooth',.16);ver();subeCta()}
 const cap=s=>!s.f.plan?['Llena la planilla en Trámites',0]:!s.f.lic?[['','Licencia: sácate la foto en el parque','Licencia: consigue los sellos','Licencia: entrega los papeles','Licencia: busca el cuño'][paso(s)],4+paso(s)*4]:!s.negs.some(b=>b.n>1)?[`Pon un puesto en Tu negocio: $${SUBE[0]}`,20]:!s.f.mip?s.f.mipe?[s.dia<s.f.mipe?`La MIPYME sale el día ${s.f.mipe}`:'Firma la MIPYME en Trámites',40]:['Registra la MIPYME en Trámites: $450',35]:s.negs.length<3?[`Abre otro negocio en Trámites: ${s.negs.length} de 3`,45+s.negs.length*10]:s.su?metaSu(s):logrado(s)?[s.dia<51?'¡Llegaste! Escoge tu sueño en Tu casa':'¡Lo lograste! Ve a Trámites',100]:s.deuda&&total$(s)>=META?[`Junta $${META} sin contar lo que debes`,99]:[`Junta $${META}: tienes $${total$(s)}`,Math.min(99,100*total$(s)/META)];
 const CALMA=matchMedia('(prefers-reduced-motion:reduce)');let andando=0,estaba='casa';
@@ -2995,7 +3012,7 @@ document.addEventListener('touchmove',x=>{if(x.touches.length>1)x.preventDefault
 // una partida guardada puede estar en una pantalla que ya no existe: sigue en el mapa
 const sana=()=>{const m=n=>typeof n=='string'&&n!='mapa'&&!n.startsWith('fin:')&&!nodo(n)?'mapa':n;G.n=m(G.n);if(G.res&&G.res.go)G.res.go=m(G.res.go);for(const h of[...G.hist,...Object.values(G.albas||{})]){h.n=m(h.n);if(h.S)delete h.S.cpr}if(G.S)delete G.S.cpr};
 JUE={get G(){return G},alDia,boton,menu,guarda,nueva};
-const arranca=d=>{if(d&&d.S&&'negs'in d.S)G={...G,...d};sana();if(G.hist.length&&G.S)anota({d:G.S.dia});const jug=G.jug;ver();G.jug=jug;retoma();exigeCta();miraCta();if(sePuede()&&(IPHONE||ANDROID)&&!navigator.webdriver&&!lee('mipymero-i')&&!document.getElementById('cta'))ofreceApp(boton)};
+const arranca=d=>{if(d&&d.S&&'negs'in d.S)G={...G,...d};sana();if(G.hist.length&&G.S)anota({d:G.S.dia});const jug=G.jug;ver();G.jug=jug;retoma();exigeCta();opina();miraCta();if(sePuede()&&(IPHONE||ANDROID)&&!navigator.webdriver&&!lee('mipymero-i')&&!document.getElementById('cta'))ofreceApp(boton)};
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>G);
 conIntro(()=>hot&&hot.ready?hot.ready(arranca):arranca(hot&&hot.data));
 }
