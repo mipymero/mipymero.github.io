@@ -3,6 +3,7 @@
 /* Unidades: metros y segundos. x = largo de la cancha (la net está en x=0), y = ancho, z = altura.
    Cada equipo usa coordenadas propias: lx = distancia a la net, ly = hacia su izquierda mirando a la net. */
 const G=9.81,R=.105,NET=2.43,NB=1.43,H=1/240;
+const TALLA=1;      // los cuerpos se dibujan a su altura de verdad: la red está a 2.43 m, la olímpica, y nadie le llega con la cabeza
 let W=4.5,L=9;                // medio ancho y medio largo: cambian con el modo
 const $=i=>document.getElementById(i),rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,hyp=Math.hypot;
@@ -159,7 +160,7 @@ function artBusto(fo,p,e,x,y,alto){  // lo pinta con la cabeza en x, y y de ese 
   const d=artDe(p,e);if(!d)return false;const[cx,cy,ch]=ART[artK(p)],k=alto/ch,c=fo.getContext('2d');c.save();c.imageSmoothingQuality='high';c.shadowColor='#0009';c.shadowBlur=alto*.14;c.drawImage(d,x-cx*k,y-cy*k,(d.naturalWidth||d.width)*k,(d.naturalHeight||d.height)*k);c.restore();return true}
 // la foto de cerca sobre su fondo: el dibujo si lo hay; si no, el 3D; y sin 3D, la cara plana
 function deCerca(fo,p,e,ei,ge,listo){const w=fo.width,h=fo.height;if(artBusto(fo,p,e,w*(ei?.71:.29),h*.43,Math.min(h*.6,w*.42)))return listo(fo);
-  if(en3())R3.retrato({p,fondo:fo,lado:ei?1:-1,J:LUJ,k:altV(p)/1.85*(S.n<6?1.3:1.14),ge,listo});else{caraPlana(fo,e,p,ei);listo(fo)}}
+  if(en3())R3.retrato({p,fondo:fo,lado:ei?1:-1,J:LUJ,k:altV(p)/1.85*TALLA,ge,listo});else{caraPlana(fo,e,p,ei);listo(fo)}}
 const MODK=Object.keys(MOD),MODP=[0,1,2,3,0,2,1],MODN=[0,0,0,0,14,18,3],mod=k=>({ap:MOD[k].n,fem:0,dib:1,lin:1,cel:1,...MOD[k]}),altV=p=>p.hv||p.h;
 const viste=j=>j.map((p,i)=>({...p,...mod(MODK[MODP[i]]),...(MODN[i]?{num:MODN[i]}:{})}));
 EQ.forEach(e=>{e.j=viste(e.j)});
@@ -991,7 +992,7 @@ const ENC={lejos:[-10.2,9.2,40,48],cerca:[-7.6,9.2,37,46]};
 let enc={},cs=null;
 function encuadres(ret){
   const tc=tac(),men=S.modo==='demo',F=ret?VH*1.3:VH*2.2,k=L/9;
-  const y0=ret?70:VH<480?16:40,y1=VH-(ret?(men?VH*.1:tc?215:80):VH<480?10:70),x0=ret?4:tc?VW*.05:8,x1=ret?VW-4:tc?VW*.9:VW-8;
+  const y0=ret?62:VH<480?16:40,y1=VH-(ret?(men?VH*.1:tc?172:80):VH<480?10:70),x0=ret?4:tc?VW*.05:8,x1=ret?VW-4:tc?VW*.9:VW-8;
   for(const n in ENC){
     const a=ENC[n][0]*k,z=ENC[n][1]*k,th=ENC[n][ret?3:2]*Math.PI/180,m=(a+z)/2,an=W+.2;let lo=4,hi=90,caja;
     const mide=d=>{cam=arma({x:m-d*Math.cos(th),y:0,z:d*Math.sin(th),th,cx:0,cy:0},F,ret);let q=[1e9,1e9,-1e9,-1e9];
@@ -1129,7 +1130,7 @@ const med=(a,c,t)=>({x:lerp(a.x,c.x,t),y:lerp(a.y,c.y,t)});
 /* Zancada de persona: caminar o correr según la velocidad v. f es la fase; vf y vr, cuánto va de frente y de lado.
    Cada pie pisa quieto en el piso, empuja con la punta, sube el talón y pasa hacia delante. Los brazos van al revés que las piernas, con los codos pegados y hacia atrás. */
 const largoPaso=v=>.75+.42*v;           // metros que avanza en dos pasos
-const talla=p=>altV(p)/1.85*(S.n<6?1.3:1.14);
+const talla=p=>altV(p)/1.85*TALLA;
 const daPaso=(p,v,dt)=>{v/=talla(p);p.fase+=v*dt*4.19/largoPaso(v)};      // quien es más alto da pasos más largos: así el pie no patina
 /* Carrera de verdad, con los ángulos de cadera y rodilla de una persona corriendo (en grados, durante el vuelo de la pierna; u va de 0, despega, a 1, pisa).
    En el apoyo la punta queda clavada en el piso; entre apoyo y apoyo hay un momento con los dos pies en el aire. */
@@ -2094,7 +2095,7 @@ function abreCre(de='his'){       // de: 'his' viene de la historia; 'ini', del 
   const yo_=de==='his'||soyYo();cre={de,sel:yo_?8:todoEq()?7:miPj(),q:hi?{...hi}:{n:'',num:10,fem:0,est:11,pc:HPC[1],piel:0,h:1.84,rol:'LAT',car:'canon',cu:0,ca:'nico'},v:de==='his'?'cara':'jug',p:null,gi:-.5,z:0};
   nuevo(true);camara();creJug();ver('cre');pintaCre()}
 function dibujaCre(dt){          // solo el personaje, de frente, sobre las opciones
-  S.t+=dt;fondo();const al=$('creV').getBoundingClientRect(),ca=cre.v==='cara',pe=cre.v==='pel'||ca,p=cre.p,k=S.n<6?1.3:1.14;cre.z+=((pe?1:0)-cre.z)*Math.min(1,dt*7);
+  S.t+=dt;fondo();const al=$('creV').getBoundingClientRect(),ca=cre.v==='cara',pe=cre.v==='pel'||ca,p=cre.p,k=TALLA;cre.z+=((pe?1:0)-cre.z)*Math.min(1,dt*7);
   // gira despacio hacia la derecha; si lo giras con el dedo, sigue desde ahí. Eligiendo la cara, se mece para que siempre se vea
   if(cre.mano)cre.qt=S.t;else if(!(S.t-cre.qt<1.2)){if(ca){const c=Math.round(cre.gi/6.2832)*6.2832+Math.sin(S.t*.8)*.75;cre.gi+=(c-cre.gi)*Math.min(1,dt*2.5)}else cre.gi+=dt*.55}
   p.cara=Math.PI+cre.gi;
@@ -2328,7 +2329,7 @@ function finEsc(){const i=esc.i;$('escO').replaceChildren();hisHecho(i);hisVa(hi
 function dibujaEsc(dt){
   const E=esc;S.t+=dt;fondo();if(E.v<E.tx.length){E.t+=dt;const n=quieto?E.tx.length:Math.floor(E.t*48);if(n>0){E.t=0;E.v=Math.min(E.tx.length,E.v+n);pintaEsc()}}
   if(en3()&&!E.mal){if($('escF').hidden||!$('escF').firstChild||E.vw!==VW+'x'+VH){E.vw=VW+'x'+VH;ponFoto()}return}$('escF').hidden=true;
-  const k=S.n<6?1.3:1.14,al=$('escV').getBoundingClientRect(),ha=E.ac.find(a=>a.k===E.ln[0]),D=7.2,ab=E.o.todos||!ha;
+  const k=TALLA,al=$('escV').getBoundingClientRect(),ha=E.ac.find(a=>a.k===E.ln[0]),D=7.2,ab=E.o.todos||!ha;
   for(const a of[...E.ac,...E.va]){const p=a.p,d=a.ty-p.y,v=Math.min(4.2,Math.abs(d)*6);p.vy=Math.abs(d)<.02?0:Math.sign(d)*v;p.y+=p.vy*dt;p.fase+=Math.abs(p.vy)*dt*1.6;p.x+=((E.va.includes(a)?-.9:-2)-p.x)*Math.min(1,dt*9);
     const ds=ha?ha.p.y-p.y:0,ot=E.ac.find(q=>q!==a&&(q.k==='yo'||a.k==='yo')),dm=a===ha?(ot?ot.p.y-p.y:0)*.3:ds*.75,m=Math.abs(p.vy)>1.6?(p.vy>0?Math.PI/2:-Math.PI/2):Math.atan2(dm,-1.5);p.cara=giraA(p.cara,m,Math.min(1,dt*8))}
   E.va=E.va.filter(a=>Math.abs(a.p.y)<5.5);
