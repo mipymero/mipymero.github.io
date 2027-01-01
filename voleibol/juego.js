@@ -1783,7 +1783,7 @@ function lanDi(t,mal){$('lanT').textContent=t;$('lanT').className=mal?'mal':''}
 function lanApaga(){lan.vez++;if(lan.cam){lan.cam.getTracks().forEach(t=>t.stop());lan.cam=null}$('lanV').srcObject=null;if(lan.pc){lan.pc.close();lan.pc=null}}
 async function lanCam(vez){
   try{const c=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}}});if(vez!==lan.vez){c.getTracks().forEach(t=>t.stop());return null}
-    lan.cam=c;const v=$('lanV');v.srcObject=c;v.play().catch(()=>{});return await import('./qr.js?v=b49f50d2')}
+    lan.cam=c;const v=$('lanV');v.srcObject=c;v.play().catch(()=>{});return await import('./qr.js?v=fc4f1b1d')}
   catch(e){if(vez===lan.vez)lanDi(e&&e.name==='NotAllowedError'?'Hace falta la cámara para leer el código. Dale permiso en los ajustes del navegador y prueba otra vez.':e&&e.name==='NotFoundError'?'No encuentro la cámara de este teléfono.':'No se pudo abrir la cámara. Cierra otras aplicaciones que la usen y prueba otra vez.',true);return null}
 }
 async function lanLee(vez,Q,vale){while(vez===lan.vez){const t=await Q.lee($('lanV')).catch(()=>'');if(vez!==lan.vez)return null;if(t){const r=vale(t.split('|'));if(r)return r}await new Promise(r=>setTimeout(r,120))}return null}
@@ -2017,8 +2017,14 @@ addEventListener('keydown',e=>{
   if(tac()&&KM[e.code]){document.body.classList.remove('tactil');camara()}
 });
 addEventListener('keyup',e=>{if(KM[e.code])tec[KM[e.code]]=0;if(KB[e.code])suelta(KB[e.code])});
-addEventListener('blur',()=>{for(const k in tec)tec[k]=0;inp.a=inp.b=inp.c=inp.d=false});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&enCampo()&&!pausa&&!S.red)pon(true)});
+/* Al salir de la página el teléfono no siempre avisa de que levantaste los dedos, y la palanca se quedaba agarrada a un dedo que ya no está.
+   Se suelta todo al irse y al volver; y si llega un dedo cuando no hay ningún otro en la pantalla, lo que siguiera agarrado era viejo. */
+let sueltaPal=()=>{};
+function sueltaTodo(){sueltaPal();for(const k in tec)tec[k]=0;if(bots.size){sueltaSaque();for(const[id,o]of[...bots]){bots.delete(id);suelta(o.q)}}inp.a=inp.b=inp.c=inp.d=false}
+for(const v of['blur','pagehide','pageshow'])addEventListener(v,sueltaTodo);
+document.addEventListener('visibilitychange',()=>{sueltaTodo();if(document.hidden&&enCampo()&&!pausa&&!S.red)pon(true)});
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.isPrimary)sueltaTodo()},true);
+for(const v of['touchend','touchcancel'])addEventListener(v,e=>{if(!e.touches.length)sueltaTodo()},{capture:true,passive:true});
 // que ningún gesto del navegador (deslizar, ampliar, recargar) saque del juego
 for(const v of['touchmove','gesturestart','gesturechange'])document.addEventListener(v,e=>{if(!e.target.closest?.('.capa')&&e.cancelable)e.preventDefault()},{passive:false});
 addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&!tac()){document.body.classList.add('tactil');camara();ctls()}},true);
@@ -2033,7 +2039,8 @@ $('opc').addEventListener('pointerdown',e=>{const q=e.target.closest('button');i
     q.style.transform='';const c=q.getBoundingClientRect(),k=c.width/q.offsetWidth||1,b_=36;   // no se pega al borde de la pantalla
     q.style.transform=`translate(${(Math.max(b_,e.clientX)-c.left-c.width/2)/k}px,${(Math.min(innerHeight-b_,e.clientY)-c.top-c.height/2)/k}px)`;q.classList.add('uso');mv(e)});
   z.addEventListener('pointermove',e=>{if(e.pointerId===pal.id)mv(e)});
-  for(const v of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(v,e=>{if(e.pointerId!==pal.id)return;pal.id=null;pal.x=pal.y=0;bo.style.transform='';q.style.transform='';q.classList.remove('uso')});
+  sueltaPal=()=>{if(pal.id===null)return;pal.id=null;pal.x=pal.y=0;bo.style.transform='';q.style.transform='';q.classList.remove('uso')};
+  for(const v of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(v,e=>{if(e.pointerId===pal.id)sueltaPal()});
 }
 addEventListener('contextmenu',e=>e.preventDefault());
 let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{camara();gira()},80)});
@@ -3083,7 +3090,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=b49f50d2').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=fc4f1b1d').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
