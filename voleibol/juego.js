@@ -1102,7 +1102,7 @@ const POSE={
  carga:{h:[.06,0,.98],c:[-.1,0,1.5],i:[.34,-.2,2.05],d:[-.36,.32,1.8]},
  agacha:{h:[-.2,0,.64],c:[.08,0,1.14],i:[.3,-.24,1.24],d:[.3,.24,1.24]},
  pega:{h:[-.08,0,.98],c:[.12,0,1.5],i:[.1,-.32,1.1],d:[.5,.05,1.75]},
- bloquea:{h:[0,0,.98],c:[.02,0,1.52],i:[.16,-.2,2.36],d:[.16,.2,2.36]},
+ bloquea:{h:[0,0,.98],c:[.05,0,1.52],i:[.25,-.17,2.32],d:[.25,.17,2.32]},
  plancha:{h:[-.35,0,.24],c:[.2,0,.3],i:[.78,-.08,.1],d:[.78,.08,.1]},
  festeja:{h:[0,0,.95],c:[0,0,1.47],i:[.1,-.4,2.02],d:[.1,.4,2.02]},
  triste:{h:[-.08,0,.88],c:[.18,0,1.32],i:[.3,-.2,.74],d:[.3,.2,.74]},
@@ -1181,8 +1181,8 @@ function apoya(B,u,ho,r){       // muñeca y mano para que la palma quede en la 
   return{W,mu,t:[u[0],-u[1],u[2]],a:{B,u,r,W,mu}}}
 function gesto(tipo,t,B,u,o,aire,r){
   if(tipo==='bloqueo'){
-    const n0=v3.n([u[0]+.55,u[1]*.4,u[2]*.8]),X=[-.3,-.13,0,.04,.12,.3],c=[.03,clamp(B[1],-.4,.4)*.45,1.52],q={c,h:[0,c[1]*.3,.98],g:[0,0,0],m:[],pa:[]};
-    [['i',-1],['d',1]].forEach(([k,l],j)=>{const n=v3.n([n0[0],n0[1]-l*.6,n0[2]]),s=apoya(B,n,[c[0],c[1]+l*.185,c[2]-.03],r*.93),W=s.W;q.pa[j]=s.a;q[k]=trazo(X,[[.24,l*.2,1.92],v3.m(W,n,-.05),W,v3.m(W,n,-.06),v3.m(W,n,.15),[.34,l*.2,1.9]],t);q.m[j]=[[n[0],-n[1],n[2]],.12,.06,trazo(X,[0,s.mu*.6,s.mu,s.mu-.1,s.mu+.35,.1],t)]});return q}
+    const n0=v3.n([u[0]+.55,u[1]*.4,u[2]*.45-.5]),X=[-.3,-.13,0,.04,.12,.3],c=[.03,clamp(B[1],-.4,.4)*.45,1.52],q={c,h:[0,c[1]*.3,.98],g:[0,0,0],m:[],pa:[]};
+    [['i',-1],['d',1]].forEach(([k,l],j)=>{const n=v3.n([n0[0],n0[1]-l*.6,n0[2]]),s=apoya(B,n,[c[0],c[1]+l*.185,c[2]-.03],r*.93),W=s.W;q.pa[j]=s.a;q[k]=trazo(X,[[.24,l*.2,1.92],v3.m(W,n,-.05),W,v3.m(W,n,-.06),v3.m(W,n,.15),[.34,l*.2,1.9]],t);q.m[j]=[[n[0],-n[1],n[2]],.12,.06,trazo(X,[.5,Math.max(.6,s.mu),s.mu,Math.max(.5,s.mu),Math.max(.65,s.mu+.1),.5],t)]});return q}
   if(tipo==='coloca'){
     const X=[-.26,-.09,0,.06,.16,.34],ba=clamp(1.95-B[2],0,.3)*trazo(X,[.4,1,1,.75,.35,.2],t),q={m:[],pa:[],h:[-.07-ba*.25,0,.94-ba],c:[.03,0,1.47-ba*1.05]};o={c:q.c};      // se agacha debajo de la pelota y empuja con las piernas
    [['i',-1],['d',1]].forEach(([k,l],j)=>{const a=v3.n([-.5,l*.72,-.5]),s=apoya(B,a.map(v=>-v),[o.c[0],o.c[1]+l*.185,o.c[2]-.03],r),W=s.W;q.pa[j]=s.a;
@@ -1248,6 +1248,8 @@ function jugador(e,p,dt){
     for(const n in o)for(let i=0;i<3;i++){if(mu&&p.JV[n]){const n_=Math.ceil(dt/.012),h=dt/n_,V=p.JV[n],w=nm==='corre'?lerp(25,60,p.cm):19;for(let j=0;j<n_;j++){V[i]+=((o[n][i]-p.J[n][i])*w*w-1.45*w*V[i])*h;p.J[n][i]+=V[i]*h}}   // los brazos van con resorte: arrancan suave y se pasan un poquito
       else{p.J[n][i]+=(o[n][i]-p.J[n][i])*a;if(p.JV[n])p.JV[n][i]=0}}}
   p.J.m=p.cm>.02?[-1,1].map(l=>[[.3,l*.9,0],lerp(.42,1.45,p.cm),lerp(.3,1.35,p.cm),0]):undefined;      // corriendo, el puño flojo
+  // bloqueando, las manos se meten sobre la red: la muñeca se dobla hacia delante y la palma mira al piso del rival
+  p.bm=clamp((p.bm||0)+(nm==='bloquea'&&(p.aire||p.z>.05)?dt*9:-dt*7),0,1);if(p.bm>.02&&!p.J.m){const q=p.bm*p.bm*(3-2*p.bm);p.J.m=[-1,1].map(l=>[[lerp(1.12,.9,q),l*lerp(.25,.12,q),lerp(-.1,-.45,q)],lerp(.12,.17,q),.12,.58*q])}
   const to=toqueDe(p),gz=to?pega(p,to,o,k):null;let J=p.J;if(gz){J=gz.J;zz=Math.max(gz.pz,zz+gz.o[2])}
   const ox=gz?gz.o[0]:0,oy=gz?gz.o[1]:0,A=q=>PD(p.x+ox+(cf*q[0]+sf*q[1])*k,p.y+oy+(sf*q[0]-cf*q[1])*k,zz+q[2]*k);
   const up=[J.c[0]-J.h[0],J.c[1]-J.h[1],J.c[2]-J.h[2]],un=hyp(...up)||1,ux=up.map(q=>q/un),en=t=>[J.h[0]+up[0]*t,J.h[1]+up[1]*t,J.h[2]+up[2]*t];
@@ -1786,7 +1788,7 @@ function lanDi(t,mal){$('lanT').textContent=t;$('lanT').className=mal?'mal':''}
 function lanApaga(){lan.vez++;if(lan.cam){lan.cam.getTracks().forEach(t=>t.stop());lan.cam=null}$('lanV').srcObject=null;if(lan.pc){lan.pc.close();lan.pc=null}}
 async function lanCam(vez){
   try{const c=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}}});if(vez!==lan.vez){c.getTracks().forEach(t=>t.stop());return null}
-    lan.cam=c;const v=$('lanV');v.srcObject=c;v.play().catch(()=>{});return await import('./qr.js?v=f5266e0f')}
+    lan.cam=c;const v=$('lanV');v.srcObject=c;v.play().catch(()=>{});return await import('./qr.js?v=eb5ca569')}
   catch(e){if(vez===lan.vez)lanDi(e&&e.name==='NotAllowedError'?'Hace falta la cámara para leer el código. Dale permiso en los ajustes del navegador y prueba otra vez.':e&&e.name==='NotFoundError'?'No encuentro la cámara de este teléfono.':'No se pudo abrir la cámara. Cierra otras aplicaciones que la usen y prueba otra vez.',true);return null}
 }
 async function lanLee(vez,Q,vale){while(vez===lan.vez){const t=await Q.lee($('lanV')).catch(()=>'');if(vez!==lan.vez)return null;if(t){const r=vale(t.split('|'));if(r)return r}await new Promise(r=>setTimeout(r,120))}return null}
@@ -3093,7 +3095,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=f5266e0f').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=eb5ca569').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
