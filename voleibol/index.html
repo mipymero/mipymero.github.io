@@ -226,6 +226,7 @@ body.coloca #bb{background:var(--am);color:#1b1813}#pal{background:#1b181380;box
 @media(max-width:374px){.modo b{font-size:13px}.m_his b{font-size:12px}.m_his i{font-size:10.500px}.cu{font-size:13px}}
 @media(max-height:600px){#ini .hoja{gap:8px}#ini .heroe{min-height:142px}#ini .modos{min-height:130px}#ini #jugar{min-height:50px}.cu{min-height:54px}#ini .logo{max-width:230px}}
 @media(min-width:700px){.heroe .logo{max-width:330px}}
+#onlL{display:grid;gap:10px;background:#ffffff12;border-radius:20px;padding:14px;box-shadow:inset 0 0 0 1.5px #ffc23d80}#onlL[hidden]{display:none}#onlL p{margin:0;font-size:15px}#onlL h3{margin:0}#onlG{font-weight:700;font-size:13px;color:#ffd98a}#onlG.si{color:#8fe08a}#comp.am{background:linear-gradient(105deg,#ffa31a,#ffd23c);color:#17120a}#lanT{font-weight:800;font-size:18px;color:var(--am);margin:0;min-height:1.3em}#lanT.mal{color:#ff9d85}#lanD{display:grid;gap:12px;justify-items:center}#lanQ{position:static;width:min(78vw,46vh);height:auto;border-radius:14px;image-rendering:pixelated}#lanV{width:min(78vw,50vh);aspect-ratio:1;object-fit:cover;border-radius:14px;background:#000}#lan.an #lanQ{width:min(74vw,42vh)}#lan.an #lanV{width:min(44vw,19vh)}#lanQ[hidden],#lanV[hidden]{display:none}#lanP{margin:0;font-size:15px}
 </style></head><body>
 <button id="toca" type="button">Cargando…</button>
 <script>
@@ -302,12 +303,18 @@ if(window.enIntro)document.body.classList.add('enintro');else document.getElemen
  <div class="cab"><h2 id="onlH">En línea</h2><button class="sec" id="onlX">Volver</button></div>
  <p id="onlT" aria-live="polite"></p>
  <p id="onlNo" hidden>Conectando… Para jugar en línea desde Cuba, activa el VPN y vuelve a entrar.</p>
+ <div id="onlL" hidden><h3>Sin internet</h3><p>Uno pone el punto wifi, los demás se unen a él y juegan todos juntos. No gasta datos.</p><label for="nomL">Tu nombre<input id="nomL" maxlength="12" autocomplete="off" placeholder="Jugador"></label><div class="pie"><button class="gr am" id="lanC">Crear</button><button class="gr" id="lanU">Unirme</button></div><small id="onlG"></small></div>
  <div class="dos" id="onlSi" hidden>
   <div class="col"><label for="nom">Tu nombre<input id="nom" maxlength="12" autocomplete="off" placeholder="Jugador"></label>
    <div class="pie"><button class="gr" id="rapida">Buscar partido</button><button class="gr am" id="crea">Crear sala</button></div>
    <div class="jun"><label for="cod">Código de un amigo<input id="cod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"></label><button class="sec" id="unir">Entrar</button></div></div>
   <div class="col"><h3>Salas abiertas</h3><div id="lista"></div></div>
  </div>
+</div></div>
+<div class="capa pant" id="lan" hidden><div class="hoja">
+ <div class="cab"><h2 id="lanH"></h2><button class="sec" id="lanX">Volver</button></div>
+ <p id="lanT" aria-live="polite"></p><div id="lanD"><canvas id="lanQ" hidden></canvas><video id="lanV" playsinline muted></video></div><p id="lanP"></p>
+ <button class="sec" id="lanO"></button>
 </div></div>
 <div class="capa pant" id="sala" hidden><div class="hoja">
  <div class="cab"><h2>Sala <span id="salaC"></span></h2><p class="dat"><b id="salaF"></b>. <span id="salaE"></span></p><button class="sec" id="comp">Invitar</button><button class="sec" id="salaX">Salir</button></div>
@@ -337,5 +344,5 @@ if(window.enIntro){const t=document.getElementById('toca');t.textContent='Toca p
   try{IntroRL.play({alTerminar:abre})}catch(e){abre()}      // si la intro no cargó, el juego se abre igual
 },{once:true})}
 </script>
-<script src="juego.js?v=7d709f0e"></script>
+<script src="juego.js?v=5631c207"></script>
 </body></html>
