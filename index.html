@@ -106,6 +106,7 @@ h1{font-size:clamp(28px,8.6vw,40px)}h2{font-size:21px;margin-bottom:4px}
 #barrio u{position:absolute;top:-13px;right:-13px;width:23px;height:23px;border-radius:50%;background:var(--red);border:2.5px solid var(--ink);color:#fff;font:700 14px/18px Rubik,sans-serif;text-decoration:none}
 #barrio .d3{transform-box:fill-box;transform-origin:50% 100%}.salta{animation:salta .35s ease-out}@keyframes salta{40%{transform:scale(1.12,1.2)}70%{transform:scale(1.06,.94)}}
 .rueda{transform:translate(var(--a));animation:rueda linear infinite}@keyframes rueda{from{transform:translate(var(--a))}to{transform:translate(var(--b))}}
+.ida{animation-direction:alternate}.gentio .rueda{animation-timing-function:linear}.pasea{animation:pasea .42s ease-in-out infinite alternate}@keyframes pasea{from{transform:rotate(-1.6deg)}to{transform:translateY(-3px) rotate(1.6deg)}}
 .late{animation:late 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes late{50%{transform:scale(1.08)}}
 #yo{position:absolute;width:40px;transform:translate(-50%,-100%);z-index:3;pointer-events:none;transition:left .4s ease-in-out,top .4s ease-in-out}#yo svg{display:block;width:100%}#yo.anda svg{animation:paso .2s linear infinite alternate}@keyframes paso{to{transform:translateY(-5px) rotate(4deg)}}
 .avi{position:absolute;z-index:4;left:14px;right:14px;top:14px;background:#fff;border:3px solid var(--ink);border-radius:16px;padding:11px 14px;line-height:1.32}.avi b{display:block;font:400 20px/1.1 Chango,Rubik,sans-serif;margin-bottom:4px}
@@ -538,7 +539,7 @@ const tieneArte=k=>{if(typeof k!='string')return false;if(Object.hasOwn(ARTE,k))
  return a.slice(0,n).every(q=>Object.hasOwn(GENTE,q))&&(!a[n]||Object.hasOwn(FONDO,a[n]))&&a.slice(n+1).every(c=>!c||CARAS.includes(c))};
 const escena=(k,S)=>{if(!tieneArte(k))return ARTE.negocio(S);if(ARTE[k])return ARTE[k](S);const[t,...a]=k.split(':').map(x=>x||undefined);return(t=='con'?con:dos)(S,...a)};
 ARTE.f_duro=ARTE.f_magnate;
-const pintaE=(k,S)=>{HORA=/^(f_|titulo)/.test(k)||S.t==null?-1:Math.min(2,S.t);SOMBRA=0;const e=escena(k,S);HORA=-1;return e+(SOMBRA?R(-200,-250,800,950,'#141046',0,'opacity=".26" stroke="none"'):'')};
+const pintaE=(k,S)=>{HORA=/^(f_|titulo)/.test(k)||S.t==null?-1:Math.min(2,S.t);SOMBRA=0;const e=deFondo(k,S,escena(k,S));HORA=-1;return e+(SOMBRA?R(-200,-250,800,950,'#141046',0,'opacity=".26" stroke="none"'):'')};
 const dibuja=(k,S,cls='')=>`<svg class="${cls}" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${pintaE(k,S)}</g></svg>`;
 
 </script><script>
@@ -597,7 +598,7 @@ const cartel=(x,y,f,k)=>D(`M${x} ${y}v${-9*f}`,'none',`stroke-width="${4*f}"`)+C
 const TECHO={puerto:13,oficina:54,almacen:44,yoni:54,esquina:51,banco:50,casa:49,parque:52,malecon:31},techo=(k,S)=>TECHO[k]||(S.nivel<1?42:S.nivel<2?52:S.nivel>2?53:41)+(S.varios?35:0);
 // el Malecón: toda la costa, de lado a lado. X es el ancho que se ve; y, la línea del muro
 const MX0=-35,MANCHO=470,ALEJA=MANCHO/400;
-const gentecita=(x,y,c,p,h)=>D(`M${x-4} ${y}q0 -12 4 -12q4 0 4 12z`,tn(c),'stroke-width="1.6"')+C(x,y-15,4,tn(p),'stroke-width="1.6"')+(h?D(`M${x-6} ${y-17}h12l-2 -4h-8z`,tn(h),'stroke-width="1.4"'):'');
+const gentecita=(x,y,c,p,h)=>D(`M${x-3.4} ${y}v-6h6.8v6h-2.6v-3h-1.6v3z`,tn('#3b3f6e'),'stroke-width="1.3"')+D(`M${x-4.4} ${y-4}q0 -9 4.4 -9q4.4 0 4.4 9z`,tn(c),'stroke-width="1.6"')+C(x,y-15,4,tn(p),'stroke-width="1.6"')+(h?D(`M${x-6} ${y-17}h12l-2 -4h-8z`,tn(h),'stroke-width="1.4"'):'');
 function costa(y){const a=e=>`M-60 ${y+e+7}Q200 ${y+e-9} 460 ${y+e+7}`,l=(e,w,c,x='')=>`<path d="${a(e)}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="butt" ${x}/>`,Y=x=>y+7-32*((x+60)/520)*(1-(x+60)/520),noche=tinte&&tinte[1]>.3,
  farola=x=>D(`M${x} ${Y(x)+17}v-27`,'none',`stroke-width="2.6"`)+C(x,Y(x)-12,3.6,noche&&!apag?'#ffe07a':tn('#fff6e0'),'stroke-width="1.6"')+(noche&&!apag?C(x,Y(x)-12,10,'#ffe07a','stroke="none" opacity=".28"'):''),
  ola=(x,s)=>g(x,Y(x)-3,s,D('M-17 0q-5 -12 3 -19q1 7 6 7q-1 -14 8 -22q0 11 6 13q3 -9 10 -11q-3 10 2 14q4 -3 7 -2q-4 8 -4 20z',tn('#f2fcff'),`stroke="${tn('#7fd0de')}" stroke-width="2"`));
@@ -606,17 +607,17 @@ function costa(y){const a=e=>`M-60 ${y+e+7}Q200 ${y+e-9} 460 ${y+e+7}`,l=(e,w,c,
   +ola(150,.9)+ola(36,.7)+ola(372,.75)
   +l(8,31,INK)+l(8,26,tn('#e9dcc3'))+l(1,13,tn('#c9b797'))+l(-5,7,INK)+l(-4.5,4,tn('#f6ecd6'))+l(30,25,INK)+l(30,21,tn('#7d7494'))+l(30,1.8,tn('#ffe07a'),'stroke-dasharray="11 9"')
   +[-10,76,176,262,346,424].map(farola).join('')
-  +[[18,'#ff8fc0','#8a5a3a'],[27,'#38a9e0','#c98a5e'],[108,'#ffc62e','#5b3a24'],[204,'#e8324a','#c98a5e'],[213,'#fff','#8a5a3a'],[300,'#7b52c4','#b9764a'],[392,'#12b3a8','#8a5a3a']].map(([x,c,p])=>gentecita(x,Y(x)-3,c,p)).join('')
-  +[[62,'#38a9e0','#f0a08a','#f0dfa8'],[136,'#ff5fa2','#f4c3a4','#f0cf6a'],[232,'#5fbf9d','#e9a98c','#ffffff'],[330,'#ff7a1a','#f0a08a','#f0dfa8']].map(([x,c,p,h])=>gentecita(x,Y(x)+19,c,p,h)).join('')}
-function mapa3d(S,alto){alto*=ALEJA;const t=Math.min(3,S.t),mios=S.mios||[S],sitios={...SITIO},de={negocio:mios[0]};mios.forEach((m,i)=>{if(i){sitios[MIO(i)]=SITIO2[i];de[MIO(i)]=m}});
+  +[[18,'#ff8fc0','#8a5a3a'],[27,'#38a9e0','#c98a5e'],[108,'#ffc62e','#5b3a24'],[204,'#e8324a','#c98a5e'],[213,'#fff','#8a5a3a'],[300,'#7b52c4','#b9764a'],[392,'#12b3a8','#8a5a3a'],[238,'#ffc62e','#5b3a24']].map(([x,c,p])=>gentecita(x,Y(x)-3,c,p)).join('')
+  +[[62,'#38a9e0','#f0a08a','#f0dfa8'],[232,'#5fbf9d','#e9a98c','#ffffff']].map(([x,c,p,h],i)=>`<g class="rueda ida" style="--a:${x-30}px,${Y(x-30)+14}px;--b:${x+30}px,${Y(x+30)+14}px;animation-duration:${14+i*3}s;animation-delay:-${i*5}s">${gentecita(0,0,c,p,h)}</g>`).join('')}
+function mapa3d(S,alto){alto*=ALEJA;let nn=0;const t=Math.min(3,S.t),mios=S.mios||[S],sitios={...SITIO},de={negocio:mios[0]};mios.forEach((m,i)=>{if(i){sitios[MIO(i)]=SITIO2[i];de[MIO(i)]=m}});
  const N=Math.max(...Object.values(sitios).map(p=>p[1])),ar=N>5?110:117,dy=Math.max(N>5?43:50,Math.min(80,(alto-ar-54)/N)),y0=Math.max(ar,(alto-N*dy)/2+18),f=Math.max(N>5?.74:.84,Math.min(1.06,dy/62));
  tinte=TINTE[t];apag=S.sinluz?1:0;const prop=(k,x,y)=>{const p=S.sinluz&&de[k].mj&&de[k].mj.planta;if(p)apag=-1;const o=LOTE.negocio(x,y,f,de[k])+(de[k].mj&&de[k].mj.planta?bloque(x+34*f,y+16*f,7*f,5*f,9*f,'#e8324a',{tc:'#ffc62e'}):'');if(p)apag=1;return o};kk=dy/96;const agua=tn('#2bb3c9'),calle=tn('#8f86a3'),acera=tn('#e9dcc3'),pasto=tn('#9ccf78');
  const Y=r=>y0+r*dy,rombo=(x,y,m,c,e='')=>pol([[x-m,y],[x,y+m*kk],[x+m,y],[x,y-m*kk]],c,e),en={};
  for(const k in sitios)en[sitios[k].join()]=k;
  let piso='',casas3='',pos={},n=0;const fin=Math.max(N,Math.ceil((alto-y0)/dy)+1);
  for(let r=0;r<=fin;r++)for(const c of r%2?[-22,26,74,122]:[2,50,98]){const x=c*4,y=Y(r),k=en[c+','+r];
-  piso+=rombo(x,y+5,79,tn('#b9a98c'))+rombo(x,y,79,k=='parque'?pasto:acera);if(!r){casas3+=arbol(x-13,y+dy*.62,.5*f)+arbol(x+13,y+dy*.66,.42*f,'#4aa564');continue}
-  casas3+=k?`<g id="d3-${k}" class="d3">${de[k]?prop(k,x,y-2)+(mios.length>1?cartel(x,y-(techo(k,de[k])-39)*f,f,de[k].neg):''):LOTE[k](x,y-2,f,S)}</g>`:vecina(x,y-2,f,n+++r*2);if(k)pos[k]=[x,y]}
+  piso+=rombo(x,y+5,79,tn('#b9a98c'))+rombo(x,y,79,k=='parque'?pasto:acera);if(!r){casas3+=acera4(x,y,nn++,t,66)+arbol(x-13,y+dy*.62,.5*f)+arbol(x+13,y+dy*.66,.42*f,'#4aa564');continue}
+  casas3+=k?`<g id="d3-${k}" class="d3">${de[k]?prop(k,x,y-2)+(mios.length>1?cartel(x,y-(techo(k,de[k])-39)*f,f,de[k].neg):''):LOTE[k](x,y-2,f,S)}</g>`:vecina(x,y-2,f,n+++r*2);casas3+=acera4(x,y,nn++,t);if(k)pos[k]=[x,y]}
  const px=306,py=y0-45;pos.puerto=[px,py];pos.malecon=[128,y0];
  const m1=(Y(2)+Y(3))/2,m2=(Y(3)+Y(4))/2,ruta=(c,v,x,y,x0,x1,d,e)=>`<g class="rueda" style="--a:${x0}px,${(y+(x0-x)*(v?-kk:kk)).toFixed(1)}px;--b:${x1}px,${(y+(x1-x)*(v?-kk:kk)).toFixed(1)}px;animation-duration:${d}s;animation-delay:${e}s">${autoIso(c,v)}</g>`;
  const barco=g(62,y0-58,.9,bloque(0,0,30,9,10,'#e8324a')+bloque(-4,-10,9,6,9,'#ffffff')+bloque(8,-3,7,6,8,'#ffc62e'));
@@ -2586,6 +2587,62 @@ Object.assign(ESC,{
 const elN=s=>s.negs.find(b=>s.yu&&b.k==s.yu.q&&tieneQ(s,b))||s.negs.find(b=>tieneQ(s,b))||B(s);
 const cCam=s=>Math.max(5,Math.min(500,Math.round(s.din*.35/5)*5)),nCam=s=>Math.max(1,Math.round(cCam(s)*100/(FX(s).t*.88)));
 }
+
+</script><script>
+/* ---------- la gente de la calle: vecinos de relleno, no se habla con ellos ---------- */
+// no van en la lista de personajes: se guardan escondidos para que nadie los sortee
+const{deFondo,acera4}=(()=>{
+const VECINOS=[
+ {sk:'#8a5a3a',sh:'#ff8fc0',pa:'#24427c',hat:'largo',pe:'#3a1f16',dress:1},{sk:'#c98a5e',sh:'#38a9e0',pa:'#c9b08a',hat:'corto',pe:'#1f1a2b'},
+ {sk:'#5b3a24',sh:'#ffc62e',pa:'#3b3354',hat:'afro',pe:'#1f1a2b'},{sk:'#e9a98c',sh:'#7b52c4',pa:'#7b52c4',hat:'bob',pe:'#a8683a',dress:1},
+ {sk:'#b9764a',sh:'#5fbf9d',pa:'#8c7a5a',hat:'panama',pe:'#8c9aa5',bigote:'#eee'},{sk:'#8a5a3a',sh:'#fff',pa:'#e8324a',hat:'trenzas',pe:'#1f1a2b'},
+ {sk:'#c98a5e',sh:'#ff7a1a',pa:'#ff7a1a',hat:'cola',pe:'#7a3b1c',dress:1},{sk:'#5b3a24',sh:'#12b3a8',pa:'#24427c',hat:'raya',pe:'#1f1a2b',beard:1},
+ {sk:'#f0b795',sh:'#e8324a',pa:'#5a6b78',hat:'calvo',pe:'#b9b3c4',lentes:1},{sk:'#b9764a',sh:'#ffd35c',pa:'#2f8f63',hat:'rizado',pe:'#3a1f16'},
+ {sk:'#e9a98c',sh:'#8fd0a8',pa:'#8fd0a8',hat:'largo',pe:'#a8683a',dress:1},{sk:'#8a5a3a',sh:'#9fb0bd',pa:'#3b3354',hat:'casco',pe:'#1f1a2b'}];
+VECINOS.forEach((v,i)=>Object.defineProperty(GENTE,'vec'+i,{value:v}));
+// donde va alguien solo, con miedo o con tristeza, no hay público
+const SINGENTE=/^(titulo|robo|candado|asalto|f_solo|f_preso|f_quiebra|f_varado|f_apunalado|f_sacado|f_duro|f_sueno|f_contrabando|f_internacional|avion|contenedor|maikel|flaco|soborno|paraguas|carrera|salva|cobrar|gatoliebre|noche|f_auditoria|f_socioext|f_mayorista|yumacarro)/,
+ DENTRO={oficina:1,licencia:1,banco:1,fiesta:1,jarfiesta:1,almacen:1,canta:1,quince:1,feria:1,cadeca:1},
+ suerte=t=>{let h=7;for(const c of t)h=h*31+c.charCodeAt(0)>>>0;return()=>{h=h*1664525+1013904223>>>0;return h/4294967296}},
+ camina=(x0,x1,y,d,e,c)=>`<g class="rueda" style="--a:${x0}px,${y}px;--b:${x1}px,${y}px;animation-duration:${d}s;animation-delay:${e}s"><g class="pasea">${c}</g></g>`,
+ bolsa=(s,c)=>g(0,0,s,D('M24 -32h26l4 30h-34z',c)+D('M30 -32q7 -16 14 0')),
+ sombrilla=(s,c)=>g(0,0,s,D('M34 -60V-196','none','stroke-width="6"')+D('M-32 -178q66 -78 132 0z',c));
+function deFondo(k,S,e){
+ if(SINGENTE.test(k))return e;
+ const p=k.split(':'),f=p[0]=='con'?p[2]:p[0]=='dos'?p[3]:k,afuera=e.includes('width="800" height="400"')&&!e.includes('height="580"'),mal=/^(malecon|pregon|elmuro|mojado|yumacarro)/.test(f);
+ if(!afuera&&!DENTRO[f]&&!mal)return e;
+ if(SINGENTE.test(f))return e;
+ const llena=(e.match(/<ellipse cx="0" cy="1" rx="40"/g)||[]).length>2,az=suerte(f+(S.dia||0)+'.'+(S.t||0)),l=VECINOS.map((_,i)=>i).sort(()=>az()-.5),q=()=>'vec'+l.pop(),noche=S.t>1||f=='noche'||f=='maikel',agua=/lluvia|paraguas|mojado/.test(f),y=f=='playa'?292:309,t=.5;
+ const uno=(x,s,m='ok',b=['baja','baja'],yy=y,fl)=>P(q(),x,yy,s,{m,b,flip:fl}),
+  pareja=(x,s,yy=y)=>uno(x-15,s,'feliz',['baja','punta'],yy)+uno(x+17,s*.96,'feliz',['baja','cadera'],yy,1);
+ let h='';
+ if(mal){ // sentados en el muro, de espaldas al tráfico, y otros caminando por la acera
+  const sien=(x,o)=>g(x,0,1,P(q(),0,262,.5,{sombra:0,m:'feliz',b:['cadera','baja'],...o}));
+  h=(noche||agua?'':sien(16)+sien(42,{flip:1}))+(agua?'':sien(376,{m:'ok'})+D('M388 226q28 -46 62 -52v66','none','stroke-width="2.5"'));
+  return pon(e,h)}
+ if(!afuera){
+  if(/fiesta|quince|canta/.test(f))h=(f=='quince'?[14]:f=='canta'?[14,200]:[14,388]).map((x,i)=>`<g class="pasea" style="animation-delay:-${i*.17}s">${uno(x,.62,'feliz',i%2?['alto','cadera']:['cadera','alto'],316)}</g>`).join('');
+  else h=uno(16,.62,'ok',['frente','baja'],314)+(p[0]=='con'&&f=='oficina'?uno(200,.62,'ok',['cadera','baja'],314):'');
+  return pon(e,h)}
+ if(agua)return pon(e,camina(-70,470,y,9,-4,uno(0,t,'susto',['baja','alto'],0)+sombrilla(t,'#38a9e0')));
+ // uno que pasa, y a veces alguien parado en una orilla; con tres personajes delante, nada más el que pasa
+ h=az()<.5?camina(-70,470,y-3,noche?30:25,-11-az()*3,uno(0,t,'ok',['baja','baja'],0)+(az()<.5?bolsa(t,'#ffc62e'):'')):camina(470,-70,y-3,28,-14-az()*3,uno(0,t,'ok',['baja','frente'],0,1));
+ if(!noche&&!llena)h+=/parque|volantes|tiktok/.test(f)?uno(182,.36,'feliz',['alto','alto'])+C(206,y-6,7,'#ff7a1a'):az()<.5?pareja(390,t):az()<.5?uno(14,t,'ok',['frente','baja']):'';
+ return pon(e,h,/^(regalo|sacos|pollo)$/.test(f))}
+// va detrás de los personajes: justo antes del primero que tenga sombra en el piso
+function pon(e,h,piso){const i=piso?-1:e.search(/<g transform="translate\([^"]*scale\([^"]*"><ellipse cx="0" cy="1" rx="40"/);h=`<g class="gentio">${h}</g>`;
+ if(i>=0)return e.slice(0,i)+h+e.slice(i);const m=e.match(/<rect x="-200" y="[\d.]+" width="800" height="400"[^>]*>/);if(!m)return e+h;const j=m.index+m[0].length;return e.slice(0,j)+h+e.slice(j)}
+
+/* ---------- en el mapa ---------- */
+const ROPAS=['#ff8fc0','#38a9e0','#ffc62e','#e8324a','#fff','#7b52c4','#12b3a8','#ff7a1a','#5fbf9d'],PIELES=['#8a5a3a','#c98a5e','#5b3a24','#b9764a','#e9a98c'];
+// gente en la acera de una cuadra: unos parados y otros caminando por el borde
+function acera4(x,y,i,t,borde=70){const az=suerte('m'+i),p=(a,b)=>gentecita(a,b,ROPAS[i*2%9],PIELES[i*3%5]),en=(d,l)=>[x+l*d,y+(borde-d)*kk];let h='';
+ const l=i%2?1:-1,[a,b]=en(12+az()*12,l),[c,d]=en(56,l),[m,n]=en(30+az()*22,-l);
+ const c3=t>1?(i%5?9:0):i%3;
+ if(c3==0)h+=`<g class="rueda ida" style="--a:${a.toFixed(1)}px,${b.toFixed(1)}px;--b:${c.toFixed(1)}px,${d.toFixed(1)}px;animation-duration:${10+i%4*2}s;animation-delay:-${i*3%13}s">${p(0,0)}</g>`;
+ if(c3==1)h+=gentecita(m,n,ROPAS[(i*4+3)%9],PIELES[(i+2)%5])+(i%2?gentecita(m+9,n+9*kk,ROPAS[(i*5+1)%9],PIELES[(i+4)%5]):'');
+ return h}
+return{deFondo,acera4}})();
 
 </script><script>
 // MINIJUEGOS. Cada uno recibe la caja donde se dibuja, fin(resultado) y sus datos. No saben nada de la partida
