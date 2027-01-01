@@ -4,7 +4,7 @@ import*as T from'three';
 import{Kit,ESTILOS}from'./comun.js';import{Jugador3D,tela}from'./personajes.js';export{listo}from'./modelo.js';
 import{crea as playa}from'./playa.js';import{crea as urbana}from'./urbana.js';import{crea as estadio}from'./estadio.js';import{crea as gimnasio}from'./gimnasio.js';import{revela,olvida}from'./foto.js';
 const TINTA=1.35;      // grueso del contorno negro, en píxeles de la pantalla
-const ESC={playa,tres:urbana,patio:gimnasio,gim:gimnasio,seis:estadio},NET=2.43,NB=1.43,GU='remate3d';
+const ESC={playa,tres:urbana,patio:gimnasio,gim:gimnasio,seis:estadio},NET=2.43,NB=1.43,GU='remate3d';let Zr=1;      // Zr: la red se dibuja a la escala de los jugadores (ZV en juego.js)
 export{ESTILOS};
 export function arranca(){
   let r;try{r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch{return null}
@@ -27,14 +27,14 @@ export function arranca(){
     const tx=K.tela(512,256,(g,w,h)=>{g.fillStyle='#ffd23c';g.fillRect(0,0,w,h);const co=['#1d49b8','#fffdf6'];for(let i=0;i<6;i++){g.fillStyle=co[i%2];g.beginPath();const x=i*w/6;g.moveTo(x,0);g.bezierCurveTo(x+60,h*.3,x-40,h*.6,x+30,h);g.lineTo(x+72,h);g.bezierCurveTo(x+4,h*.6,x+100,h*.3,x+42,0);g.fill()}g.strokeStyle='#12203f66';g.lineWidth=3;for(let i=0;i<6;i++)for(const d of[0,42]){const x=i*w/6+d;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+(d?58:60),h*.3,x-(d?38:40),h*.6,x+30,h);g.stroke()}});
     pel=new T.Mesh(new T.SphereGeometry(.17,28,20),tela(K.est,E,{map:tx}));pel.castShadow=true;esc.add(pel);pel.add(pel.userData.li=new T.Mesh(pel.geometry,new T.MeshBasicMaterial({color:'#17111a',side:T.BackSide,toneMapped:false})));pel.userData.q=new T.Quaternion();
     // net, postes y varillas
-    const ar=S.arena,PO=W+.75,M=W+.25,mt=K.tela(128,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='#1a1420';g.lineWidth=5;g.strokeRect(0,0,w/2,h);g.strokeRect(w/2,0,w/2,h)},[M*5,10]);
+    const Z=Zr=fo?1:S.n<6?1.3:1.2,NET=2.43*Z,NB=1.43*Z,ar=S.arena,PO=W+.75,M=W+.25,mt=K.tela(128,64,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='#1a1420';g.lineWidth=5;g.strokeRect(0,0,w/2,h);g.strokeRect(w/2,0,w/2,h)},[M*5,10]);
     const ng=new T.PlaneGeometry(2*M,NET-NB,28,7);ng.rotateX(Math.PI/2);ng.rotateZ(Math.PI/2);net=new T.Mesh(ng,new T.MeshBasicMaterial({map:mt,transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}));net.position.z=(NET+NB)/2;net.frustumCulled=false;esc.add(net);net.userData.b=ng.attributes.position.array.slice();
     const ci=ar?'#ffd23c':'#ffffff',bg=new T.BoxGeometry(.03,2*M,.075,1,28,1);net.userData.c=[NET-.035,NB+.03].map(z=>{const m=new T.Mesh(bg.clone(),K.mat(ci,{}));m.position.z=z;m.castShadow=true;m.frustumCulled=false;esc.add(m);m.userData.b=m.geometry.attributes.position.array.slice();return m});
     // el contorno negro de la cinta, los postes y las varillas
     const ne=new T.MeshBasicMaterial({color:'#17111a',side:T.BackSide,toneMapped:false}),bn=new T.BoxGeometry(.075,2*M+.05,.12,1,28,1);for(const z of[NET-.035,NB+.03]){const m=new T.Mesh(bn.clone(),ne);m.position.z=z;m.frustumCulled=false;esc.add(m);m.userData.b=m.geometry.attributes.position.array.slice();net.userData.c.push(m)}
-    for(const y of[-PO,PO])for(const[a,b,h]of[[.078,.073,2.575],[.153,.153,1.773],[.345,.305,.112]])K.cil(a,b,h,ne,0,y,-.001,{recibe:false});
-    for(const y of[-PO,PO]){K.cil(.055,.05,2.55,'#e8efe9',0,y,0,{sombra:true});K.cil(.13,.13,1.75,ar?'#1f9bb0':'#ff6a1f',0,y,0,{sombra:true});K.cil(.32,.28,.09,'#2a2430',0,y,0);for(const z of[NB+.04,NET-.04])K.caja(.02,.52,.02,'#e8efe9',0,y-Math.sign(y)*.26,z)}
-    for(const y of[-W,W])for(let i=0;i<9;i++)K.cil(.017,.017,.2,i%2?'#ffffff':'#e2263c',0,y,NB+i*.2,{n:6});
+    for(const y of[-PO,PO])for(const[a,b,h]of[[.078,.073,2.55*Z+.025],[.153,.153,1.75*Z+.023],[.345,.305,.112]])K.cil(a,b,h,ne,0,y,-.001,{recibe:false});
+    for(const y of[-PO,PO]){K.cil(.055,.05,2.55*Z,'#e8efe9',0,y,0,{sombra:true});K.cil(.13,.13,1.75*Z,ar?'#1f9bb0':'#ff6a1f',0,y,0,{sombra:true});K.cil(.32,.28,.09,'#2a2430',0,y,0);for(const z of[NB+.04,NET-.04])K.caja(.02,.52,.02,'#e8efe9',0,y-Math.sign(y)*.26,z)}
+    for(const y of[-W,W])for(let i=0;i<9;i++)K.cil(.017,.017,.2*Z,i%2?'#ffffff':'#e2263c',0,y,NB+i*.2*Z,{n:6});
     // huellas en la arena
     if(ar){const n=[60,120,220][cfg.cal],g=new T.CircleGeometry(.13,10);g.scale(1.5,.75,1);hue=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:'#8a5c2a',transparent:true,opacity:.2,depthWrite:false}),n);hue.userData={i:0,n};hue.frustumCulled=false;for(let i=0;i<n;i++)hue.setMatrixAt(i,new T.Matrix4().makeTranslation(0,0,-9));hue.renderOrder=1;esc.add(hue)}else hue=null}
   const M1=new T.Matrix4(),Q=new T.Quaternion(),V=new T.Vector3();
@@ -69,7 +69,7 @@ export function arranca(){
     aro(x,y,rad,col,w=3,alfa=1){let a=aros[nA];if(!a){a=aros[nA]=new T.Mesh(new T.RingGeometry(.86,1,40),new T.MeshBasicMaterial({transparent:true,depthWrite:false,toneMapped:false}));a.renderOrder=2;esc.add(a)}nA++;a.visible=true;a.position.set(x,y,.03);const g=1-Math.min(.6,w*.024/rad);if(Math.abs((a.userData.g||0)-g)>.03){a.geometry.dispose();a.geometry=new T.RingGeometry(g,1,40);a.userData.g=g}a.scale.set(rad,rad,1);a.material.color.set(col);a.material.opacity=alfa},
     termina(S,c,onda,ra,VW,VH,DPR,dt,sx,sy){
       js.forEach((q,p)=>{if(!q.visto){q.quita();js.delete(p)}q.visto=false});for(let i=nA;i<aros.length;i++)aros[i].visible=false;
-      const to=S.t-onda.t,a=to>=0&&to<4?onda.a*Math.exp(-to*4)*Math.cos(to*13):0,bx=(y,z)=>a*Math.exp(-((y-onda.y)**2)/1.6)*Math.sin(Math.max(0,Math.min(1,(z-NB)/(NET-NB)))*2.4+.35)+Math.sin(S.t*1.3+y*1.4)*.008;
+      const to=S.t-onda.t,a=to>=0&&to<4?onda.a*Math.exp(-to*4)*Math.cos(to*13):0,bx=(y,z)=>a*Math.exp(-((y-onda.y)**2)/1.6)*Math.sin(Math.max(0,Math.min(1,(z/Zr-NB)/(NET-NB)))*2.4+.35)+Math.sin(S.t*1.3+y*1.4)*.008;
       if(Math.abs(a)>.002||net.userData.mov!==0)for(const m of[net,...net.userData.c]){const q=m.geometry.attributes.position,o=m.userData.b;for(let i=0;i<q.count;i++)q.array[i*3]=o[i*3]+bx(o[i*3+1],o[i*3+2]+m.position.z);q.needsUpdate=true}net.userData.mov=Math.abs(a)>.002?1:0;
       fiesta=ra&&ra.fase==='muerta'?1:0;mundo.tick(S.t,dt,{fiesta,nom:S.eq.map(e=>e.nom),col:S.eq.map(e=>e.cam),tit:S.tor?S.tor.lig?'LIGA':S.tor.te?'TERCER LUGAR':['OCTAVOS','CUARTOS','SEMIFINAL','FINAL'][S.tor.r]:'',pts:S.eq.map(e=>e.pts),sets:S.eq.map(e=>e.sets),set:S.eq[0].sets+S.eq[1].sets+(S.fin?0:1)});
       const d=Math.min(DPR,[1,1.5,2][cfg.cal]);if(VW!==w||VH!==h||d!==dpr){w=VW;h=VH;dpr=d;r.setPixelRatio(d);r.setSize(VW,VH,false)}
