@@ -1794,11 +1794,13 @@ async function lanCam(vez){
 async function lanLee(vez,Q,vale){while(vez===lan.vez){const t=await Q.lee($('lanV')).catch(()=>'');if(vez!==lan.vez)return null;if(t){const r=vale(t.split('|'));if(r)return r}await new Promise(r=>setTimeout(r,120))}return null}
 const lanDir=t=>(t.split('|').pop()||'').split(',').filter(Boolean).map(x=>x.replace(/:\d+$/,''));
 // Por qué no se vieron los dos teléfonos: se sabe comparando sus direcciones en el wifi
-function lanFallo(mias,suyas,pc,per){const v4=l=>l.filter(x=>/^\d+(\.\d+){3}$/.test(x)),red_=x=>x.split('.').slice(0,3).join('.'),a=v4(mias),c=v4(suyas),q=` (Tú: ${a[0]||'?'}. Tu amigo: ${c[0]||'?'}. ${pc?pc.iceConnectionState+'/'+pc.connectionState:''}${per?'/'+per:''})`;
+// llamadas enviadas, contestadas y oídas: con eso se sabe cuál de los dos teléfonos no oye al otro
+async function lanCuenta(pc){const n=[0,0,0],v=pc.cta||n;try{for(const x of(await pc.getStats()).values())if(x.type==='candidate-pair'){n[0]+=x.requestsSent||0;n[1]+=x.responsesReceived||0;n[2]+=x.requestsReceived||0}}catch{}return pc.cta=n.map((x,i)=>Math.max(x,v[i]))}   // al fallar el navegador borra la cuenta: vale la más alta
+function lanFallo(mias,suyas,pc,per,n){const v4=l=>l.filter(x=>/^\d+(\.\d+){3}$/.test(x)),red_=x=>x.split('.').slice(0,3).join('.'),a=v4(mias),c=v4(suyas),q=` (Tú: ${a[0]||'?'}. Tu amigo: ${c[0]||'?'}. ${pc?pc.iceConnectionState+'/'+pc.connectionState:''}${per?'/'+per:''}${n?' '+n.join('-'):''})`;
   if(!a.length&&!mias.length)return LAN_SIN;
-  if(per==='denied')return LAN_PER+q;
+  if(per==='denied'&&pc&&pc.iceConnectionState==='new')return LAN_PER+q;
   if(a.length&&c.length&&!a.some(x=>c.some(y=>red_(x)===red_(y))))return'Están en wifis distintos, o uno tiene el VPN puesto. Conéctense al mismo punto wifi y quiten el VPN.'+q;
-  return'Están en el mismo wifi, pero algo no los deja verse. Apaguen del todo el VPN en los dos, y si el navegador pide usar la «red local» o los «dispositivos cercanos», toquen «Permitir».'+q}
+  return'Están en el mismo wifi, pero algo no los deja verse. Apaguen del todo el VPN en los dos. En el teléfono que se une, pongan modo avión y enciendan solo el wifi. Si sigue igual, que el wifi lo ponga el otro teléfono.'+q}
 const LAN_PER='El navegador tiene bloqueada la «red local». Toca el icono a la izquierda de la dirección, entra en «Permisos», permite «Red local» y prueba otra vez.';
 /* Chrome pide permiso para hablar con otros aparatos del wifi y sin él la conexión ni empieza. Se pide antes de enseñar el código:
    el teléfono se conecta consigo mismo; si lo logra, no hacía falta permiso. */
@@ -1827,9 +1829,9 @@ async function lanSala(){            // quien pone la sala: su código y la cám
     Q.pinta($('lanQ'),['RO',n,red.cod,t].join('|'));$('lanQ').hidden=false;
     const r=await lanLee(vez,Q,q=>{if(q[0]!=='RA'||q[1]!==n)return null;const d=lanLarga(q.slice(3),false),id=corto(q[2],12);return d&&id?{d,id}:null});if(!r)return;
     lanDi('Conectando…');if(navigator.vibrate)navigator.vibrate(40);
-    try{await pc.setRemoteDescription({type:r.d.type,sdp:r.d.sdp});await lanAbre(dc,20000);if(vez!==lan.vez||!lan.pon){pc.close();return}
+    try{await pc.setRemoteDescription({type:r.d.type,sdp:r.d.sdp});const cu=setInterval(()=>lanCuenta(pc),1000);await lanAbre(dc,20000).finally(()=>clearInterval(cu));if(vez!==lan.vez||!lan.pon){pc.close();return}
       lan.pc=null;lan.pon(r.id,pc,dc);for(let i=0;i<20&&!(red.sala&&red.sala.nom[r.id]);i++)await new Promise(r=>setTimeout(r,100));quien=corto(red.sala&&red.sala.nom[r.id])||'Tu amigo'}
-    catch{if(vez!==lan.vez)return;const f=lanFallo(lanDir(t),r.d.dir,pc,await lanRed());pc.close();$('lanQ').hidden=true;lanDi(f,true);quien='';await new Promise(r=>setTimeout(r,11000))}
+    catch{if(vez!==lan.vez)return;const f=lanFallo(lanDir(t),r.d.dir,pc,await lanRed(),await lanCuenta(pc));if(vez!==lan.vez)return;pc.close();$('lanQ').hidden=true;lanDi(f,true);quien='';await new Promise(r=>setTimeout(r,11000))}
   }
 }
 async function lanUne(){             // quien se une: lee, y después enseña su respuesta
@@ -1841,8 +1843,12 @@ async function lanUne(){             // quien se une: lee, y después enseña su
   try{await pc.setRemoteDescription({type:r.d.type,sdp:r.d.sdp});await pc.setLocalDescription(await pc.createAnswer());await lanListo(pc);if(vez!==lan.vez)return;
     const t=lanCorta(pc.localDescription.sdp);
     Q.pinta($('lanQ'),['RA',r.n,miId,t].join('|'));$('lanQ').hidden=false;$('lanV').hidden=true;$('lanP').textContent='Ahora al revés: pon tu pantalla delante de la cámara de quien puso la sala.';lanDi(t.endsWith('|')?LAN_SIN:'Enséñale este código.',t.endsWith('|'));
-    pc.onconnectionstatechange=async()=>{if(vez===lan.vez&&pc.connectionState==='failed')lanDi(lanFallo(lanDir(t),r.d.dir,pc,await lanRed())+' Después toca «Empezar de nuevo».',true)};
-    const dc=await canal;await lanAbre(dc,12000);if(vez!==lan.vez)return;lan.pc=null;lan.toma={pc,dc};lanDi('¡Dentro!');entraSala(r.cod)}
+    // mientras enseña su código puede «fallar» sin más, porque el otro aún no lo ha leído: se recupera solo. El aviso sale cuando ya ha pasado de sobra
+    const ini=performance.now();(async()=>{for(let visto=false;vez===lan.vez&&lan.pc===pc&&pc.connectionState!=='connected';await new Promise(r=>setTimeout(r,1000))){
+      const c=await lanCuenta(pc),d=performance.now()-ini;if(vez!==lan.vez||lan.pc!==pc||pc.connectionState==='connected')return;
+      if((c[1]||c[2])&&!visto){visto=true;lanDi('Ya veo su teléfono. Sigue enseñándole este código.')}
+      if(d>45000){lanDi(lanFallo(lanDir(t),r.d.dir,pc,await lanRed(),c)+' Después toca «Empezar de nuevo».',true);return}}})();
+    const dc=await canal;await lanAbre(dc,20000);if(vez!==lan.vez)return;lan.pc=null;lan.toma={pc,dc};lanDi('¡Dentro!');entraSala(r.cod)}
   catch{if(vez===lan.vez)lanDi('No se pudo conectar. Toca «Empezar de nuevo».',true)}
 }
 async function lanEstado(){          // ¿ya está el juego guardado en este teléfono?
