@@ -1772,26 +1772,32 @@ function medioLan(){
 /* De la descripción larga de WebRTC solo viajan en el QR las claves y la dirección; el otro lado la vuelve a armar. */
 function lanCorta(sdp){
   const v=k=>((new RegExp('a='+k+':?(.*)')).exec(sdp)||[])[1]?.trim()||'',h=(/a=fingerprint:sha-256 ([0-9A-F:]+)/i.exec(sdp)||[])[1]||'';
-  let c=[...sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gi)].map(m=>[m[1],m[2]]);const ip=c.filter(q=>/^\d+(\.\d+){3}$/.test(q[0])&&!/^(127|169\.254)\./.test(q[0]));
-  const casa=q=>/^(192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(q[0])?0:1;c=ip.length?ip.sort((a,b)=>casa(a)-casa(b)):c.filter(q=>/\.local$/.test(q[0]));
+  let c=[...sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ host/gi)].map(m=>[m[1],m[2]]);const v6=c.filter(q=>/^[0-9a-f:]{6,39}$/i.test(q[0])&&/:/.test(q[0])&&!/^(::1$|fe80)/i.test(q[0])),ip=c.filter(q=>/^\d+(\.\d+){3}$/.test(q[0])&&!/^(127|169\.254)\./.test(q[0]));
+  const casa=q=>/^(192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(q[0])?0:1;c=[...ip.sort((a,b)=>casa(a)-casa(b)),...(ip.length?[]:c.filter(q=>/\.local$/.test(q[0]))),...v6.slice(0,ip.length?1:3)];
   return[v('ice-ufrag'),v('ice-pwd'),btoa(h.split(':').map(x=>String.fromCharCode(parseInt(x,16))).join('')).replace(/=+$/,''),c.slice(0,4).map(q=>q.join(':')).join(',')].join('|');
 }
 function lanLarga(q,oferta){
-  const[u,w,h,c]=q;if(!/^[\w+/-]{4,256}$/.test(u)||!/^[\w+/-]{22,256}$/.test(w)||!/^[\w+/]{43}$/.test(h)||!c)return null;
-  const di=c.split(',').slice(0,4).map(x=>/^([\w.-]+):(\d{1,5})$/.exec(x)).filter(Boolean);if(!di.length)return null;
-  return{type:oferta?'offer':'answer',sdp:['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0',...di.map((m,i)=>`a=candidate:${i+1} 1 udp ${2113937151-i*256} ${m[1]} ${m[2]} typ host generation 0`),
+  const[u,w,h,c]=q;if(!/^[\w+/-]{4,256}$/.test(u)||!/^[\w+/-]{22,256}$/.test(w)||!/^[\w+/]{43}$/.test(h))return null;
+  const di=(c||'').split(',').slice(0,4).map(x=>/^([\w.:-]+):(\d{1,5})$/.exec(x)).filter(Boolean);      // puede venir sin direcciones: basta con que uno de los dos sepa la del otro
+  return{dir:di.map(m=>m[1]),type:oferta?'offer':'answer',sdp:['v=0','o=- 1 2 IN IP4 127.0.0.1','s=-','t=0 0','a=group:BUNDLE 0','m=application 9 UDP/DTLS/SCTP webrtc-datachannel','c=IN IP4 0.0.0.0',...di.map((m,i)=>`a=candidate:${i+1} 1 udp ${2113937151-i*256} ${m[1]} ${m[2]} typ host generation 0`),
     'a=ice-ufrag:'+u,'a=ice-pwd:'+w,'a=fingerprint:sha-256 '+[...atob(h)].map(x=>x.charCodeAt(0).toString(16).padStart(2,'0').toUpperCase()).join(':'),'a=setup:'+(oferta?'actpass':'active'),'a=mid:0','a=sctp-port:5000','a=max-message-size:262144',''].join('\r\n')};
 }
-const lanListo=pc=>new Promise(r=>{const t=setTimeout(r,2500),v=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}};pc.addEventListener('icegatheringstatechange',v);v()});
+const lanListo=pc=>new Promise(r=>{const t=setTimeout(r,4000),v=()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}};pc.addEventListener('icegatheringstatechange',v);v()});
 const lanAbre=(dc,ms)=>new Promise((r,n)=>{if(dc.readyState==='open')return r();const t=setTimeout(()=>n(Error('tarde')),ms);dc.addEventListener('open',()=>{clearTimeout(t);r()},{once:true})});
 function lanDi(t,mal){$('lanT').textContent=t;$('lanT').className=mal?'mal':''}
 function lanApaga(){lan.vez++;if(lan.cam){lan.cam.getTracks().forEach(t=>t.stop());lan.cam=null}$('lanV').srcObject=null;if(lan.pc){lan.pc.close();lan.pc=null}}
 async function lanCam(vez){
   try{const c=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}}});if(vez!==lan.vez){c.getTracks().forEach(t=>t.stop());return null}
-    lan.cam=c;const v=$('lanV');v.srcObject=c;v.play().catch(()=>{});return await import('./qr.js?v=eb5ca569')}
+    lan.cam=c;const v=$('lanV');v.srcObject=c;v.play().catch(()=>{});return await import('./qr.js?v=bcfcd955')}
   catch(e){if(vez===lan.vez)lanDi(e&&e.name==='NotAllowedError'?'Hace falta la cámara para leer el código. Dale permiso en los ajustes del navegador y prueba otra vez.':e&&e.name==='NotFoundError'?'No encuentro la cámara de este teléfono.':'No se pudo abrir la cámara. Cierra otras aplicaciones que la usen y prueba otra vez.',true);return null}
 }
 async function lanLee(vez,Q,vale){while(vez===lan.vez){const t=await Q.lee($('lanV')).catch(()=>'');if(vez!==lan.vez)return null;if(t){const r=vale(t.split('|'));if(r)return r}await new Promise(r=>setTimeout(r,120))}return null}
+const lanDir=t=>(t.split('|').pop()||'').split(',').filter(Boolean).map(x=>x.replace(/:\d+$/,''));
+// Por qué no se vieron los dos teléfonos: se sabe comparando sus direcciones en el wifi
+function lanFallo(mias,suyas){const v4=l=>l.filter(x=>/^\d+(\.\d+){3}$/.test(x)),red_=x=>x.split('.').slice(0,3).join('.'),a=v4(mias),c=v4(suyas),q=a.length&&c.length?` (Tú: ${a[0]}. Tu amigo: ${c[0]})`:'';
+  if(!a.length&&!mias.length)return LAN_SIN;
+  if(a.length&&c.length&&!a.some(x=>c.some(y=>red_(x)===red_(y))))return'Están en wifis distintos, o uno tiene el VPN puesto. Conéctense al mismo punto wifi y quiten el VPN.'+q;
+  return'Están en el mismo wifi, pero ese punto no deja que los teléfonos se vean. Que ponga el punto wifi uno de ustedes, no otro teléfono.'+q}
 const LAN_SIN='No veo el wifi. Conéctate al punto wifi, quita el VPN si lo tienes puesto, y prueba otra vez.';
 async function lanSala(){            // quien pone la sala: su código y la cámara están a la vez en la pantalla
   lanApaga();const vez=lan.vez;ver('lan');$('lan').className='capa pant an';$('lanH').textContent='Añadir a un amigo';$('lanQ').hidden=true;$('lanV').hidden=false;$('lanO').textContent='Ir a la sala';$('lanP').textContent='Tu amigo, ya en tu wifi, toca «Online», «Unirme» y apunta aquí. Cuando le salga su código, apúntale tú.';lanDi('Preparando tu código…');
@@ -1800,13 +1806,13 @@ async function lanSala(){            // quien pone la sala: su código y la cám
     if(!libres()){lanDi((quien?quien+' ya está dentro. ':'')+'La sala está llena.');$('lanQ').hidden=true;return}
     const pc=lan.pc=new RTCPeerConnection({iceServers:[]}),dc=pc.createDataChannel('j',{ordered:false,maxRetransmits:0}),n=Math.random().toString(36).slice(2,6);
     await pc.setLocalDescription(await pc.createOffer());await lanListo(pc);if(vez!==lan.vez){pc.close();return}
-    const t=lanCorta(pc.localDescription.sdp);if(t.endsWith('|')){lanDi(LAN_SIN,true);return}
-    Q.pinta($('lanQ'),['RO',n,red.cod,t].join('|'));$('lanQ').hidden=false;lanDi(quien?quien+' ya está dentro. Este código es para el siguiente.':'Enséñale este código a tu amigo.');
+    const t=lanCorta(pc.localDescription.sdp);if(t.endsWith('|'))lanDi(LAN_SIN,true);else lanDi(quien?quien+' ya está dentro. Este código es para el siguiente.':'Enséñale este código a tu amigo.');
+    Q.pinta($('lanQ'),['RO',n,red.cod,t].join('|'));$('lanQ').hidden=false;
     const r=await lanLee(vez,Q,q=>{if(q[0]!=='RA'||q[1]!==n)return null;const d=lanLarga(q.slice(3),false),id=corto(q[2],12);return d&&id?{d,id}:null});if(!r)return;
     lanDi('Conectando…');if(navigator.vibrate)navigator.vibrate(40);
-    try{await pc.setRemoteDescription(r.d);await lanAbre(dc,12000);if(vez!==lan.vez||!lan.pon){pc.close();return}
+    try{await pc.setRemoteDescription({type:r.d.type,sdp:r.d.sdp});await lanAbre(dc,15000);if(vez!==lan.vez||!lan.pon){pc.close();return}
       lan.pc=null;lan.pon(r.id,pc,dc);for(let i=0;i<20&&!(red.sala&&red.sala.nom[r.id]);i++)await new Promise(r=>setTimeout(r,100));quien=corto(red.sala&&red.sala.nom[r.id])||'Tu amigo'}
-    catch{if(vez!==lan.vez)return;pc.close();lanDi('No se pudo conectar. Miren que los dos estén en el mismo wifi y sin VPN. Se prepara otro código…',true);quien='';await new Promise(r=>setTimeout(r,3500))}
+    catch{if(vez!==lan.vez)return;pc.close();$('lanQ').hidden=true;lanDi(lanFallo(lanDir(t),r.d.dir),true);quien='';await new Promise(r=>setTimeout(r,11000))}
   }
 }
 async function lanUne(){             // quien se une: lee, y después enseña su respuesta
@@ -1815,10 +1821,10 @@ async function lanUne(){             // quien se une: lee, y después enseña su
   const r=await lanLee(vez,Q,q=>{if(q[0]!=='RO'||!/^[A-Z]{4}$/.test(q[2]))return null;const d=lanLarga(q.slice(3),true);return d?{d,n:q[1],cod:q[2]}:null});if(!r)return;
   if(navigator.vibrate)navigator.vibrate(40);lanDi('Preparando tu código…');
   const pc=lan.pc=new RTCPeerConnection({iceServers:[]}),canal=new Promise(s=>{pc.ondatachannel=e=>s(e.channel)});
-  try{await pc.setRemoteDescription(r.d);await pc.setLocalDescription(await pc.createAnswer());await lanListo(pc);if(vez!==lan.vez)return;
-    const t=lanCorta(pc.localDescription.sdp);if(t.endsWith('|')){lanDi(LAN_SIN,true);return}
-    Q.pinta($('lanQ'),['RA',r.n,miId,t].join('|'));$('lanQ').hidden=false;$('lanV').hidden=true;$('lanP').textContent='Ahora al revés: pon tu pantalla delante de la cámara de quien puso la sala.';lanDi('Enséñale este código.');
-    pc.onconnectionstatechange=()=>{if(vez===lan.vez&&pc.connectionState==='failed')lanDi('No se pudo conectar. Miren que los dos estén en el mismo wifi y sin VPN, y toca «Empezar de nuevo».',true)};
+  try{await pc.setRemoteDescription({type:r.d.type,sdp:r.d.sdp});await pc.setLocalDescription(await pc.createAnswer());await lanListo(pc);if(vez!==lan.vez)return;
+    const t=lanCorta(pc.localDescription.sdp);
+    Q.pinta($('lanQ'),['RA',r.n,miId,t].join('|'));$('lanQ').hidden=false;$('lanV').hidden=true;$('lanP').textContent='Ahora al revés: pon tu pantalla delante de la cámara de quien puso la sala.';lanDi(t.endsWith('|')?LAN_SIN:'Enséñale este código.',t.endsWith('|'));
+    pc.onconnectionstatechange=()=>{if(vez===lan.vez&&pc.connectionState==='failed')lanDi(lanFallo(lanDir(t),r.d.dir)+' Después toca «Empezar de nuevo».',true)};
     const dc=await canal;await lanAbre(dc,12000);if(vez!==lan.vez)return;lan.pc=null;lan.toma={pc,dc};lanDi('¡Dentro!');entraSala(r.cod)}
   catch{if(vez===lan.vez)lanDi('No se pudo conectar. Toca «Empezar de nuevo».',true)}
 }
@@ -3095,7 +3101,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cuSube('sal
 if(cu)$('cueB').hidden=false;cuMiraNube();cuPinta();
 
 const esperaH=()=>{let k=0;const t=setInterval(()=>{if(++k>900||$('heroV').firstChild)clearInterval(t);else if(!$('ini').hidden&&nDemo>12)pintaIni()},150)};      // cuando el 3D ya dibujó algo, sale tu jugador
-if(quiere3)import('./tres.js?v=eb5ca569').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
+if(quiere3)import('./tres.js?v=bcfcd955').then(async m=>{await m.listo;R3=m.arranca();if(!R3)return;window.__r3=R3;nDemo=0;document.body.classList.add('tres');esperaH();
   const c=el('div',{id:'sel3'}),t3=el('p'),bo=(k,v,t)=>{const q=el('button',{textContent:t,onclick(){R3.pon(k,k==='noche'?+v:v);pinta()}});q.dataset.k=k;q.dataset.v=v;return q};
   c.append(el('p',{textContent:'Luz de la playa y la cancha urbana'}),el('div',{},bo('noche',0,'De día'),bo('noche',1,'De noche')),t3,el('div',{},bo('off',1,'Sin 3D'),bo('cal',0,'Rápidos'),bo('cal',1,'Medios'),bo('cal',2,'Altos')));
   const pinta=()=>{const f=R3.cfg;$('graf').hidden=!f.off;t3.textContent=f.off?'Gráficos 3D':`Gráficos 3D (va a ${R3.info.fps} fps)`;c.querySelectorAll('button').forEach(q=>{const{k,v}=q.dataset;q.classList.toggle('on',k==='off'?!!f.off:!f.off&&(k==='noche'?String(f.noche?1:0):String(f[k]))===v);if(k==='noche')q.disabled=f.est==='arcade'||!!f.off})};
