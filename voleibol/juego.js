@@ -1794,14 +1794,31 @@ async function lanCam(vez){
 async function lanLee(vez,Q,vale){while(vez===lan.vez){const t=await Q.lee($('lanV')).catch(()=>'');if(vez!==lan.vez)return null;if(t){const r=vale(t.split('|'));if(r)return r}await new Promise(r=>setTimeout(r,120))}return null}
 const lanDir=t=>(t.split('|').pop()||'').split(',').filter(Boolean).map(x=>x.replace(/:\d+$/,''));
 // Por qué no se vieron los dos teléfonos: se sabe comparando sus direcciones en el wifi
-function lanFallo(mias,suyas){const v4=l=>l.filter(x=>/^\d+(\.\d+){3}$/.test(x)),red_=x=>x.split('.').slice(0,3).join('.'),a=v4(mias),c=v4(suyas),q=a.length&&c.length?` (Tú: ${a[0]}. Tu amigo: ${c[0]})`:'';
+function lanFallo(mias,suyas,pc,per){const v4=l=>l.filter(x=>/^\d+(\.\d+){3}$/.test(x)),red_=x=>x.split('.').slice(0,3).join('.'),a=v4(mias),c=v4(suyas),q=` (Tú: ${a[0]||'?'}. Tu amigo: ${c[0]||'?'}. ${pc?pc.iceConnectionState+'/'+pc.connectionState:''}${per?'/'+per:''})`;
   if(!a.length&&!mias.length)return LAN_SIN;
+  if(per==='denied')return LAN_PER+q;
   if(a.length&&c.length&&!a.some(x=>c.some(y=>red_(x)===red_(y))))return'Están en wifis distintos, o uno tiene el VPN puesto. Conéctense al mismo punto wifi y quiten el VPN.'+q;
-  return'Están en el mismo wifi, pero ese punto no deja que los teléfonos se vean. Que ponga el punto wifi uno de ustedes, no otro teléfono.'+q}
+  return'Están en el mismo wifi, pero algo no los deja verse. Apaguen del todo el VPN en los dos, y si el navegador pide usar la «red local» o los «dispositivos cercanos», toquen «Permitir».'+q}
+const LAN_PER='El navegador tiene bloqueada la «red local». Toca el icono a la izquierda de la dirección, entra en «Permisos», permite «Red local» y prueba otra vez.';
+/* Chrome pide permiso para hablar con otros aparatos del wifi y sin él la conexión ni empieza. Se pide antes de enseñar el código:
+   el teléfono se conecta consigo mismo; si lo logra, no hacía falta permiso. */
+async function lanRed(){for(const name of['local-network','local-network-access'])try{return(await navigator.permissions.query({name})).state}catch{}return''}
+async function lanPermiso(vez){
+  const e0=await lanRed();if(!e0||e0==='granted')return true;
+  const a=new RTCPeerConnection({iceServers:[]}),c=new RTCPeerConnection({iceServers:[]}),dc=a.createDataChannel('p');
+  try{await a.setLocalDescription(await a.createOffer());await lanListo(a);if(!/a=candidate/.test(a.localDescription.sdp))return true;
+    await c.setRemoteDescription(a.localDescription);await c.setLocalDescription(await c.createAnswer());await lanListo(c);await a.setRemoteDescription(c.localDescription);
+    for(const t=performance.now();vez===lan.vez;await new Promise(r=>setTimeout(r,150))){
+      if(dc.readyState==='open')return true;const e=await lanRed(),d=performance.now()-t;if(e==='granted'||d>25000)return true;
+      if(d>1500){if(e==='denied'){lanDi(LAN_PER,true);return false}lanDi('Toca «Permitir» en la ventana del navegador: es para encontrar el teléfono de tu amigo.')}}
+    return false}
+  catch{return true}finally{a.close();c.close()}
+}
 const LAN_SIN='No veo el wifi. Conéctate al punto wifi, quita el VPN si lo tienes puesto, y prueba otra vez.';
 async function lanSala(){            // quien pone la sala: su código y la cámara están a la vez en la pantalla
   lanApaga();const vez=lan.vez;ver('lan');$('lan').className='capa pant an';$('lanH').textContent='Añadir a un amigo';$('lanQ').hidden=true;$('lanV').hidden=false;$('lanO').textContent='Ir a la sala';$('lanP').textContent='Tu amigo, ya en tu wifi, toca «Online», «Unirme» y apunta aquí. Cuando le salga su código, apúntale tú.';lanDi('Preparando tu código…');
   const Q=await lanCam(vez);if(!Q)return;
+  if(!await lanPermiso(vez)||vez!==lan.vez)return;
   for(let quien='';vez===lan.vez;){
     if(!libres()){lanDi((quien?quien+' ya está dentro. ':'')+'La sala está llena.');$('lanQ').hidden=true;return}
     const pc=lan.pc=new RTCPeerConnection({iceServers:[]}),dc=pc.createDataChannel('j',{ordered:false,maxRetransmits:0}),n=Math.random().toString(36).slice(2,6);
@@ -1810,21 +1827,21 @@ async function lanSala(){            // quien pone la sala: su código y la cám
     Q.pinta($('lanQ'),['RO',n,red.cod,t].join('|'));$('lanQ').hidden=false;
     const r=await lanLee(vez,Q,q=>{if(q[0]!=='RA'||q[1]!==n)return null;const d=lanLarga(q.slice(3),false),id=corto(q[2],12);return d&&id?{d,id}:null});if(!r)return;
     lanDi('Conectando…');if(navigator.vibrate)navigator.vibrate(40);
-    try{await pc.setRemoteDescription({type:r.d.type,sdp:r.d.sdp});await lanAbre(dc,15000);if(vez!==lan.vez||!lan.pon){pc.close();return}
+    try{await pc.setRemoteDescription({type:r.d.type,sdp:r.d.sdp});await lanAbre(dc,20000);if(vez!==lan.vez||!lan.pon){pc.close();return}
       lan.pc=null;lan.pon(r.id,pc,dc);for(let i=0;i<20&&!(red.sala&&red.sala.nom[r.id]);i++)await new Promise(r=>setTimeout(r,100));quien=corto(red.sala&&red.sala.nom[r.id])||'Tu amigo'}
-    catch{if(vez!==lan.vez)return;pc.close();$('lanQ').hidden=true;lanDi(lanFallo(lanDir(t),r.d.dir),true);quien='';await new Promise(r=>setTimeout(r,11000))}
+    catch{if(vez!==lan.vez)return;const f=lanFallo(lanDir(t),r.d.dir,pc,await lanRed());pc.close();$('lanQ').hidden=true;lanDi(f,true);quien='';await new Promise(r=>setTimeout(r,11000))}
   }
 }
 async function lanUne(){             // quien se une: lee, y después enseña su respuesta
   cierraRed();red.lan=true;lanApaga();const vez=lan.vez;ver('lan');$('lan').className='capa pant un';$('lanH').textContent='Unirme sin internet';$('lanQ').hidden=true;$('lanV').hidden=false;$('lanO').textContent='Empezar de nuevo';$('lanP').textContent='Conéctate al punto wifi de quien pone la sala y apunta la cámara al código de su pantalla.';lanDi('Abriendo la cámara…');
-  const Q=await lanCam(vez);if(!Q)return;lanDi('Apunta al código de tu amigo.');
+  const Q=await lanCam(vez);if(!Q||!await lanPermiso(vez)||vez!==lan.vez)return;lanDi('Apunta al código de tu amigo.');
   const r=await lanLee(vez,Q,q=>{if(q[0]!=='RO'||!/^[A-Z]{4}$/.test(q[2]))return null;const d=lanLarga(q.slice(3),true);return d?{d,n:q[1],cod:q[2]}:null});if(!r)return;
   if(navigator.vibrate)navigator.vibrate(40);lanDi('Preparando tu código…');
   const pc=lan.pc=new RTCPeerConnection({iceServers:[]}),canal=new Promise(s=>{pc.ondatachannel=e=>s(e.channel)});
   try{await pc.setRemoteDescription({type:r.d.type,sdp:r.d.sdp});await pc.setLocalDescription(await pc.createAnswer());await lanListo(pc);if(vez!==lan.vez)return;
     const t=lanCorta(pc.localDescription.sdp);
     Q.pinta($('lanQ'),['RA',r.n,miId,t].join('|'));$('lanQ').hidden=false;$('lanV').hidden=true;$('lanP').textContent='Ahora al revés: pon tu pantalla delante de la cámara de quien puso la sala.';lanDi(t.endsWith('|')?LAN_SIN:'Enséñale este código.',t.endsWith('|'));
-    pc.onconnectionstatechange=()=>{if(vez===lan.vez&&pc.connectionState==='failed')lanDi(lanFallo(lanDir(t),r.d.dir)+' Después toca «Empezar de nuevo».',true)};
+    pc.onconnectionstatechange=async()=>{if(vez===lan.vez&&pc.connectionState==='failed')lanDi(lanFallo(lanDir(t),r.d.dir,pc,await lanRed())+' Después toca «Empezar de nuevo».',true)};
     const dc=await canal;await lanAbre(dc,12000);if(vez!==lan.vez)return;lan.pc=null;lan.toma={pc,dc};lanDi('¡Dentro!');entraSala(r.cod)}
   catch{if(vez===lan.vez)lanDi('No se pudo conectar. Toca «Empezar de nuevo».',true)}
 }
